@@ -186,7 +186,7 @@ export const CustomerHomePage: React.FC = () => {
         </div>
       )}
       {/* Header */}
-      <header className="flex items-center justify-between px-4 pb-2 bg-white z-20 max-w-[560px] mx-auto w-full" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}>
+      <header className="home-header flex items-center justify-between px-4 pb-2 bg-white z-20 max-w-[560px] mx-auto w-full">
         <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold" style={{ background: C.green, color: '#fff' }}>
           M
         </div>
