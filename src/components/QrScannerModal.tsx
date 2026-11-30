@@ -35,7 +35,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   const addRestaurant = useRestaurantStore((state) => state.addRestaurant);
   const tables = useRestaurantStore((state) => state.tables);
 
-  const [activeTab, setActiveTab] = useState<'camera' | 'tables' | 'manual'>('camera');
+  const [activeTab, setActiveTab] = useState<'camera' | 'manual'>('camera');
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manualCode, setManualCode] = useState('');
   const [isScanning, setIsScanning] = useState(true);
@@ -44,27 +44,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  // Quick launch sample tables for instant testing & demonstration
-  const demoTables = [
-    {
-      restaurantName: 'Malaka Spice',
-      slug: 'malaka-spice',
-      tableLabel: 'Table 4',
-      token: 'token-malaka-spice-04',
-      cuisine: 'Pan-Asian & Thai Delights',
-      badge: '🥟 Free Dim Sum & Special Cooler',
-      image: 'https://images.unsplash.com/photo-1552566626-52f8b828add9?w=200&auto=format&fit=crop'
-    },
-    {
-      restaurantName: 'Paasha Rooftop Lounge',
-      slug: 'paasha-rooftop',
-      tableLabel: 'Table 2',
-      token: 'token-paasha-rooftop-02',
-      cuisine: 'North Indian & Sunset Cocktails',
-      badge: '🍹 House Mocktail on Google Review',
-      image: 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?w=200&auto=format&fit=crop'
-    }
-  ];
 
   // Initialize camera when camera tab is active
   useEffect(() => {
@@ -240,19 +219,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
           <button
             type="button"
-            onClick={() => setActiveTab('tables')}
-            className={`flex-1 py-2 rounded-xl flex items-center justify-center space-x-1.5 transition-all ${
-              activeTab === 'tables'
-                ? 'bg-white text-[#2D4A3E] shadow-sm font-bold border border-black/[0.08]'
-                : 'text-[#6E6E6E] hover:text-[#141414]'
-            }`}
-          >
-            <UtensilsCrossed className="w-3.5 h-3.5" />
-            <span>Demo Tables</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setActiveTab('manual')}
             className={`flex-1 py-2 rounded-xl flex items-center justify-center space-x-1.5 transition-all ${
               activeTab === 'manual'
@@ -302,7 +268,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     </div>
                     <p className="text-xs font-semibold text-[#2D4A3E]">Point Camera at Table QR</p>
                     <p className="text-[11px] text-[#7A7A7A] max-w-[200px] leading-relaxed">
-                      Camera isn't available. Open the Demo Tables tab or enter the table code instead.
+                      Camera isn't available. Enter the table code instead.
                     </p>
                   </div>
                 )}
@@ -325,49 +291,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             </div>
           )}
 
-          {/* TAB 2: DEMO TABLES */}
-          {activeTab === 'tables' && (
-            <div className="space-y-3">
-              <p className="text-xs text-[#6E6E6E]">
-                Choose any active restaurant table to view live digital menus and spin the reward wheel:
-              </p>
-
-              <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
-                {demoTables.map((t) => (
-                  <div
-                    key={t.slug}
-                    onClick={() => handleLaunchTable(t.slug, t.token)}
-                    className="p-3 rounded-2xl border border-black/[0.08] hover:border-[#F4511E]/30 hover:bg-[#F4511E]/10/50 transition-all cursor-pointer flex items-center space-x-3 group shadow-lg"
-                  >
-                    <img
-                      src={t.image}
-                      alt={t.restaurantName}
-                      className="w-16 h-16 min-w-[64px] max-w-[64px] rounded-xl object-cover border border-black/[0.08] flex-shrink-0"
-                    />
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-serif font-bold text-xs text-[#141414] group-hover:text-[#2D4A3E] truncate">
-                          {t.restaurantName}
-                        </h4>
-                        <span className="text-[10px] bg-[#FFFFFF] text-[#141414] px-2 py-0.5 rounded-full font-mono font-bold">
-                          {t.tableLabel}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[#7A7A7A] truncate mt-0.5">{t.cuisine}</p>
-                      <p className="text-[10px] text-[#2D4A3E] font-semibold flex items-center space-x-1 mt-0.5">
-                        <span>{t.badge}</span>
-                      </p>
-                    </div>
-
-                    <ArrowRight className="w-4 h-4 text-[#7A7A7A] group-hover:text-[#2D4A3E] transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: MANUAL CODE ENTRY */}
+          {/* TAB 2: MANUAL CODE ENTRY */}
           {activeTab === 'manual' && (
             <form onSubmit={handleManualSubmit} className="space-y-4">
               <div className="space-y-1.5 text-left">

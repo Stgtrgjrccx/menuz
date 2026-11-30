@@ -66,7 +66,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
     return availableRestaurants[0] || BLANK_RESTAURANT;
   }, [restaurantSlug, restaurant, availableRestaurants]);
 
-  // Detect active table or provide default demo table
+  // Detect active table or provide a default table
   const searchParams = new URLSearchParams(location.search);
   const tableTokenParam = searchParams.get('t');
   
@@ -78,7 +78,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
     }
     return (
       venueTables[0] || {
-        id: `table-demo-${activeVenue.slug}`,
+        id: `table-default-${activeVenue.slug}`,
         restaurant_id: activeVenue.id,
         label: 'Table 4',
         public_token: `token-table-04-${activeVenue.slug}`,
