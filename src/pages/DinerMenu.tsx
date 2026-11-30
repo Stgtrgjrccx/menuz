@@ -1,6 +1,7 @@
 import { Logo } from '../components/Logo';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { useSwipeBack } from '../utils/useSwipeBack';
 import {
   Search,
   ShoppingBag,
@@ -350,6 +351,14 @@ export const DinerMenu: React.FC = () => {
   const heroRef = useRef<HTMLDivElement>(null);
   const menuSectionRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  // Back: one step back to where the diner came from (the map), or home if the menu was opened directly.
+  const goBack = () => {
+    const idx = (window.history.state && (window.history.state as any).idx) || 0;
+    if (idx > 0) navigate(-1);
+    else navigate('/');
+  };
+  const swipe = useSwipeBack(goBack);
 
   // Table Token Verification
   useEffect(() => {
@@ -417,11 +426,13 @@ export const DinerMenu: React.FC = () => {
 
   // Track scroll for back-to-top button
   useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
     const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 600);
+      setShowScrollTop(el.scrollTop > 600);
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    el.addEventListener('scroll', handleScroll, { passive: true });
+    return () => el.removeEventListener('scroll', handleScroll);
   }, []);
 
   const totalCartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -784,7 +795,7 @@ export const DinerMenu: React.FC = () => {
   }
 
   return (
-    <div ref={mainRef} className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#FFFFFF] text-[#141414] pb-36 font-sans selection:bg-[#F4511E]/30 selection:text-[#141414]">
+    <div ref={mainRef} {...swipe.handlers} style={swipe.style} className="fixed inset-0 w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-[#FFFFFF] text-[#141414] pb-36 font-sans selection:bg-[#F4511E]/30 selection:text-[#141414]">
       {/* ═══════════════════════════════════════════════════════════ */}
       {/* LIVE TOAST: WAITER CALLED NOTIFICATION                     */}
       {/* ═══════════════════════════════════════════════════════════ */}
@@ -806,11 +817,12 @@ export const DinerMenu: React.FC = () => {
       {/* 0. STITCH TOP APP BAR (HEADER)                              */}
       {/* ═══════════════════════════════════════════════════════════ */}
       <header className="fixed top-0 left-0 w-full z-40 flex justify-between items-center px-4 py-3 bg-[#FFFFFF]/90 backdrop-blur-md shadow-sm border-b border-black/5">
-        <Link to="/" title="Return to Pune Dining Discovery Home" className="flex items-center gap-2.5 sm:gap-3 group cursor-pointer">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#F5F1E8] group-hover:bg-[#F4511E] flex items-center justify-center text-[#F4511E] group-hover:text-white border border-black/5 group-hover:border-[#F4511E] flex-shrink-0 transition-colors shadow-sm">
-            <span className="material-symbols-outlined text-base sm:text-lg">arrow_back</span>
-          </div>
-          <div>
+        <div className="flex items-center gap-2.5 sm:gap-3 group">
+          <button type="button" onClick={goBack} aria-label="Back to the map" title="Back" className="w-10 h-10 shrink-0 rounded-full bg-[#F5F1E8] active:scale-95 flex items-center justify-center text-[#141414] border border-black/10 cursor-pointer">
+            <span className="material-symbols-outlined text-xl">arrow_back</span>
+          </button>
+          <div className="flex items-center gap-2.5 sm:gap-3">
+                    <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm sm:text-base font-bold text-[#141414] group-hover:text-[#2D4A3E] tracking-tight transition-colors">
                 {targetRestaurant.name || 'Restaurant'}
@@ -824,7 +836,8 @@ export const DinerMenu: React.FC = () => {
               {activeTable ? activeTable.label : 'Table 04'} · {activeTable?.capacity || 2} Guests
             </p>
           </div>
-        </Link>
+        </div>
+        </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -1256,8 +1269,8 @@ export const DinerMenu: React.FC = () => {
         )}
 
         {/* Captain / Chef AI Recommendations Card */}
-        <div className="my-6 p-4 rounded-2xl bg-[#F5F1E8] border border-black/5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="my-6 p-4 rounded-2xl bg-[#F5F1E8] border border-black/5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1 basis-56">
             <div className="w-8 h-8 rounded-full bg-[#EFE9DD] flex items-center justify-center text-[#2D4A3E] flex-shrink-0">
               <span className="material-symbols-outlined text-base">restaurant_menu</span>
             </div>
@@ -1266,7 +1279,7 @@ export const DinerMenu: React.FC = () => {
               <p className="text-[11px] text-[#6E6E6E]">Our captain or Chef AI can tailor spice levels and pairing courses.</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
             <button
               type="button"
               onClick={() => setIsAiOpen(true)}
@@ -1321,7 +1334,7 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
-      <div className="flex items-center justify-center gap-2 pt-2 pb-28 text-[11px] font-medium text-[#6E6E6E]" aria-label="Powered by Menuz">
+      <div className="flex items-center justify-center gap-2 pt-2 pb-4 text-[11px] font-medium text-[#6E6E6E]" aria-label="Powered by Menuz">
         <span>Powered by</span>
         <Logo variant="wordmark" tone="green" height={14} />
       </div>
@@ -1336,7 +1349,7 @@ export const DinerMenu: React.FC = () => {
         </Link>
         <button
           type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          onClick={() => mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
           className="flex flex-col items-center justify-center text-[#F4511E] px-2.5 sm:px-4 py-1 transition-colors duration-200 active:scale-95 cursor-pointer"
         >
           <span className="material-symbols-outlined text-lg sm:text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>
