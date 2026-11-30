@@ -168,3 +168,10 @@
   text-transform: uppercase;
 }
 .font-mono { letter-spacing: 0.06em; }
+
+/* Home screen header: clear the iPhone status bar / Dynamic Island and the blurred strip iOS
+   draws over the top of the page. Other devices keep the normal small gap. */
+.home-header { padding-top: max(env(safe-area-inset-top, 0px), 12px); }
+@supports (-webkit-touch-callout: none) {
+  .home-header { padding-top: calc(env(safe-area-inset-top, 0px) + 30px); }
+}
