@@ -289,7 +289,8 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.3 }}
-          className="sticky top-0 z-50 w-full bg-[#FFFFFF]/95 backdrop-blur-md border-b border-black/10 shadow-lg px-4 pt-1.5 pb-3"
+          className="sticky top-0 z-50 w-full bg-[#FFFFFF]/95 backdrop-blur-md border-b border-black/10 shadow-lg px-4 pb-3"
+          style={{ paddingTop: 'calc(var(--mz-top) + 6px)' }}
         >
           {/* Pull Down to Minimize Handle Bar with 1-2s Toggle Animation */}
           <motion.div 
@@ -342,7 +343,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
 
             <div className="flex items-center gap-3">
               {tableLabel && (
-                <span className="hidden sm:inline-block px-2.5 py-1 rounded bg-black/40 border border-black/10 text-[#6E6E6E]">
+                <span className="hidden sm:inline-block px-2.5 py-1 rounded bg-[#F5F1E8] border border-black/10 text-[#6E6E6E]">
                   {tableLabel}
                 </span>
               )}
@@ -490,7 +491,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
 
               {/* Chef Lore / Sourcing Story */}
               {(dish.chef_story || dish.chef_notes) && (
-                <div className="mt-4 p-3 rounded-xl bg-black/40 border border-[#F4511E]/20 text-xs">
+                <div className="mt-4 p-3 rounded-xl bg-[#F5F1E8] border border-[#F4511E]/20 text-xs">
                   <span className="font-mono text-[10px] text-[#2D4A3E] uppercase tracking-wider block mb-1">
                     ✦ Chef's Preparation Lore:
                   </span>
@@ -503,7 +504,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
               {/* Architectural Specs Row: Spice Calibration + Portion */}
               <div className="mt-5 grid grid-cols-2 gap-3 pt-4 border-t border-black/10 text-xs">
                 {/* Spice Meter */}
-                <div className="bg-black/30 rounded-xl p-2.5 border border-black/5">
+                <div className="bg-[#F5F1E8] rounded-xl p-2.5 border border-black/5">
                   <div className="flex items-center justify-between text-[11px] font-mono text-[#6E6E6E]">
                     <span className="flex items-center gap-1 text-[#F4511E]">
                       <Flame className="w-3.5 h-3.5" />
@@ -527,7 +528,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
                 </div>
 
                 {/* Serving Scale */}
-                <div className="bg-black/30 rounded-xl p-2.5 border border-black/5">
+                <div className="bg-[#F5F1E8] rounded-xl p-2.5 border border-black/5">
                   <div className="flex items-center justify-between text-[11px] font-mono text-[#6E6E6E]">
                     <span className="flex items-center gap-1 text-[#2D4A3E]">
                       <Scale className="w-3.5 h-3.5" />
@@ -587,7 +588,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
                               className={`p-2 rounded-lg text-left text-xs border transition-all cursor-pointer flex items-center justify-between ${
                                 isSelected
                                   ? 'bg-[#F4511E]/15 border-[#F4511E] text-[#2D4A3E] font-semibold'
-                                  : 'bg-black/30 border-black/10 text-[#6E6E6E] hover:border-black/20'
+                                  : 'bg-[#F5F1E8] border-black/10 text-[#6E6E6E] hover:border-black/20'
                               }`}
                             >
                               <span>{opt.name}</span>
@@ -620,7 +621,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
             <div className="mt-6 pt-4 border-t border-black/10 space-y-3">
               <div className="flex items-center gap-3">
                 {/* Quantity Stepper */}
-                <div className="flex items-center bg-black/50 border border-black/10 rounded-xl p-1">
+                <div className="flex items-center bg-[#F5F1E8] border border-black/10 rounded-xl p-1">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -669,7 +670,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
               <button
                 type="button"
                 onClick={() => onAskAi(dish)}
-                className="w-full py-2 px-3 rounded-lg bg-black/40 hover:bg-black/[0.03] border border-black/5 hover:border-[#F4511E]/30 text-xs font-mono text-[#6E6E6E] hover:text-[#FFC46B] flex items-center justify-center gap-2 transition-all cursor-pointer"
+                className="w-full py-2 px-3 rounded-lg bg-[#F5F1E8] hover:bg-black/[0.03] border border-black/5 hover:border-[#F4511E]/30 text-xs font-mono text-[#6E6E6E] hover:text-[#FFC46B] flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#2D4A3E]" />
                 <span>Ask AI Sommelier about spice & ingredients</span>

@@ -206,7 +206,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════ */}
       {/* 1. TOP HEADER & VENUE SELECTOR                              */}
       {/* ═══════════════════════════════════════════════════════════ */}
-      <header className="sticky top-0 z-40 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-black/[0.08] px-4 sm:px-6 py-3.5">
+      <header className="sticky top-0 z-40 bg-[#FFFFFF] border-b border-black/[0.08] px-4 sm:px-6 pb-3.5" style={{ paddingTop: 'calc(var(--mz-top) + 14px)' }}>
         <div className="max-w-5xl mx-auto flex items-center justify-between">
           
           {/* Back button & Brand Title */}
@@ -384,7 +384,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
           </div>
 
           {rating < 4 && (
-            <div className="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/30 text-[#C23A1C] text-xs space-y-2 animate-in fade-in">
+            <div className="p-4 rounded-2xl bg-[#FDE5E1] border border-rose-500/30 text-[#C23A1C] text-xs space-y-2 animate-in fade-in">
               <div className="flex items-center space-x-2 font-bold text-[#C23A1C]">
                 <ShieldCheck className="w-4 h-4 text-[#C23A1C]" />
                 <span>Private Floor Resolution Shield Active</span>
@@ -408,7 +408,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
             </div>
 
             {privateFeedbackSent ? (
-              <div className="p-6 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-center space-y-3">
+              <div className="p-6 rounded-2xl bg-[#E6F1EA] border border-emerald-500/40 text-center space-y-3">
                 <CheckCircle2 className="w-10 h-10 text-[#2F7A4F] mx-auto" />
                 <h4 className="font-bold text-base text-[#141414]">Escalation Received</h4>
                 <p className="text-xs text-[#4A4A4A] max-w-md mx-auto">
@@ -432,7 +432,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
                   value={privateFeedback}
                   onChange={(e) => setPrivateFeedback(e.target.value)}
                   placeholder="e.g. The soup was cold, or we had to wait 25 minutes for the kulcha..."
-                  className="w-full rounded-2xl bg-black/40 border border-black/[0.12] p-4 text-xs sm:text-sm text-[#FFFFFF] placeholder-[#B0B0B0] focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400"
+                  className="w-full rounded-2xl bg-[#F5F1E8] border border-black/[0.12] p-4 text-xs sm:text-sm text-[#141414] placeholder-[#8A8A8A] focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400"
                 />
 
                 <div className="flex items-center justify-between">
@@ -562,7 +562,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
                   value={customNotes}
                   onChange={(e) => setCustomNotes(e.target.value)}
                   placeholder="Add custom notes (e.g. server was Ramesh, celebrated my birthday)..."
-                  className="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-black/[0.10] text-xs text-[#FFFFFF] placeholder-[#B0B0B0] focus:outline-none focus:border-[#F4511E]"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#F5F1E8] border border-black/[0.10] text-xs text-[#141414] placeholder-[#8A8A8A] focus:outline-none focus:border-[#F4511E]"
                 />
               </div>
             </section>
@@ -594,7 +594,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
                   rows={4}
                   value={reviewDraft}
                   onChange={(e) => setReviewDraft(e.target.value)}
-                  className="w-full rounded-2xl bg-black/50 border border-black/[0.14] p-4 text-xs sm:text-sm text-[#FFFFFF] leading-relaxed focus:outline-none focus:border-[#F4511E] focus:ring-1 focus:ring-[#F4511E] resize-y"
+                  className="w-full rounded-2xl bg-[#F5F1E8] border border-black/[0.14] p-4 text-xs sm:text-sm text-[#141414] leading-relaxed focus:outline-none focus:border-[#F4511E] focus:ring-1 focus:ring-[#F4511E] resize-y"
                   placeholder="Your review draft appears here in real-time..."
                 />
                 <div className="flex items-center justify-between text-[11px] text-[#6E6E6E] px-1">

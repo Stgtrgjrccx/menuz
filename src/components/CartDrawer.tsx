@@ -104,7 +104,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         ) : (
           <>
             {/* Real-time shared table indicator */}
-            <div className="bg-emerald-950/40 border border-emerald-500/30 rounded-2xl px-3.5 py-2 my-2 flex items-center justify-between text-xs text-[#2F7A4F] shadow-xs">
+            <div className="bg-[#E6F1EA] border border-emerald-500/30 rounded-2xl px-3.5 py-2 my-2 flex items-center justify-between text-xs text-[#2F7A4F] shadow-xs">
               <div className="flex items-center space-x-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
                 <span className="font-bold">{t.tableCartSyncActive}</span>

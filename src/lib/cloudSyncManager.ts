@@ -6,7 +6,7 @@ class CloudSyncManager {
   private eventSource: EventSource | null = null;
   private isPublishing = false;
   private isApplyingRemoteUpdate = false;
-  private apiUrl: string = 'http://localhost:4000';
+  private apiUrl: string = '';
   private hasInitialized = false;
 
   constructor() {
@@ -36,13 +36,17 @@ class CloudSyncManager {
         return 'http://localhost:4000';
       }
     }
-    return import.meta.env.VITE_SYNC_API_URL || 'https://menuz-api.onrender.com';
+    // SAFETY: online, only talk to a sync server the owner has explicitly configured. There is no
+    // built-in fallback address: an address nobody has set up could be claimed by someone else,
+    // who could then read Menuz data or push fake restaurants and menus into customers' apps.
+    return (import.meta.env.VITE_SYNC_API_URL as string | undefined) || '';
   }
 
   public init() {
     if (this.hasInitialized || typeof window === 'undefined') return;
     this.hasInitialized = true;
     this.apiUrl = this.resolveApiUrl();
+    if (!this.apiUrl) return; // no sync server configured: this phone works on its own
 
     // 1. Initial sync with cloud
     this.fetchCloudState();
@@ -57,7 +61,7 @@ class CloudSyncManager {
   }
 
   private connectRealtimeStream() {
-    if (typeof EventSource === 'undefined') return;
+    if (typeof EventSource === 'undefined' || !this.apiUrl) return;
 
     try {
       if (this.eventSource) {
@@ -96,6 +100,7 @@ class CloudSyncManager {
   }
 
   public async fetchCloudState() {
+    if (!this.apiUrl) return;
     try {
       const res = await fetch(`${this.apiUrl}/api/state`, {
         method: 'GET',
@@ -132,8 +137,8 @@ class CloudSyncManager {
         this.broadcastChannel.postMessage(payload);
       }
 
-      // 2. Send to Cloud Sync API asynchronously
-      fetch(`${this.apiUrl}/api/state`, {
+      // 2. Send to Cloud Sync API asynchronously (only if a sync server is configured)
+      if (this.apiUrl) fetch(`${this.apiUrl}/api/state`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

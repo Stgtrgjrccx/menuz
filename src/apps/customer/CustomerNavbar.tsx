@@ -43,7 +43,7 @@ export const CustomerNavbar: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-black/5 transition-all text-[#141414]">
+      <header className="sticky top-0 z-50 bg-[#FFFFFF] border-b border-black/5 transition-all text-[#141414]" style={{ paddingTop: 'var(--mz-top)' }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
           
           {/* Brand */}
