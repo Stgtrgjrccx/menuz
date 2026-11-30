@@ -36,7 +36,7 @@ export const QrCodesPage: React.FC = () => {
 
   // Clean trailing slashes
   const cleanBase = renderBaseUrl.replace(/\/+$/, '');
-  const deployedMenuUrl = `${cleanBase}/#/r/${restaurant?.slug || 'saffron-house'}/menu?t=${selectedTable?.public_token || 'table-token-01'}`;
+  const deployedMenuUrl = `${cleanBase}/#/r/${restaurant?.slug || ''}/menu?t=${selectedTable?.public_token || ''}`;
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=450x450&data=${encodeURIComponent(deployedMenuUrl)}&color=1C1917&bgcolor=FFFFFF`;
 
   const copyToClipboard = () => {
@@ -59,7 +59,7 @@ export const QrCodesPage: React.FC = () => {
 
         <div className="flex items-center space-x-2">
           <Link
-            to={`/manage/${restaurant.slug || 'saffron-house'}`}
+            to={`/manage/${restaurant.slug || ''}`}
             className="px-3.5 py-2 rounded-xl bg-[#F4511E]/15 hover:bg-[#F4511E]/25 text-[#2D4A3E] border border-[#F4511E]/30 hover:border-[#F4511E]/60 text-xs font-bold flex items-center space-x-1.5 transition-all shadow-sm active:scale-95"
           >
             <span>Floor Ops Hub</span>
@@ -149,7 +149,7 @@ export const QrCodesPage: React.FC = () => {
       <div className="max-w-md mx-auto bg-[#F5F1E8] rounded-2xl p-6 sm:p-8 shadow-2xl border border-black/[0.08] text-center">
         <div className="mb-4">
           <span className="text-[10px] uppercase font-mono font-bold tracking-widest text-[#2D4A3E]">
-            {restaurant?.name || 'Saffron House'}
+            {restaurant?.name || 'Your restaurant'}
           </span>
           <h2 className="font-serif text-2xl font-bold text-[#141414]">{selectedTable?.label}</h2>
           <span className="text-xs text-[#6E6E6E] block mt-0.5">

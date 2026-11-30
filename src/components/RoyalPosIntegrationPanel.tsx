@@ -14,26 +14,26 @@ interface RoyalPosIntegrationPanelProps {
 const sampleOrderItems = (restaurantId: string): Order['items'] => [
   {
     id: 'item-1', order_id: 'ord-sim', menu_item_id: 'mi-101',
-    item_name_snapshot: restaurantId === 'rest-saffron-house-01' ? 'Old Delhi Butter Chicken' : 'Wood-Fired Margherita Pizza',
-    unit_price_snapshot: restaurantId === 'rest-saffron-house-01' ? 480 : 540,
+    item_name_snapshot: 'Old Delhi Butter Chicken',
+    unit_price_snapshot: 480,
     quantity: 1,
     selected_options_snapshot: [{ option_id: 'opt-spice', name: 'Medium Spice', price_modifier: 0 }],
-    line_total_amount: restaurantId === 'rest-saffron-house-01' ? 480 : 540
+    line_total_amount: 480
   },
   {
     id: 'item-2', order_id: 'ord-sim', menu_item_id: 'mi-102',
-    item_name_snapshot: restaurantId === 'rest-saffron-house-01' ? 'Slow-Cooked Dal Makhani' : 'Truffle & Porcini Tagliatelle',
-    unit_price_snapshot: restaurantId === 'rest-saffron-house-01' ? 360 : 420,
+    item_name_snapshot: 'Slow-Cooked Dal Makhani',
+    unit_price_snapshot: 360,
     quantity: 1,
     selected_options_snapshot: [{ option_id: 'opt-butter', name: 'Extra White Butter', price_modifier: 40 }],
-    line_total_amount: restaurantId === 'rest-saffron-house-01' ? 400 : 460
+    line_total_amount: 400
   },
   {
     id: 'item-3', order_id: 'ord-sim', menu_item_id: 'mi-103',
-    item_name_snapshot: restaurantId === 'rest-saffron-house-01' ? 'Garlic Butter Naan' : 'Classic Garlic Herb Focaccia',
-    unit_price_snapshot: restaurantId === 'rest-saffron-house-01' ? 80 : 120,
+    item_name_snapshot: 'Garlic Butter Naan',
+    unit_price_snapshot: 80,
     quantity: 2, selected_options_snapshot: [],
-    line_total_amount: restaurantId === 'rest-saffron-house-01' ? 160 : 240
+    line_total_amount: 160
   }
 ];
 
@@ -43,7 +43,7 @@ export const RoyalPosIntegrationPanel: React.FC<RoyalPosIntegrationPanelProps> =
   const [config, setConfig] = useState<RoyalPosConfig>(
     restaurant.royalpos_config || {
       enabled: true,
-      outlet_id: 'rp_pune_saffron_01',
+      outlet_id: '',
       bearer_token: 'rp_live_bearer_4a7f81c2d9',
       device_ip: '192.168.1.101',
       device_port: 8080,

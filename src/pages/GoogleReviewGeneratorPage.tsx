@@ -22,7 +22,7 @@ import {
   Send
 } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
-import { SEED_RESTAURANT, SEED_CASA_BELLA } from '../data/seedData';
+import { BLANK_RESTAURANT } from '../data/seedData';
 import {
   getQuickTagsForRestaurant,
   generateConsumerReviewDraft
@@ -48,7 +48,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
       (r) => r && r.id && !isDishNameAsRestaurant(r) && r.slug
     );
     if (list.length === 0) {
-      return [SEED_RESTAURANT, SEED_CASA_BELLA];
+      return [BLANK_RESTAURANT];
     }
     return list;
   }, [rawRestaurants]);
@@ -63,7 +63,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
       const match = availableRestaurants.find((r) => r.slug === restaurant.slug);
       if (match) return match;
     }
-    return availableRestaurants[0] || SEED_RESTAURANT;
+    return availableRestaurants[0] || BLANK_RESTAURANT;
   }, [restaurantSlug, restaurant, availableRestaurants]);
 
   // Detect active table or provide default demo table
@@ -167,11 +167,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
     // Open Google Review URL in new tab
     const googleUrl =
       activeVenue.google_place_url ||
-      `https://search.google.com/local/writereview?placeid=${
-        activeVenue.slug === 'casa-bella'
-          ? 'ChIJCasaBellaTrattoriaPune'
-          : 'ChIJSaffronHouseKoregaonParkPune'
-      }`;
+      'https://search.google.com/';
     window.open(googleUrl, '_blank', 'noopener,noreferrer');
   };
 

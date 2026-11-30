@@ -147,7 +147,7 @@ export const HqNavbar: React.FC = () => {
         <div className="flex items-center space-x-2">
           {/* Direct Menu Launch Button for Restaurant Managers */}
           <Link
-            to={`/r/${restaurant?.slug || 'saffron-house'}/menu`}
+            to={`/r/${restaurant?.slug || ''}/menu`}
             className="hidden sm:inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-[#F4511E] hover:bg-[#F4511E] active:scale-95 text-black text-xs font-bold transition-all shadow-md"
             title="Open Live Table QR Menu"
           >

@@ -67,7 +67,7 @@ export function buildPetpoojaOrderPayload(
   return {
     app_key: config.app_key || 'mock_app_key_menuz_pune',
     app_secret: config.app_secret || 'mock_app_secret_menuz_pune',
-    restID: config.rest_id || 'rest-saffron-house-01',
+    restID: config.rest_id || '',
     order_info: {
       orderID: order.order_number || 'ORD-' + Math.floor(100 + Math.random() * 900),
       order_type: 'DINE_IN',

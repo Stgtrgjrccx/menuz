@@ -35,7 +35,7 @@ export const SelfServeKotSetupWizard: React.FC<SelfServeKotSetupWizardProps> = (
     (restaurant.pos_provider as CloudProvider) || 'petpooja'
   );
   const [restId, setRestId] = useState(
-    restaurant.petpooja_config?.rest_id || 'rest_pune_saffron_01'
+    restaurant.petpooja_config?.rest_id || ''
   );
   const [appKey, setAppKey] = useState(
     restaurant.petpooja_config?.app_key || 'pp_app_live_9921_x'
@@ -482,7 +482,7 @@ export const SelfServeKotSetupWizard: React.FC<SelfServeKotSetupWizardProps> = (
                         type="text"
                         value={restId}
                         onChange={(e) => setRestId(e.target.value)}
-                        placeholder="e.g. rest_pune_saffron_01"
+                        placeholder="e.g. your Petpooja restaurant ID"
                         className="w-full bg-[#FFFFFF] border border-black/[0.08] rounded-xl px-3 py-2 text-xs text-[#141414] font-mono focus:outline-none focus:border-[#F4511E]"
                       />
                     </div>

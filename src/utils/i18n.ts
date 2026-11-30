@@ -1647,7 +1647,7 @@ export function translateCategory(catName: string, lang: Language): string {
  * Rich culinary dish dictionary for accurate translations
  */
 const DISH_TRANSLATIONS: Record<string, Partial<Record<Language, { name: string; desc?: string; notes?: string }>>> = {
-  // ── Saffron House Landmark Items ──────────────────────────────
+  // ── Landmark dish translations ────────────────────────────────
   'Truffle & Edamame Potli Samosa': {
     hi: { name: 'ट्रफल एवं एडामामे पोटली समोसा', desc: 'हाथ से बनी कुरकुरी पोटली जिसमें ब्लैक ट्रफल, एडामामे बीन्स और खोया भरा गया है।' },
     mr: { name: 'ट्रफल आणि एडामे पोटली समोसा', desc: 'हाताने बनवलेली खुसखुशीत पोटली, ब्लॅक ट्रफल, एडामे बीन्स आणि खव्याचे शाही सारण.' },
@@ -1713,7 +1713,7 @@ const DISH_TRANSLATIONS: Record<string, Partial<Record<Language, { name: string;
     mr: { name: 'अमृतसरी लसूण आणि हर्ब नान', desc: 'तंदूर भट्टीतील गरमागरम लसूण, कोथिंबीर आणि लोणी लावलेला नान.' }
   },
 
-  // ── Casa Bella Italian Items ──────────────────────────────────
+  // ── Italian dish translations ─────────────────────────────────
   'Burrata Pugliese con Pomodorini': {
     hi: { name: 'ताज़ा बुर्राटा एवं चेरी टमाटर', desc: 'हस्तनिर्मित मलाईदार बुर्राटा चीज़, भुने चेरी टमाटर और ताज़ा बेसिल।' },
     mr: { name: 'ताजी बुर्राटा चीझ आणि चेरी टोमॅटो', desc: 'हाताने बनवलेली मऊ बुर्राटा चीझ, भाजलेले चेरी टोमॅटो आणि तुळशीची पाने.' }

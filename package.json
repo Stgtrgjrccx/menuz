@@ -11,7 +11,6 @@
     "build:hq": "tsc -b && vite build --mode hq --outDir dist-hq",
     "build:all": "npm run build:customer && npm run build:owner && npm run build:hq && node scripts/assemble-dist-combined.js",
     "db:migrate": "node scripts/migrate-to-postgres.js",
-    "backend:test": "node --test src/tests/backendPostgres.test.ts",
     "start": "node server.js",
     "preview": "vite preview",
     "mobile:start": "cd mobile && npx expo start",
