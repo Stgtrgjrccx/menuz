@@ -1,13 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Logo } from '../components/Logo';
 import { Home, ArrowLeft, UtensilsCrossed, Presentation, Compass, ShieldCheck } from 'lucide-react';
 
 export const NotFoundPage: React.FC = () => {
   return (
     <div className="min-h-[85vh] flex items-center justify-center px-4 py-12">
       <div className="max-w-md w-full text-center space-y-6 bg-[#F5F1E8]/90 border border-[#E3E0DA] p-8 rounded-3xl shadow-2xl backdrop-blur-md">
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-[#F4511E]/10 border border-[#F4511E]/30 flex items-center justify-center text-[#2D4A3E]">
-          <Compass className="w-8 h-8 animate-pulse" />
+        <div className="flex justify-center">
+          <Logo variant="tagline" tone="green" height={64} />
         </div>
 
         <div className="space-y-2">

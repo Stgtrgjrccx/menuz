@@ -187,9 +187,7 @@ export const CustomerHomePage: React.FC = () => {
       )}
       {/* Header */}
       <header className="home-header flex items-center justify-between px-4 pb-2 bg-white z-20 max-w-[560px] mx-auto w-full">
-        <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold" style={{ background: C.green, color: '#fff' }}>
-          M
-        </div>
+        <Logo variant="icon" height={40} />
         <div className="flex items-center gap-1.5" style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 24, letterSpacing: 0.4 }}>
           PUNE <ChevronDown className="w-4 h-4" style={{ color: C.grey }} aria-hidden />
         </div>
