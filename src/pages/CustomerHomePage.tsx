@@ -144,10 +144,10 @@ export const CustomerHomePage: React.FC = () => {
     [visible]
   );
 
-  const [dismissed, setDismissed] = useState(false);
-  const selected = dismissed ? null : visible.find((v) => v.id === selectedId) || visible[0] || null;
-  const onSelect = useCallback((id: string) => { setDismissed(false); setSelectedId(id); }, []);
-  const onDeselect = useCallback(() => setDismissed(true), []);
+  // Nothing is selected when the app opens: a restaurant card appears only after a pin is tapped.
+  const selected = visible.find((v) => v.id === selectedId) || null;
+  const onSelect = useCallback((id: string) => setSelectedId(id), []);
+  const onDeselect = useCallback(() => setSelectedId(null), []);
 
   const openMenu = (v: Venue) => navigate(`/r/${v.slug}/menu?${v.token ? `t=${v.token}` : 'table=1'}`);
 
