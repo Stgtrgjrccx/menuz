@@ -1274,7 +1274,7 @@ export const DinerMenu: React.FC = () => {
               onClick={() => setIsAiOpen(true)}
               className="px-3 py-1.5 rounded-full bg-[#EFE9DD] hover:bg-[#EFE9DD] text-[#141414] text-xs border border-black/10 active:scale-95 transition-transform flex items-center gap-1 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-sm text-[#2D4A3E]">sparkles</span>
+              <span className="material-symbols-outlined text-sm text-[#2D4A3E]">auto_awesome</span>
               <span>Chef AI</span>
             </button>
             <button
@@ -1323,6 +1323,11 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
+      <div className="flex items-center justify-center gap-2 pt-2 pb-28 text-[11px] font-medium text-[#6E6E6E]" aria-label="Powered by Menuz">
+        <span>Powered by</span>
+        <Logo variant="wordmark" tone="green" height={14} />
+      </div>
+
       <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 sm:px-4 py-2 bg-[#F5F1E8]/95 backdrop-blur-lg shadow-2xl border-t border-black/5">
         <Link
           to="/"
