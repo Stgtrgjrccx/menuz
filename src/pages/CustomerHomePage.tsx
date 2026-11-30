@@ -325,7 +325,7 @@ export const CustomerHomePage: React.FC = () => {
                 <p className="flex items-center gap-1 text-[17px] font-semibold" style={{ color: C.green }}>
                   <Star className="w-3.5 h-3.5 fill-current" aria-hidden /> {selected.rating.toFixed(1)}
                 </p>
-                <p className="text-[9px] tracking-[0.12em] font-semibold" style={{ color: '#9A9A9A' }}>
+                <p className="text-[9px] tracking-[0.12em] font-semibold" style={{ color: C.grey }}>
                   GOOGLE{selected.ratingCount ? ` · ${selected.ratingCount}` : ' · APPROX.'}
                 </p>
               </div>
@@ -440,7 +440,7 @@ const NavItem: React.FC<{ label: string; icon: React.ReactNode; active?: boolean
     type="button"
     onClick={onClick}
     className="flex-1 flex flex-col items-center gap-1 text-[10px]"
-    style={{ color: active ? C.ink : '#A5A5A5', fontWeight: active ? 600 : 400 }}
+    style={{ color: active ? C.ink : C.grey, fontWeight: active ? 600 : 400 }}
   >
     {icon}
     {label}

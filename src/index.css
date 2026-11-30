@@ -169,9 +169,12 @@
 }
 .font-mono { letter-spacing: 0.06em; }
 
-/* Home screen header: clear the iPhone status bar / Dynamic Island and the blurred strip iOS
-   draws over the top of the page. Other devices keep the normal small gap. */
-.home-header { padding-top: max(env(safe-area-inset-top, 0px), 12px); }
+
+/* Top clearance for the iPhone status bar / Dynamic Island and the blurred strip iOS draws over
+   the top of the page. Every screen's top bar adds this on top of its own padding. Other devices
+   get only the real notch inset (usually 0). */
+:root { --mz-top: env(safe-area-inset-top, 0px); }
 @supports (-webkit-touch-callout: none) {
-  .home-header { padding-top: calc(env(safe-area-inset-top, 0px) + 30px); }
+  :root { --mz-top: calc(env(safe-area-inset-top, 0px) + 18px); }
 }
+.home-header { padding-top: calc(var(--mz-top) + 12px); }

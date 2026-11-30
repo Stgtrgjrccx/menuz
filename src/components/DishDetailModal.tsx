@@ -464,7 +464,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
                   <span className="font-semibold text-[#141414] w-20 flex-shrink-0">Dietary:</span>
                   <div className="flex flex-wrap gap-1">
                     {flags.map((d, idx) => (
-                      <span key={idx} className="bg-emerald-950/40 border border-emerald-500/30 text-[#2F7A4F] px-2 py-0.5 rounded-full font-medium text-[11px]">
+                      <span key={idx} className="bg-[#E6F1EA] border border-emerald-500/30 text-[#2F7A4F] px-2 py-0.5 rounded-full font-medium text-[11px]">
                         {d}
                       </span>
                     ))}

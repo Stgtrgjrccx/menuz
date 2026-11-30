@@ -800,8 +800,8 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
         {/* ═══════════════════════════════════════════════════════════ */}
         {/* UNIVERSAL DIFFICULTY SELECTOR                             */}
         {/* ═══════════════════════════════════════════════════════════ */}
-        <div className="px-4 sm:px-6 py-2.5 bg-[#FFF2D6] border-b border-[#2D4A3E]/10 flex items-center justify-center">
-          <div className="flex items-center space-x-1.5 bg-black/[0.48] p-1 rounded-xl border border-[#2D4A3E]/15">
+        <div className="px-4 sm:px-6 py-2.5 bg-[#F5F1E8] border-b border-black/10 flex items-center justify-center">
+          <div className="flex items-center space-x-1.5 bg-white p-1 rounded-xl border border-black/10">
             <button
               type="button"
               onClick={() => setDifficulty('easy')}
@@ -936,7 +936,7 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
                   className={`aspect-[2/3] rounded-xl border-2 flex items-center justify-center cursor-pointer transition-transform active:scale-95 select-none ${
                     solitaire.stock.length > 0
                       ? 'bg-gradient-to-br from-[#2D4A3E] to-[#FFFFFF] border-[#F4511E] shadow-md'
-                      : 'bg-black/30 border-dashed border-[#E3E0DA] hover:border-slate-500'
+                      : 'bg-[#F5F1E8] border-dashed border-[#E3E0DA] hover:border-slate-500'
                   }`}
                   title="Click to deal cards"
                 >
@@ -956,7 +956,7 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
                   className={`aspect-[2/3] rounded-xl border flex items-center justify-center transition-all select-none ${
                     solitaire.waste.length > 0
                       ? 'bg-white text-[#141414] border-slate-300 shadow-md cursor-pointer hover:ring-2 hover:ring-[#F4511E]'
-                      : 'bg-black/20 border-dashed border-[#E3E0DA]'
+                      : 'bg-[#F5F1E8] border-dashed border-[#E3E0DA]'
                   }`}
                 >
                   {solitaire.waste.length > 0 && (
@@ -983,7 +983,7 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
                       className={`aspect-[2/3] rounded-xl border flex items-center justify-center select-none ${
                         top
                           ? 'bg-white text-[#141414] border-slate-300 shadow-md'
-                          : 'bg-black/30 border-dashed border-[#E3E0DA]'
+                          : 'bg-[#F5F1E8] border-dashed border-[#E3E0DA]'
                       }`}
                     >
                       {top ? (
@@ -1006,7 +1006,7 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
                 {solitaire.tableau.map((col, colIdx) => (
                   <div key={`col-${colIdx}`} className="relative min-h-[180px] flex flex-col items-center">
                     {col.length === 0 ? (
-                      <div className="w-full aspect-[2/3] rounded-xl border border-dashed border-[#E3E0DA] bg-black/20" />
+                      <div className="w-full aspect-[2/3] rounded-xl border border-dashed border-[#E3E0DA] bg-[#F5F1E8]" />
                     ) : (
                       col.map((card, cardIdx) => {
                         const isTop = cardIdx === col.length - 1;
@@ -1317,7 +1317,7 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
                         disabled={triviaAnswered}
                         className={`p-3.5 rounded-2xl border text-left text-xs sm:text-sm font-medium transition-all flex items-center space-x-3 cursor-pointer ${btnStyle}`}
                       >
-                        <span className="w-6 h-6 rounded-lg bg-black/40 border border-black/10 flex items-center justify-center font-mono text-xs font-bold text-[#444444]">
+                        <span className="w-6 h-6 rounded-lg bg-[#F5F1E8] border border-black/10 flex items-center justify-center font-mono text-xs font-bold text-[#444444]">
                           {String.fromCharCode(65 + optIdx)}
                         </span>
                         <span className="flex-1">{opt}</span>

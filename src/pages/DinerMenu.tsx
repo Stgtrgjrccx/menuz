@@ -800,7 +800,7 @@ export const DinerMenu: React.FC = () => {
       {/* LIVE TOAST: WAITER CALLED NOTIFICATION                     */}
       {/* ═══════════════════════════════════════════════════════════ */}
       {waiterCalled && (
-        <div className="fixed top-4 left-4 right-4 max-w-sm mx-auto z-50 bg-[#F5F1E8] text-[#141414] p-3.5 rounded-2xl border border-emerald-500/50 shadow-2xl flex items-center space-x-3 animate-slideDown">
+        <div style={{ top: 'calc(var(--mz-top) + 16px)' }} className="fixed left-4 right-4 max-w-sm mx-auto z-50 bg-[#F5F1E8] text-[#141414] p-3.5 rounded-2xl border border-emerald-500/50 shadow-2xl flex items-center space-x-3 animate-slideDown">
           <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center flex-shrink-0 text-white shadow-md">
             <Bell className="w-4 h-4 text-[#141414] animate-bounce" />
           </div>
@@ -816,29 +816,31 @@ export const DinerMenu: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════ */}
       {/* 0. STITCH TOP APP BAR (HEADER)                              */}
       {/* ═══════════════════════════════════════════════════════════ */}
-      <header className="fixed top-0 left-0 w-full z-40 flex justify-between items-center px-4 py-3 bg-[#FFFFFF]/90 backdrop-blur-md shadow-sm border-b border-black/5">
-        <div className="flex items-center gap-2.5 sm:gap-3 group">
-          <button type="button" onClick={goBack} aria-label="Back to the map" title="Back" className="w-10 h-10 shrink-0 rounded-full bg-[#F5F1E8] active:scale-95 flex items-center justify-center text-[#141414] border border-black/10 cursor-pointer">
-            <span className="material-symbols-outlined text-xl">arrow_back</span>
+      <header
+        className="fixed top-0 left-0 w-full z-40 flex justify-between items-center gap-2 px-3 bg-[#FFFFFF] shadow-sm border-b border-black/5"
+        style={{ paddingTop: 'calc(var(--mz-top) + 10px)', paddingBottom: 10 }}
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Back to the map"
+            className="h-11 shrink-0 pl-2.5 pr-4 rounded-full bg-[#F4511E] text-white flex items-center gap-1.5 font-semibold text-[15px] shadow-md active:scale-95 transition-transform cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5" strokeWidth={2.75} aria-hidden />
+            <span>Back</span>
           </button>
-          <div className="flex items-center gap-2.5 sm:gap-3">
-                    <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-sm sm:text-base font-bold text-[#141414] group-hover:text-[#2D4A3E] tracking-tight transition-colors">
-                {targetRestaurant.name || 'Restaurant'}
-              </h1>
-              <span className="text-[11px] text-[#6E6E6E] font-medium hidden xs:inline">
-                · {targetRestaurant.location || 'Koregaon Park'}
-              </span>
-            </div>
-            <p className="text-[11px] text-[#2D4A3E] flex items-center gap-1.5 font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#88d982] inline-block animate-pulse"></span>
-              {activeTable ? activeTable.label : 'Table 04'} · {activeTable?.capacity || 2} Guests
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold text-[#141414] tracking-tight truncate">
+              {targetRestaurant.name || 'Restaurant'}
+            </h1>
+            <p className="text-[11px] text-[#2D4A3E] flex items-center gap-1.5 font-medium truncate">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#88d982] inline-block animate-pulse shrink-0"></span>
+              <span className="truncate">{activeTable ? activeTable.label : 'Table 04'} · {activeTable?.capacity || 2} Guests</span>
             </p>
           </div>
         </div>
-        </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             aria-label="Search dishes"
@@ -880,7 +882,7 @@ export const DinerMenu: React.FC = () => {
 
       {/* Expandable Search Input Drawer */}
       {isSearchExpanded && (
-        <div className="fixed top-[57px] left-0 right-0 z-30 bg-[#F5F1E8]/95 backdrop-blur-md px-4 py-2 border-b border-black/5 animate-slideDown shadow-lg">
+        <div style={{ top: 'calc(var(--mz-top) + 63px)' }} className="fixed left-0 right-0 z-30 bg-[#F5F1E8]/95 backdrop-blur-md px-4 py-2 border-b border-black/5 animate-slideDown shadow-lg">
           <div className="max-w-xl mx-auto relative flex items-center">
             <span className="material-symbols-outlined absolute left-3 text-[#6E6E6E] text-lg">search</span>
             <input
@@ -907,9 +909,9 @@ export const DinerMenu: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════ */}
       {/* MAIN CONTENT CONTAINER                                      */}
       {/* ═══════════════════════════════════════════════════════════ */}
-      <main className="pt-16 max-w-xl mx-auto px-4 md:px-0">
+      <main className="max-w-xl mx-auto px-4 md:px-0" style={{ paddingTop: 'calc(var(--mz-top) + 64px)' }}>
         {/* Sticky Category Pill Rail */}
-        <section className="sticky top-[57px] z-20 bg-[#FFFFFF]/95 backdrop-blur-md py-2.5 -mx-4 px-4 overflow-x-auto no-scrollbar border-b border-black/5 flex items-center space-x-2">
+        <section style={{ top: 'calc(var(--mz-top) + 63px)' }} className="sticky z-20 bg-[#FFFFFF] py-2.5 -mx-4 px-4 overflow-x-auto no-scrollbar border-b border-black/5 flex items-center space-x-2">
           <button
             type="button"
             onClick={() => setSelectedCategory('all')}
@@ -1339,7 +1341,7 @@ export const DinerMenu: React.FC = () => {
         <Logo variant="wordmark" tone="green" height={14} />
       </div>
 
-      <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 sm:px-4 py-2 bg-[#F5F1E8]/95 backdrop-blur-lg shadow-2xl border-t border-black/5">
+      <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 sm:px-4 py-2 bg-[#F5F1E8] shadow-2xl border-t border-black/5">
         <Link
           to="/"
           className="flex flex-col items-center justify-center text-[#6E6E6E] hover:text-[#F4511E] px-2.5 sm:px-4 py-1 transition-colors duration-200 active:scale-95 cursor-pointer"

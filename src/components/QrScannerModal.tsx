@@ -275,7 +275,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
                 {/* Success feedback */}
                 {scannedResult && (
-                  <div className="absolute inset-0 bg-emerald-950/90 text-[#141414] flex flex-col items-center justify-center space-y-2 p-4 animate-in fade-in">
+                  <div className="absolute inset-0 bg-[#E6F1EA] text-[#141414] flex flex-col items-center justify-center space-y-2 p-4 animate-in fade-in">
                     <CheckCircle2 className="w-10 h-10 text-[#2F7A4F] animate-bounce" />
                     <p className="text-sm font-bold">{scannedResult}</p>
                     <p className="text-xs text-[#2F7A4F]">Opening Digital Menu...</p>

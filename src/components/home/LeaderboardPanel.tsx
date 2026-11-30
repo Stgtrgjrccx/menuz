@@ -17,6 +17,33 @@ export interface BoardVenue {
 
 type Tab = 'offers' | 'rated' | 'diners';
 
+/**
+ * SAMPLE diners shown so the board does not look empty while Menuz is new. They are not real
+ * people. Delete this list (or set it to []) and only real diners will appear.
+ */
+const SAMPLE_DINERS: Array<{ name: string; visits: number; places: number }> = [
+  { name: 'Aarav Sharma', visits: 14, places: 6 },
+  { name: 'Priya Kulkarni', visits: 13, places: 5 },
+  { name: 'Rohan Mehta', visits: 12, places: 6 },
+  { name: 'Ananya Deshpande', visits: 11, places: 4 },
+  { name: 'Vikram Patil', visits: 11, places: 5 },
+  { name: 'Sneha Joshi', visits: 10, places: 4 },
+  { name: 'Aditya Rao', visits: 9, places: 5 },
+  { name: 'Kavya Nair', visits: 9, places: 3 },
+  { name: 'Arjun Bhosale', visits: 8, places: 4 },
+  { name: 'Ishita Gupta', visits: 8, places: 3 },
+  { name: 'Rahul Tiwari', visits: 7, places: 4 },
+  { name: 'Meera Chavan', visits: 7, places: 3 },
+  { name: 'Siddharth Landge', visits: 6, places: 3 },
+  { name: 'Neha Verma', visits: 6, places: 2 },
+  { name: 'Karan Ahuja', visits: 5, places: 3 },
+  { name: 'Pooja Hegde', visits: 5, places: 2 },
+  { name: 'Yash Wagh', visits: 4, places: 2 },
+  { name: 'Divya Fernandes', visits: 4, places: 3 },
+  { name: 'Aman Khan', visits: 3, places: 2 },
+  { name: 'Riya Pawar', visits: 3, places: 1 }
+];
+
 const rankStyle = (i: number): React.CSSProperties =>
   i === 0
     ? { background: C.orange, color: '#fff' }
@@ -67,7 +94,11 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
     () => venues.filter((v) => typeof v.rating === 'number').sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.offerPct || 0) - (a.offerPct || 0) || a.name.localeCompare(b.name)),
     [venues]
   );
-  const diners = useMemo(() => buildDinerBoard(orders as any), [orders]);
+  const diners = useMemo(() => {
+    const real = buildDinerBoard(orders as any);
+    const sample = SAMPLE_DINERS.map((d, i) => ({ id: `sample-${i}`, name: d.name, visits: d.visits, places: d.places }));
+    return [...real, ...sample].sort((a, b) => b.visits - a.visits || b.places - a.places || a.name.localeCompare(b.name));
+  }, [orders]);
   const myIndex = profile ? diners.findIndex((d) => d.id === profile.id) : -1;
 
   const submit = async (e: React.FormEvent) => {
@@ -228,6 +259,9 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
             )}
           </div>
 
+          {diners.length > 0 && SAMPLE_DINERS.length > 0 && (
+            <p className="text-[11px]" style={{ color: C.grey }}>Names marked as sample are placeholders until real diners join.</p>
+          )}
           {diners.length === 0 ? (
             <p className="text-center text-sm pt-6" style={{ color: C.grey }}>
               No diners on the board yet. Be the first: order at a Menuz restaurant.
@@ -240,7 +274,7 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
                   <Rank i={i} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold" style={{ fontSize: 15 }}>
-                      {publicDinerName(d.name)} {me && <span className="text-[11px] font-semibold" style={{ color: C.orange }}>· You</span>}
+                      {publicDinerName(d.name)} {d.id.startsWith('sample-') && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full align-middle" style={{ background: C.cream, color: C.grey }}>sample</span>} {me && <span className="text-[11px] font-semibold" style={{ color: C.orange }}>· You</span>}
                     </p>
                     <p className="text-[11px]" style={{ color: C.grey }}>
                       {d.places} restaurant{d.places === 1 ? '' : 's'} tried
