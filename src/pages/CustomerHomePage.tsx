@@ -1,12 +1,13 @@
 import { Logo } from '../components/Logo';
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Heart, List as ListIcon, Map as MapIcon, QrCode, Sparkles, Star, Tag, User } from 'lucide-react';
+import { ChevronDown, List as ListIcon, LocateFixed, Map as MapIcon, QrCode, Sparkles, Star, Tag, Trophy, User } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
 import { isWorkingWithMenuz } from '../types';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { AiAssistantDrawer } from '../components/AiAssistantDrawer';
 import { geoFor } from '../data/partnerGeo';
+import { LeaderboardPanel } from '../components/home/LeaderboardPanel';
 import type { MapPartner } from '../components/home/PartnerMap';
 
 // The map library is large; load it only when the home screen is opened.
@@ -56,6 +57,10 @@ export const CustomerHomePage: React.FC = () => {
   const tables = useRestaurantStore((s) => s.tables);
 
   const [view, setView] = useState<'map' | 'list'>('map');
+  const [tab, setTab] = useState<'map' | 'leaderboard'>('map');
+  const [recenterKey, setRecenterKey] = useState(0);
+  const [sheetH, setSheetH] = useState(0);
+  const sheetRef = React.useRef<HTMLElement | null>(null);
   const [filter, setFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
@@ -151,7 +156,18 @@ export const CustomerHomePage: React.FC = () => {
     window.setTimeout(() => setNotice(null), 2200);
   };
 
-  const showMap = view === 'map' && !!MAPBOX_TOKEN;
+  const onMap = tab === 'map';
+  const showMap = onMap && view === 'map' && !!MAPBOX_TOKEN;
+
+  // Keep the recentre button just above the restaurant card, whatever its height.
+  useEffect(() => {
+    const el = sheetRef.current;
+    if (!el || !showMap || !selected) { setSheetH(0); return; }
+    const ro = new ResizeObserver(() => setSheetH(el.getBoundingClientRect().height));
+    ro.observe(el);
+    setSheetH(el.getBoundingClientRect().height);
+    return () => ro.disconnect();
+  }, [showMap, selected?.id]);
 
   // Loading screen: stays until the map has drawn (or 9s at most, or straight away with no map).
   useEffect(() => {
@@ -203,6 +219,7 @@ export const CustomerHomePage: React.FC = () => {
       </header>
 
       {/* Map / List toggle */}
+      {onMap && (
       <div className="mx-4 rounded-xl p-1 flex gap-1 z-20 self-center max-w-[560px] mx-auto w-full" style={{ background: '#F1EEE8', width: 'calc(100% - 2rem)' }} role="tablist">
         {(
           [
@@ -223,8 +240,10 @@ export const CustomerHomePage: React.FC = () => {
           </button>
         ))}
       </div>
+      )}
 
       {/* Filters */}
+      {onMap && (
       <div className="flex gap-2 px-4 py-3 overflow-x-auto z-20 max-w-[560px] mx-auto w-full" style={{ scrollbarWidth: 'none' }}>
         {FILTERS.map((f) => (
           <button
@@ -242,12 +261,15 @@ export const CustomerHomePage: React.FC = () => {
           </button>
         ))}
       </div>
+      )}
 
       {/* Body */}
       <div className="relative flex-1 min-h-0" style={{ background: C.paper }}>
-        {showMap ? (
+        {!onMap ? (
+          <LeaderboardPanel venues={allVenues} onOpenVenue={openMenu} />
+        ) : showMap ? (
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-sm" style={{ color: C.grey }}>Loading map…</div>}>
-            <PartnerMap token={MAPBOX_TOKEN} partners={mapPartners} selectedId={selected?.id ?? null} onSelect={onSelect} onDeselect={onDeselect} onReady={onMapReady} />
+            <PartnerMap token={MAPBOX_TOKEN} partners={mapPartners} selectedId={selected?.id ?? null} onSelect={onSelect} onDeselect={onDeselect} recenterKey={recenterKey} onReady={onMapReady} />
           </Suspense>
         ) : (
           <div className="absolute inset-0 overflow-y-auto p-4 pb-28 space-y-3 [&>*]:max-w-[560px] [&>*]:mx-auto [&>*]:block">
@@ -283,6 +305,7 @@ export const CustomerHomePage: React.FC = () => {
       {/* Selected restaurant sheet */}
       {showMap && selected && (
         <section
+          ref={sheetRef}
           className="absolute z-30 bg-white rounded-t-[22px] px-4 pt-2.5 pb-3 w-full max-w-[560px]"
           style={{ bottom: 'calc(76px + max(env(safe-area-inset-bottom, 0px), 16px))', left: '50%', transform: 'translateX(-50%)', boxShadow: '0 -6px 24px rgba(0,0,0,.10)' }}
           aria-label={`${selected.name} details`}
@@ -329,6 +352,25 @@ export const CustomerHomePage: React.FC = () => {
         </section>
       )}
 
+      {/* Recentre button */}
+      {showMap && (
+        <button
+          type="button"
+          onClick={() => setRecenterKey((k) => k + 1)}
+          aria-label="Recentre map"
+          title="Recentre map"
+          className="absolute z-30 w-10 h-10 rounded-full bg-white flex items-center justify-center border"
+          style={{
+            right: 'max(12px, calc(50% - 280px + 12px))',
+            bottom: `calc(76px + max(env(safe-area-inset-bottom, 0px), 16px) + ${selected ? sheetH + 10 : 12}px)`,
+            borderColor: C.line,
+            boxShadow: '0 3px 10px rgba(0,0,0,.18)'
+          }}
+        >
+          <LocateFixed className="w-[18px] h-[18px]" style={{ color: C.ink }} aria-hidden />
+        </button>
+      )}
+
       {/* "Coming soon" toast */}
       {notice && (
         <div
@@ -343,7 +385,7 @@ export const CustomerHomePage: React.FC = () => {
       {/* Bottom bar */}
       <nav className="absolute bottom-0 left-0 right-0 z-40 bg-white border-t pt-2" style={{ borderColor: C.line, paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }} aria-label="Main">
         <div className="flex items-end max-w-[560px] mx-auto w-full">
-        <NavItem label="Map" icon={<MapIcon className="w-5 h-5" />} active={view === 'map'} onClick={() => setView('map')} />
+        <NavItem label="Map" icon={<MapIcon className="w-5 h-5" />} active={tab === 'map'} onClick={() => { setTab('map'); setView('map'); }} />
         <NavItem label="Offers" icon={<Tag className="w-5 h-5" />} onClick={() => soon('Offers')} />
         <div className="flex-1 flex flex-col items-center">
           <button
@@ -367,7 +409,7 @@ export const CustomerHomePage: React.FC = () => {
             Scan
           </span>
         </div>
-        <NavItem label="Rewards" icon={<Heart className="w-5 h-5" />} onClick={() => soon('Rewards')} />
+        <NavItem label="Leaderboard" icon={<Trophy className="w-5 h-5" />} active={tab === 'leaderboard'} onClick={() => setTab('leaderboard')} />
         <NavItem label="Profile" icon={<User className="w-5 h-5" />} onClick={() => soon('Profiles')} />
         </div>
       </nav>

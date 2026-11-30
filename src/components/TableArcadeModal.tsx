@@ -355,7 +355,7 @@ const TABLE_TRIVIA_BY_DIFFICULTY: Record<ArcadeDifficulty, TriviaQuestion[]> = {
       question: 'Which theoretical physicist formulated the revolutionary General Theory of Relativity in 1915?',
       options: ['Isaac Newton', 'Niels Bohr', 'Albert Einstein', 'Max Planck'],
       correct: 2,
-      fact: 'Einstein demonstrated that gravity is the geometric warping of spacetime caused by mass and energy.'
+      fact: 'Einstein showed that gravity is the geometric warping of spacetime caused by mass and energy.'
     }
   ]
 };

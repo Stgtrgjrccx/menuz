@@ -384,6 +384,9 @@ export interface Order {
   tax_amount: number;
   total_amount: number;
   customer_notes?: string;
+  /** Who ordered: the diner's profile id (built from their mobile number) and first name. */
+  diner_id?: string;
+  diner_name?: string;
   created_at: string;
   updated_at: string;
   items: OrderItem[];

@@ -312,11 +312,9 @@ export const DinerMenu: React.FC = () => {
   const [rewardBannerDismissed, setRewardBannerDismissed] = useState(false);
   const [tableSyncAlert, setTableSyncAlert] = useState<string | null>(null);
   const [activeTableGuests, setActiveTableGuests] = useState<number>(2);
-  const [forceHappyHourDemo, setForceHappyHourDemo] = useState<boolean>(true);
 
   // Smart Happy Hour & Dynamic Pricing Active Status
   const isHappyHourActive = useMemo(() => {
-    if (forceHappyHourDemo) return true;
     const hh = targetRestaurant.happy_hour_config;
     if (!hh || !hh.enabled) return false;
     const now = new Date();
@@ -324,7 +322,7 @@ export const DinerMenu: React.FC = () => {
     const [sH, sM] = (hh.start_time || '16:00').split(':').map(Number);
     const [eH, eM] = (hh.end_time || '19:30').split(':').map(Number);
     return currentMin >= (sH * 60 + sM) && currentMin <= (eH * 60 + eM);
-  }, [targetRestaurant.happy_hour_config, forceHappyHourDemo]);
+  }, [targetRestaurant.happy_hour_config]);
 
   // Real-time Table Cart Multiplayer Broadcast Listener
   useEffect(() => {

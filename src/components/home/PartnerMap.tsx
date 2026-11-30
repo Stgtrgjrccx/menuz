@@ -20,6 +20,8 @@ interface Props {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onDeselect?: () => void;
+  /** Change this number to fly the map back to the opening view. */
+  recenterKey?: number;
   /** Called once the map tiles have loaded, so the page can drop its loading screen. */
   onReady?: () => void;
 }
@@ -126,7 +128,7 @@ function pinElement(partner: MapPartner, selected: boolean): HTMLDivElement {
   return el;
 }
 
-export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSelect, onDeselect, onReady }) => {
+export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSelect, onDeselect, recenterKey, onReady }) => {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<mapboxgl.Marker[]>([]);
@@ -266,6 +268,22 @@ export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSel
     partners.forEach((p) => b.extend([p.lng, p.lat]));
     map.fitBounds(b, { padding: { top: 50, bottom: 300, left: 70, right: 70 }, maxZoom: 14.5, duration: 600 });
   }, [partners]);
+
+  // Recentre button: fly back to the opening view.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!recenterKey || !map || partners.length === 0) return;
+    const padding = { top: 40, bottom: 310, left: 28, right: 28 };
+    if (partners.length > 4) {
+      map.fitBounds([[73.832, 18.508], [73.902, 18.560]], { padding, maxZoom: 13.2, duration: 700 });
+    } else if (partners.length === 1) {
+      map.easeTo({ center: [partners[0].lng, partners[0].lat], zoom: 14.5, offset: [0, -110], duration: 700 });
+    } else {
+      const b = new mapboxgl.LngLatBounds();
+      partners.forEach((p) => b.extend([p.lng, p.lat]));
+      map.fitBounds(b, { padding: { top: 50, bottom: 300, left: 70, right: 70 }, maxZoom: 14.5, duration: 700 });
+    }
+  }, [recenterKey]);
 
   // Mapbox's own stylesheet forces the map element to position:relative, which collapses it
   // to zero height inside a flex layout. The outer box is positioned; the map fills it.

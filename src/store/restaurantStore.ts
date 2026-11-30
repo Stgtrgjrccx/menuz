@@ -20,6 +20,7 @@ import {
   isWorkingWithMenuz
 } from '../types';
 import { Language } from '../utils/i18n';
+import { getDinerProfile } from '../utils/dinerProfile';
 import {
   SEED_RESTAURANTS,
   BLANK_RESTAURANT,
@@ -292,14 +293,14 @@ export const isDishNameAsRestaurant = (r: Partial<Restaurant> | string | null | 
 };
 
 // Safe restaurant validator: ensures genuine restaurants are never discarded just because optional fields (like location or cuisine) are empty
-// Retired demo restaurants: removed from Menuz for good. Any copy still saved in a browser
+// Retired restaurants: removed from Menuz for good. Any copy still saved in a browser
 // from an older version is dropped here so it can never reappear.
-const RETIRED_DEMO_IDS = ['rest-saffron-house-01', 'rest-casa-bella-02'];
-const RETIRED_DEMO_SLUGS = ['saffron-house', 'casa-bella', 'casa-bella-trattoria'];
+const RETIRED_IDS = ['rest-saffron-house-01', 'rest-casa-bella-02'];
+const RETIRED_SLUGS = ['saffron-house', 'casa-bella', 'casa-bella-trattoria'];
 
 export const isValidRestaurantRecord = (r: any): boolean => {
   if (!r || typeof r !== 'object') return false;
-  if (RETIRED_DEMO_IDS.includes(r.id) || RETIRED_DEMO_SLUGS.includes(r.slug)) return false;
+  if (RETIRED_IDS.includes(r.id) || RETIRED_SLUGS.includes(r.slug)) return false;
   if (!r.id || typeof r.id !== 'string' || !r.id.trim()) return false;
   if (!r.name || typeof r.name !== 'string' || !r.name.trim()) return false;
   if (isDishNameAsRestaurant(r)) return false;
@@ -428,7 +429,7 @@ const getInitialPersistedTables = (): RestaurantTable[] => {
       }
     }
   } catch (e) {}
-  // Ensure SEED_TABLES take precedence so demo restaurants immediately have their distinct layouts
+  // Ensure SEED_TABLES take precedence so launch restaurants immediately have their distinct layouts
   for (const t of SEED_TABLES) {
     map.set(t.id, { ...(map.get(t.id) || {}), ...t });
   }
@@ -1282,6 +1283,8 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
           customer_notes: notes || state.customerNotes,
+          diner_id: getDinerProfile()?.id,
+          diner_name: getDinerProfile()?.name,
           items: state.cart.map((cartItem, idx) => ({
             id: `item_${orderId}_${idx}`,
             order_id: orderId,
@@ -1371,7 +1374,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
       },
 
       resetToDefaults: () => {
-        // Recover any custom user-added venues from vault so they are never destroyed by a demo catalog reset!
+        // Recover any custom user-added venues from vault so they are never destroyed by a catalog reset!
         const customVaultRests = getInitialPersistedRestaurants().filter(
           (r) => !SEED_RESTAURANTS.some((s) => s.id === r.id) && isValidRestaurantRecord(r)
         );
