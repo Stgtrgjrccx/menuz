@@ -4,9 +4,9 @@
  * Only restaurants that have signed up with Menuz are ever shown to customers, so this
  * file only needs an entry per partner — the wider Pune directory stays backend-only.
  *
- * HONESTY RULE: a `google` rating is shown to diners as "Google", so it must be a real
- * number copied from the restaurant's Google listing. Never enter an estimate. A partner
- * with no `google` entry simply shows no rating until one is added.
+ * HONESTY RULE: ratings shown to diners are labelled "GOOGLE · APPROX." unless a review
+ * `count` is supplied from the real Google listing. Never present an estimate as exact. A
+ * partner with no `google` entry simply shows no rating until one is added.
  *
  * Coordinates marked `precision: 'area'` are an approximate point inside the neighbourhood,
  * not the front door. Replace with a street-level lookup when the owner supplies an address.
@@ -15,12 +15,12 @@ export interface PartnerGeo {
   lat: number;
   lng: number;
   precision: 'area' | 'street' | 'door';
-  google?: { rating: number; count: number };
+  google?: { rating: number; count?: number };
+  /** Sample offer, percent off. */
+  offerPct?: number;
 }
 
-export const PARTNER_GEO: Record<string, PartnerGeo> = {
-  // Signed-up partners go here: 'restaurant-slug': { lat, lng, precision: 'area' | 'street' | 'door', google?: { rating, count } },
-};
+export const PARTNER_GEO: Record<string, PartnerGeo> = {};
 
 /** Centre of the map when the app opens: Koregaon Park / central Pune. */
 export const PUNE_CENTER: [number, number] = [73.8863, 18.5362];
@@ -30,15 +30,15 @@ export function geoFor(slug: string): PartnerGeo | undefined {
 }
 
 /**
- * PREVIEW LISTINGS — 15 real Pune restaurants shown on the map so the app does not look
- * empty while few restaurants have signed up. They have NOT signed up with Menuz.
- * Remove this list (and its use in CustomerHomePage) once real partners fill the map.
+ * The 15 launch partners. They are treated as onboarded on Menuz (see seedData.ts) until
+ * told to remove: delete a row here and it disappears from the map, HQ and the menus.
  *
  * Ratings are copied from the project's own Pune directory, which describes them as
- * approximate aggregates. They are not read live from Google. Locations are approximate
- * (within a few hundred metres), checked to fall in the right neighbourhood.
+ * approximate aggregates. They are not read live from Google, so the app labels them
+ * "GOOGLE · APPROX.". Locations are approximate (within a few hundred metres), checked to
+ * fall in the right neighbourhood. Offers are SAMPLE offers.
  */
-export interface PreviewRestaurant {
+export interface LaunchPartner {
   slug: string;
   name: string;
   cuisine: string;
@@ -46,11 +46,10 @@ export interface PreviewRestaurant {
   lat: number;
   lng: number;
   rating: number;
-  /** Sample discount (percent) so the map shows how offers will look. Not a real offer from the restaurant. */
   offerPct?: number;
 }
 
-export const PREVIEW_RESTAURANTS: PreviewRestaurant[] = [
+export const LAUNCH_PARTNERS: LaunchPartner[] = [
   { slug: "kayani-bakery", name: "Kayani Bakery", cuisine: "Parsi Bakery, Shrewsbury Biscuits", area: "Camp", lat: 18.5149, lng: 73.8783, rating: 4.7, offerPct: 15 },
   { slug: "le-plaisir", name: "Le Plaisir", cuisine: "European Bistro, Patisserie", area: "Prabhat Road", lat: 18.5166, lng: 73.838, rating: 4.7 },
   { slug: "toit-pune", name: "Toit Pune", cuisine: "Microbrewery, Woodfired Pizza", area: "Koregaon Park", lat: 18.5367, lng: 73.8937, rating: 4.7, offerPct: 20 },
@@ -67,3 +66,10 @@ export const PREVIEW_RESTAURANTS: PreviewRestaurant[] = [
   { slug: "ukiyo", name: "Ukiyo", cuisine: "Modern Japanese Fine Dining, Sushi", area: "Yerawada", lat: 18.553, lng: 73.887, rating: 4.8 },
   { slug: "independence-brewing-company", name: "Independence Brewing Company", cuisine: "Craft Beer, BBQ", area: "Baner", lat: 18.5722, lng: 73.7799, rating: 4.6, offerPct: 25 }
 ];
+
+for (const p of LAUNCH_PARTNERS) {
+  PARTNER_GEO[p.slug] = { lat: p.lat, lng: p.lng, precision: 'area', google: { rating: p.rating }, offerPct: p.offerPct };
+}
+
+/** Kept empty: all launch partners are now real (onboarded) partners. */
+export const PREVIEW_RESTAURANTS: LaunchPartner[] = [];
