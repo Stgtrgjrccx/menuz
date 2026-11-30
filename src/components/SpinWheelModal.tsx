@@ -211,7 +211,7 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
   const [isAlertingTeam, setIsAlertingTeam] = useState(false);
 
   const isItalian =
-    restaurant?.slug === 'casa-bella' || restaurant?.cuisine?.toLowerCase().includes('italian');
+    restaurant?.cuisine?.toLowerCase().includes('italian');
 
   const quickTags = getQuickTagsForRestaurant(restaurant?.cuisine);
 
@@ -265,7 +265,7 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
   useEffect(() => {
     if (starRating >= 4) {
       const draft = generateConsumerReviewDraft({
-        businessName: restaurant?.name || 'Saffron House',
+        businessName: restaurant?.name || 'the restaurant',
         cuisine: restaurant?.cuisine || 'Contemporary Dining',
         rating: starRating,
         selectedTags,
@@ -505,7 +505,7 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
     // Open Google Review URL in new tab
     const googleUrl =
       restaurant?.google_place_url ||
-      `https://search.google.com/local/writereview?placeid=${restaurant?.slug === 'casa-bella' ? 'ChIJCasaBellaTrattoriaPune' : 'ChIJSaffronHouseKoregaonParkPune'}`;
+      (restaurant?.google_place_url || 'https://search.google.com/');
     window.open(googleUrl, '_blank', 'noopener,noreferrer');
 
     // Automatically transition to verification step
@@ -581,14 +581,14 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
       drawWheel(targetAngle);
       setIsSpinning(false);
       setWonPrize(prize);
-      const uniqueCode = `${isItalian ? 'CASA' : 'SAFFRON'}-WIN-${Math.floor(1000 + Math.random() * 9000)}`;
+      const uniqueCode = `MZ-WIN-${Math.floor(1000 + Math.random() * 9000)}`;
       setVoucherCode(uniqueCode);
       setVoucherSecondsLeft(900); // 15 mins
       setIsVoucherRedeemed(false);
       setRedeemedTimestamp('');
 
       // Complete challenge
-      const chalId = challenge?.id || (isItalian ? 'chal-cb-01' : 'chal-sh-01');
+      const chalId = challenge?.id || '';
       completeChallenge(chalId, dinerName.trim() || 'Verified Diner', dinerPhone.trim() || '+91 98000 00000');
 
       // Alert team: DIRECT REWARD CLAIM (NO VOUCHER CODE NEEDED!)
@@ -987,7 +987,7 @@ export const SpinWheelModal: React.FC<SpinWheelModalProps> = ({
               onClick={() => {
                 const googleUrl =
                   restaurant?.google_place_url ||
-                  `https://search.google.com/local/writereview?placeid=${restaurant?.slug === 'casa-bella' ? 'ChIJCasaBellaTrattoriaPune' : 'ChIJSaffronHouseKoregaonParkPune'}`;
+                  (restaurant?.google_place_url || 'https://search.google.com/');
                 window.open(googleUrl, '_blank', 'noopener,noreferrer');
               }}
               className="text-xs text-[#2D4A3E] font-semibold hover:text-[#2D4A3E] flex items-center space-x-1 cursor-pointer"

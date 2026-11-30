@@ -30,14 +30,6 @@ export const NotFoundPage: React.FC = () => {
             <Home className="w-4 h-4 text-[#141414]" />
             <span>Return to Explore Menuz</span>
           </Link>
-
-          <Link
-            to="/r/saffron-house"
-            className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-[#FFFFFF]/[0.06] hover:bg-black/[0.04] active:scale-95 text-[#141414] font-medium text-xs transition-all border border-black/[0.08]"
-          >
-            <UtensilsCrossed className="w-4 h-4 text-[#2D4A3E]" />
-            <span>View Demo Diner Menu (Saffron House)</span>
-          </Link>
         </div>
 
         <div className="text-[11px] text-[#6E6E6E] font-mono pt-2 border-t border-[#E3E0DA]/80">

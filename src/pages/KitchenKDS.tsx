@@ -46,7 +46,7 @@ export const KitchenKDS: React.FC = () => {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            to={`/manage/${restaurant.slug || 'saffron-house'}`}
+            to={`/manage/${restaurant.slug || ''}`}
             className="px-3.5 py-1.5 rounded-lg bg-[#F4511E]/15 hover:bg-[#F4511E]/25 text-[#2D4A3E] border border-[#F4511E]/30 hover:border-[#F4511E]/60 text-xs font-bold flex items-center space-x-1.5 transition-all shadow-sm active:scale-95"
           >
             <span>Floor Ops Hub</span>

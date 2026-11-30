@@ -22,6 +22,7 @@ import {
 import { Language } from '../utils/i18n';
 import {
   SEED_RESTAURANTS,
+  BLANK_RESTAURANT,
   SEED_TABLES,
   SEED_CATEGORIES,
   SEED_MENU_ITEMS,
@@ -291,8 +292,14 @@ export const isDishNameAsRestaurant = (r: Partial<Restaurant> | string | null | 
 };
 
 // Safe restaurant validator: ensures genuine restaurants are never discarded just because optional fields (like location or cuisine) are empty
+// Retired demo restaurants: removed from Menuz for good. Any copy still saved in a browser
+// from an older version is dropped here so it can never reappear.
+const RETIRED_DEMO_IDS = ['rest-saffron-house-01', 'rest-casa-bella-02'];
+const RETIRED_DEMO_SLUGS = ['saffron-house', 'casa-bella', 'casa-bella-trattoria'];
+
 export const isValidRestaurantRecord = (r: any): boolean => {
   if (!r || typeof r !== 'object') return false;
+  if (RETIRED_DEMO_IDS.includes(r.id) || RETIRED_DEMO_SLUGS.includes(r.slug)) return false;
   if (!r.id || typeof r.id !== 'string' || !r.id.trim()) return false;
   if (!r.name || typeof r.name !== 'string' || !r.name.trim()) return false;
   if (isDishNameAsRestaurant(r)) return false;
@@ -364,7 +371,7 @@ export const getInitialPersistedRestaurants = (): Restaurant[] => {
             .filter(isValidRestaurantRecord)
             .map(normalizeRestaurantRecord);
           if (isDishNameAsRestaurant(parsed.state.restaurant) || !parsed.state.restaurants.some((r: any) => r.id === parsed.state.restaurant?.id)) {
-            parsed.state.restaurant = parsed.state.restaurants[0] || SEED_RESTAURANTS[0];
+            parsed.state.restaurant = parsed.state.restaurants[0] || BLANK_RESTAURANT;
             parsed.state.currentRestaurantId = parsed.state.restaurant?.id || '';
           }
           localStorage.setItem(key, JSON.stringify(parsed));
@@ -396,7 +403,7 @@ if (typeof window !== 'undefined' && window.localStorage) {
               .filter(isValidRestaurantRecord)
               .map(normalizeRestaurantRecord);
             if (isDishNameAsRestaurant(parsed.state.restaurant) || !parsed.state.restaurants.some((r: any) => r.id === parsed.state.restaurant?.id)) {
-              parsed.state.restaurant = parsed.state.restaurants[0] || SEED_RESTAURANTS[0];
+              parsed.state.restaurant = parsed.state.restaurants[0] || BLANK_RESTAURANT;
               parsed.state.currentRestaurantId = parsed.state.restaurant?.id || '';
             }
             if (parsed.state.restaurants.length !== prevLen) {
@@ -431,9 +438,6 @@ const getInitialPersistedTables = (): RestaurantTable[] => {
 const cleanDishItem = (m: MenuItem, restNames: string[] = []): MenuItem => {
   if (!m || !m.name) return m;
   let newName = m.name;
-  if (newName.includes('Dal Makhani Saffron House')) {
-    newName = newName.replace('Dal Makhani Saffron House', 'Dal Makhani Bukhara');
-  }
   if (newName.includes('Crispy Signature Starter')) {
     newName = 'Crispy Truffle Herb Croquettes';
   }
@@ -531,8 +535,8 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
   persist(
     (set, get) => ({
       restaurants: initialRestaurants,
-      restaurant: initialRestaurants[0] || SEED_RESTAURANTS[0],
-      currentRestaurantId: initialRestaurants[0]?.id || SEED_RESTAURANTS[0].id,
+      restaurant: initialRestaurants[0] || BLANK_RESTAURANT,
+      currentRestaurantId: initialRestaurants[0]?.id || BLANK_RESTAURANT.id,
       tables: initialTables,
       categories: initialCategories,
       menuItems: initialMenuItems,
@@ -679,7 +683,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
                 } else if (parsed?.state?.restaurants) {
                   parsed.state.restaurants = parsed.state.restaurants.filter((item: any) => item.id !== id);
                   if (parsed.state.restaurant?.id === id) {
-                    parsed.state.restaurant = updated[0] || SEED_RESTAURANTS[0];
+                    parsed.state.restaurant = updated[0] || BLANK_RESTAURANT;
                     parsed.state.currentRestaurantId = parsed.state.restaurant?.id || '';
                   }
                   localStorage.setItem(key, JSON.stringify(parsed));
@@ -688,7 +692,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
             }
           } catch (e) {}
 
-          const nextRest = updated[0] || SEED_RESTAURANTS[0];
+          const nextRest = updated[0] || BLANK_RESTAURANT;
           return {
             restaurants: updated,
             restaurant: state.restaurant?.id === id ? nextRest : state.restaurant,
@@ -1372,7 +1376,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
           (r) => !SEED_RESTAURANTS.some((s) => s.id === r.id) && isValidRestaurantRecord(r)
         );
         const resetRestaurants = [...SEED_RESTAURANTS.filter(isValidRestaurantRecord), ...customVaultRests];
-        const primaryRest = resetRestaurants[0] || SEED_RESTAURANTS[0];
+        const primaryRest = resetRestaurants[0] || BLANK_RESTAURANT;
 
         // Also recover any custom user-added tables, categories, and items
         const currentTables = getInitialPersistedTables();
@@ -1382,7 +1386,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
         set({
           restaurants: resetRestaurants,
           restaurant: primaryRest,
-          currentRestaurantId: primaryRest?.id || SEED_RESTAURANTS[0].id,
+          currentRestaurantId: primaryRest?.id || BLANK_RESTAURANT.id,
           tables: currentTables,
           categories: currentCategories,
           menuItems: currentItems,
@@ -1456,7 +1460,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
           isDishNameAsRestaurant(state.restaurant) ||
           !state.restaurants.some((r: Restaurant) => r.id === state.restaurant.id)
         ) {
-          state.restaurant = state.restaurants.find((r) => isValidRestaurantRecord(r)) || SEED_RESTAURANTS[0];
+          state.restaurant = state.restaurants.find((r) => isValidRestaurantRecord(r)) || BLANK_RESTAURANT;
           state.currentRestaurantId = state.restaurant?.id || '';
         }
 

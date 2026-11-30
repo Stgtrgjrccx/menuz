@@ -317,7 +317,7 @@ export const PitchDeckPage: React.FC = () => {
               <span className="hidden md:inline">PDF</span>
             </a>
             <Link
-              to={`/r/${restaurant.slug}/menu?t=table-token-01-saffron`}
+              to={`/r/${restaurant.slug}/menu?table=1`}
               className="px-3.5 py-1.5 bg-cyan-500/20 hover:bg-cyan-500/30 text-[#1F5F8B] border border-cyan-500/40 font-bold text-xs rounded-lg transition-all flex items-center gap-1.5 hidden sm:flex"
             >
               <Smartphone className="w-3.5 h-3.5" />
@@ -621,7 +621,7 @@ export const PitchDeckPage: React.FC = () => {
                     <div className="w-72 bg-gradient-to-br from-[#2D4A3E]/80 to-rose-950/80 border-2 border-rose-500/50 rounded-3xl p-5 shadow-2xl space-y-4">
                       <div className="flex items-center justify-between text-xs text-[#C23A1C] font-bold">
                         <span>📸 CULINARY CARD</span>
-                        <span>Saffron House</span>
+                        <span>Your Restaurant</span>
                       </div>
                       <div className="h-44 rounded-2xl overflow-hidden relative">
                         <img
@@ -1496,7 +1496,7 @@ export const PitchDeckPage: React.FC = () => {
 
                 <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
                   <Link
-                    to={`/r/${restaurant.slug}/menu?t=table-token-01-saffron`}
+                    to={`/r/${restaurant.slug}/menu?table=1`}
                     className="px-8 py-4 bg-gradient-to-r from-[#F4511E] to-[#F4511E] hover:from-[#F4511E] hover:to-[#F4511E] text-[#FFFFFF] font-black text-base rounded-2xl transition-all shadow-xl hover:scale-105 flex items-center gap-2"
                   >
                     <Smartphone className="w-5 h-5" />

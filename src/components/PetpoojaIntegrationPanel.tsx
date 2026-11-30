@@ -30,7 +30,7 @@ export const PetpoojaIntegrationPanel: React.FC<PetpoojaIntegrationPanelProps> =
   const [config, setConfig] = useState<PetpoojaConfig>(
     restaurant.petpooja_config || {
       enabled: true,
-      rest_id: restaurant.id === 'rest-saffron-house-01' ? 'pp_pune_saffron_01' : 'pp_pune_casabella_02',
+      rest_id: `pp_${restaurant.id}`,
       app_key: 'pp_live_key_982348a7b1',
       app_secret: '••••••••••••••••••••••••••••',
       environment: 'sandbox',
@@ -71,31 +71,31 @@ export const PetpoojaIntegrationPanel: React.FC<PetpoojaIntegrationPanelProps> =
         id: 'item-1',
         order_id: 'ord-sim',
         menu_item_id: 'mi-101',
-        item_name_snapshot: restaurant.id === 'rest-saffron-house-01' ? 'Old Delhi Butter Chicken' : 'Wood-Fired Margherita Pizza',
-        unit_price_snapshot: restaurant.id === 'rest-saffron-house-01' ? 480 : 540,
+        item_name_snapshot: 'Old Delhi Butter Chicken',
+        unit_price_snapshot: 480,
         quantity: 1,
         selected_options_snapshot: [{ option_id: 'opt-spice', name: 'Medium Spice', price_modifier: 0 }],
-        line_total_amount: restaurant.id === 'rest-saffron-house-01' ? 480 : 540
+        line_total_amount: 480
       },
       {
         id: 'item-2',
         order_id: 'ord-sim',
         menu_item_id: 'mi-102',
-        item_name_snapshot: restaurant.id === 'rest-saffron-house-01' ? 'Slow-Cooked Dal Makhani' : 'Truffle & Porcini Tagliatelle',
-        unit_price_snapshot: restaurant.id === 'rest-saffron-house-01' ? 360 : 420,
+        item_name_snapshot: 'Slow-Cooked Dal Makhani',
+        unit_price_snapshot: 360,
         quantity: 1,
         selected_options_snapshot: [{ option_id: 'opt-butter', name: 'Extra White Butter', price_modifier: 40 }],
-        line_total_amount: restaurant.id === 'rest-saffron-house-01' ? 400 : 460
+        line_total_amount: 400
       },
       {
         id: 'item-3',
         order_id: 'ord-sim',
         menu_item_id: 'mi-103',
-        item_name_snapshot: restaurant.id === 'rest-saffron-house-01' ? 'Garlic Butter Naan' : 'Classic Garlic Herb Focaccia',
-        unit_price_snapshot: restaurant.id === 'rest-saffron-house-01' ? 80 : 120,
+        item_name_snapshot: 'Garlic Butter Naan',
+        unit_price_snapshot: 80,
         quantity: 2,
         selected_options_snapshot: [],
-        line_total_amount: restaurant.id === 'rest-saffron-house-01' ? 160 : 240
+        line_total_amount: 160
       }
     ]
   };
@@ -477,7 +477,7 @@ export const PetpoojaIntegrationPanel: React.FC<PetpoojaIntegrationPanelProps> =
                   type="text"
                   value={config.rest_id}
                   onChange={(e) => setConfig({ ...config, rest_id: e.target.value })}
-                  placeholder="e.g. pp_pune_saffron_01 or 123456"
+                  placeholder="e.g. pp_12345 or 123456"
                   className="w-full p-2.5 border border-gray-300 rounded-lg font-mono focus:ring-2 focus:ring-[#F4511E]"
                 />
                 <span className="text-[11px] text-gray-500 mt-0.5 block">

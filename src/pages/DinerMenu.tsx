@@ -60,8 +60,7 @@ export const DinerMenu: React.FC = () => {
   const { restaurantSlug: rawSlug, tableId } = useParams<{ restaurantSlug?: string; tableId?: string }>();
   const [searchParams] = useSearchParams();
   const showHub = searchParams.get('view') === 'hub';
-  // Default to Saffron House so diner menu dishes appear directly on /menu
-  const restaurantSlug = rawSlug || (showHub ? undefined : 'saffron-house');
+  const restaurantSlug = rawSlug || undefined;
   const tableToken = searchParams.get('t') || tableId || '';
 
   const restaurants = useRestaurantStore((state) => state.restaurants);
@@ -146,10 +145,11 @@ export const DinerMenu: React.FC = () => {
   }, [restaurantSlug, restaurants, restaurant]);
 
   const targetRestaurant = resolvedTarget.r;
-  // Only trust a "no match" verdict once the store has actually loaded restaurants,
-  // otherwise the first paint would flash a not-found screen.
+  // Restaurants load synchronously, so an unknown code is "not found" straight away.
+  // With no restaurants at all, there is no menu to show either.
   const slugNotFound =
-    !!restaurantSlug && !resolvedTarget.matched && restaurants.length > 0;
+    (!!restaurantSlug && !resolvedTarget.matched) ||
+    (!restaurantSlug && !showHub && !targetRestaurant?.id);
 
   // Sync route targetRestaurant with active restaurant in store
   useEffect(() => {
@@ -385,9 +385,9 @@ export const DinerMenu: React.FC = () => {
       restTables[0] ||
       tables[0] || {
         id: 'tbl-01',
-        restaurant_id: targetRestaurant?.id || 'rest-saffron-house-01',
+        restaurant_id: targetRestaurant?.id || '',
         label: 'Table 1',
-        public_token: `table-token-01-${targetRestaurant?.slug || 'saffron'}`,
+        public_token: `table-token-01-${targetRestaurant?.slug || 'restaurant'}`,
         is_active: true
       };
 
@@ -536,7 +536,7 @@ export const DinerMenu: React.FC = () => {
   }, [currentRestCategories, filteredDishes, selectedCategory]);
 
   const handleCallWaiter = () => {
-    const restId = restaurant?.id || 'rest-saffron-house-01';
+    const restId = restaurant?.id || '';
     const tblId = activeTable?.id || 'tbl-01';
     const tblLabel = activeTable?.label || 'Table 1';
     callWaiter(restId, tblId, tblLabel);
@@ -815,7 +815,7 @@ export const DinerMenu: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm sm:text-base font-bold text-[#141414] group-hover:text-[#2D4A3E] tracking-tight transition-colors">
-                {targetRestaurant.name || 'Saffron House'}
+                {targetRestaurant.name || 'Restaurant'}
               </h1>
               <span className="text-[11px] text-[#6E6E6E] font-medium hidden xs:inline">
                 · {targetRestaurant.location || 'Koregaon Park'}

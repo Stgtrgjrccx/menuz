@@ -19,11 +19,7 @@ export interface PartnerGeo {
 }
 
 export const PARTNER_GEO: Record<string, PartnerGeo> = {
-  // Demo partners: placeholder points inside Koregaon Park, and NO Google rating
-  // because neither is a real listing.
-  'saffron-house': { lat: 18.5362, lng: 73.894, precision: 'area' },
-  'casa-bella-trattoria': { lat: 18.5398, lng: 73.8902, precision: 'area' },
-  'casa-bella': { lat: 18.5398, lng: 73.8902, precision: 'area' }
+  // Signed-up partners go here: 'restaurant-slug': { lat, lng, precision: 'area' | 'street' | 'door', google?: { rating, count } },
 };
 
 /** Centre of the map when the app opens: Koregaon Park / central Pune. */

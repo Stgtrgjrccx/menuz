@@ -112,94 +112,21 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_sessions_token ON user_sessions(token);
   `);
 
-  // Seed default core venues if table is completely empty
-  const countStmt = db.prepare('SELECT COUNT(*) as count FROM restaurants');
-  const countResult = countStmt.get();
-
-  if (countResult.count === 0) {
-    seedDefaultVenues();
-  }
+  // Menuz starts with no built-in restaurants. Remove the two retired demo venues if an
+  // older database still has them.
+  purgeRetiredDemoVenues();
 
   return db;
 }
 
-function seedDefaultVenues() {
-  console.log('Seeding initial persistent database venues (Saffron House & Casa Bella Trattoria)...');
-  const now = Date.now();
-
-  const insertRest = db.prepare(`
-    INSERT INTO restaurants (
-      id, slug, name, cuisine, location, owner_name, contact_email, contact_phone,
-      status, logo_url, brand_colors, currency, tax_rate_percent, google_place_url,
-      ordering_enabled, is_menuz_partner, ai_persona, created_at, updated_at
-    ) VALUES (
-      ?, ?, ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?
-    )
-  `);
-
-  insertRest.run(
-    'rest-saffron-house-01',
-    'saffron-house',
-    'Saffron House',
-    'Contemporary Indian Dining',
-    'Koregaon Park, Pune',
-    'Vikramaditya Singhania',
-    'management@saffronhouse.in',
-    '+91 20 2615 0001',
-    'active',
-    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=200&auto=format&fit=crop',
-    JSON.stringify({ primary: '#E85D04', background: '#FDFBF7', text: '#1C1917', accent: '#C84B00' }),
-    'INR',
-    5.0,
-    'https://search.google.com/local/writereview?placeid=ChIJSaffronHouseKoregaonParkPune',
-    1,
-    1,
-    JSON.stringify({
-      chef_name: 'Chef Sanjay Rawat',
-      chef_title: 'Executive Head Chef',
-      greeting_tone: 'warm_traditional'
-    }),
-    now,
-    now
-  );
-
-  insertRest.run(
-    'rest-casa-bella-02',
-    'casa-bella-trattoria',
-    'Casa Bella Trattoria',
-    'Artisanal Italian & Woodfired Pizzeria',
-    'Kalyani Nagar, Pune',
-    'Matteo Bellini & Aarti Kulkarni',
-    'ciao@casabellatrattoria.com',
-    '+91 20 2665 4422',
-    'active',
-    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200&auto=format&fit=crop',
-    JSON.stringify({ primary: '#059669', background: '#F8FAF5', text: '#1E293B', accent: '#D97706' }),
-    'INR',
-    5.0,
-    'https://search.google.com/local/writereview?placeid=ChIJCasaBellaTrattoriaKalyaniNagarPune',
-    1,
-    1,
-    JSON.stringify({
-      chef_name: 'Chef Matteo Bellini',
-      chef_title: 'Pizzaiolo & Master Chef',
-      greeting_tone: 'passionate_warm'
-    }),
-    now,
-    now
-  );
-
-  // Seed default tables
-  const insertTable = db.prepare(`
-    INSERT INTO restaurant_tables (id, restaurant_id, label, section, capacity, public_token, is_active)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  insertTable.run('tbl-01', 'rest-saffron-house-01', 'Table 1', 'Indoor Main Dining', 4, 'table-token-01-saffron', 1);
-  insertTable.run('tbl-02', 'rest-saffron-house-01', 'Table 2', 'Indoor Main Dining', 4, 'table-token-02-saffron', 1);
-  insertTable.run('tbl-cb-01', 'rest-casa-bella-02', 'Piazza 1', 'Piazza Main Hall', 2, 'table-token-01-casabella', 1);
+function purgeRetiredDemoVenues() {
+  const ids = ['rest-saffron-house-01', 'rest-casa-bella-02'];
+  for (const id of ids) {
+    for (const table of ['orders', 'menu_items', 'menu_categories', 'restaurant_tables', 'user_sessions']) {
+      db.prepare(`DELETE FROM ${table} WHERE restaurant_id = ?`).run(id);
+    }
+    db.prepare('DELETE FROM restaurants WHERE id = ?').run(id);
+  }
 }
 
 // ── Restaurant Queries ────────────────────────────────────────────────────────

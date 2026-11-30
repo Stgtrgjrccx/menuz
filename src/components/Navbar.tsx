@@ -82,8 +82,8 @@ export const Navbar: React.FC = () => {
   }, [restaurants]);
 
   const currentRestTables = tables.filter((t) => t.restaurant_id === restaurant?.id);
-  const defaultToken = currentRestTables[0]?.public_token || tables[0]?.public_token || 'table-token-01-saffron';
-  const venueSlug = restaurant?.slug || 'saffron-house';
+  const defaultToken = currentRestTables[0]?.public_token || tables[0]?.public_token || '';
+  const venueSlug = restaurant?.slug || '';
   const dinerUrl = `/r/${venueSlug}/menu?t=${defaultToken}`;
 
   const handleSelectRestaurant = (restaurantId: string) => {
@@ -174,7 +174,7 @@ export const Navbar: React.FC = () => {
                   >
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     <span className="max-w-[130px] sm:max-w-[160px] truncate">
-                      {restaurant?.name || 'Saffron House'}
+                      {restaurant?.name || 'Select restaurant'}
                     </span>
                     <ChevronDown className={`w-3.5 h-3.5 text-[#6E6E6E] transition-transform ${venueDropdownOpen ? 'rotate-180' : ''}`} />
                   </button>
@@ -468,29 +468,15 @@ export const Navbar: React.FC = () => {
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                   <Link
-                    to="/r/saffron-house/menu?t=table-token-01-saffron"
+                    to="/"
                     onClick={() => setQuickNavOpen(false)}
                     className="p-3 rounded-xl bg-[#FFFFFF]/[0.04] hover:bg-black/[0.04] border border-black/[0.08] hover:border-[#F4511E]/40 transition-all flex items-center justify-between group"
                   >
                     <div>
                       <div className="text-xs font-bold text-[#141414] group-hover:text-[#2D4A3E] transition-colors">
-                        Saffron House (Table 1)
+                        Customer home (map)
                       </div>
-                      <div className="text-[11px] text-[#6E6E6E]">Dum Pukht Mughlai • AI Concierge</div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-[#7A7A7A] group-hover:text-[#2D4A3E] group-hover:translate-x-0.5 transition-all" />
-                  </Link>
-
-                  <Link
-                    to="/r/casa-bella/menu?t=table-token-03-casa-bella"
-                    onClick={() => setQuickNavOpen(false)}
-                    className="p-3 rounded-xl bg-[#FFFFFF]/[0.04] hover:bg-black/[0.04] border border-black/[0.08] hover:border-[#F4511E]/40 transition-all flex items-center justify-between group"
-                  >
-                    <div>
-                      <div className="text-xs font-bold text-[#141414] group-hover:text-[#2D4A3E] transition-colors">
-                        Casa Bella (Table 3)
-                      </div>
-                      <div className="text-[11px] text-[#6E6E6E]">Artisanal Italian • Pizza &amp; Wine</div>
+                      <div className="text-[11px] text-[#6E6E6E]">Restaurants, offers &amp; ratings</div>
                     </div>
                     <ArrowRight className="w-4 h-4 text-[#7A7A7A] group-hover:text-[#2D4A3E] group-hover:translate-x-0.5 transition-all" />
                   </Link>
@@ -504,7 +490,7 @@ export const Navbar: React.FC = () => {
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                   <Link
-                    to="/manage/saffron-house"
+                    to={`/manage/${venueSlug}`}
                     onClick={() => setQuickNavOpen(false)}
                     className="p-3 rounded-xl bg-[#FFFFFF]/[0.04] hover:bg-black/[0.04] border border-black/[0.08] hover:border-[#F4511E]/40 transition-all flex items-center justify-between group"
                   >

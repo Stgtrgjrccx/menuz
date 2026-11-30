@@ -47,24 +47,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   // Quick launch sample tables for instant testing & demonstration
   const demoTables = [
     {
-      restaurantName: 'Saffron House',
-      slug: 'saffron-house',
-      tableLabel: 'Table 1',
-      token: 'table-token-01-saffron',
-      cuisine: 'Contemporary Indian Dining',
-      badge: '🔥 Guaranteed Free Treat & 20% Off',
-      image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=200&auto=format&fit=crop'
-    },
-    {
-      restaurantName: 'Casa Bella Trattoria',
-      slug: 'casa-bella',
-      tableLabel: 'Table 3',
-      token: 'table-token-03-casabella',
-      cuisine: 'Artisanal Italian Trattoria',
-      badge: '🍮 Free Tiramisu & Discount Wheel',
-      image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200&auto=format&fit=crop'
-    },
-    {
       restaurantName: 'Malaka Spice',
       slug: 'malaka-spice',
       tableLabel: 'Table 4',
@@ -173,10 +155,10 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     e.preventDefault();
     if (!manualCode.trim()) return;
 
-    let targetSlug = defaultRestaurantSlug || 'saffron-house';
+    let targetSlug = defaultRestaurantSlug || '';
     let targetToken = manualCode.trim();
 
-    // Check if full URL was pasted: e.g. /#/r/saffron-house/menu?t=table-token-01
+    // Check if full URL was pasted: e.g. /#/r/your-restaurant/menu?t=your-table-code
     if (manualCode.includes('/r/')) {
       const parts = manualCode.split('/r/')[1].split('/menu');
       if (parts[0]) targetSlug = parts[0];
@@ -185,6 +167,15 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       }
     }
 
+    if (!targetSlug) {
+      const t = tables.find((tb) => tb.public_token === targetToken);
+      const r = t && restaurants.find((x) => x.id === t.restaurant_id);
+      if (r) targetSlug = r.slug;
+    }
+    if (!targetSlug) {
+      setScannedResult('That table code was not recognised. Please check it and try again.');
+      return;
+    }
     handleLaunchTable(targetSlug, targetToken);
   };
 
@@ -311,7 +302,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     </div>
                     <p className="text-xs font-semibold text-[#2D4A3E]">Point Camera at Table QR</p>
                     <p className="text-[11px] text-[#7A7A7A] max-w-[200px] leading-relaxed">
-                      Camera preview simulated in browser. You can tap below to scan any sample table instantly!
+                      Camera isn't available. Open the Demo Tables tab or enter the table code instead.
                     </p>
                   </div>
                 )}
@@ -330,44 +321,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                 <p className="text-xs font-semibold text-[#3A3A3A]">
                   Align the table QR sticker within the square
                 </p>
-                <p className="text-[11px] text-[#7A7A7A]">
-                  Or select any sample table below to test the full diner experience immediately:
-                </p>
-              </div>
-
-              {/* Quick simulation buttons */}
-              <div className="w-full grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSimulateScan('saffron-house', 'table-token-01-saffron', 'Saffron House - Table 1')
-                  }
-                  className="p-2.5 bg-[#F4511E]/10 hover:bg-[#F4511E]/10 border border-[#F4511E]/20 rounded-xl text-left transition-colors flex items-center space-x-2 group"
-                >
-                  <span className="text-xl">🍛</span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#141414] group-hover:text-[#2D4A3E] truncate">
-                      Saffron House
-                    </p>
-                    <p className="text-[10px] text-[#2D4A3E] font-semibold">Table 1 • Indian</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSimulateScan('casa-bella', 'table-token-03-casabella', 'Casa Bella - Table 3')
-                  }
-                  className="p-2.5 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl text-left transition-colors flex items-center space-x-2 group"
-                >
-                  <span className="text-xl">🍕</span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#141414] group-hover:text-teal-700 truncate">
-                      Casa Bella
-                    </p>
-                    <p className="text-[10px] text-teal-700 font-semibold">Table 3 • Italian</p>
-                  </div>
-                </button>
               </div>
             </div>
           )}
@@ -426,7 +379,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     type="text"
                     value={manualCode}
                     onChange={(e) => setManualCode(e.target.value)}
-                    placeholder="e.g. table-token-01-saffron"
+                    placeholder="Paste the table code or menu link"
                     className="w-full py-2.5 px-3.5 pl-9 rounded-xl border border-black/[0.08] text-xs focus:outline-none focus:border-[#F4511E] bg-[#FFFFFF]/[0.03] text-[#141414]"
                   />
                   <QrCode className="w-4 h-4 text-[#7A7A7A] absolute left-3 top-3" />
@@ -447,7 +400,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               <div className="pt-2 border-t border-black/[0.08]">
                 <p className="text-[11px] text-[#6E6E6E] text-center mb-2">Popular quick tokens:</p>
                 <div className="flex flex-wrap gap-1.5 justify-center">
-                  {['table-token-01-saffron', 'table-token-03-casabella', 'token-malaka-spice-04'].map((tok) => (
+                  {['token-malaka-spice-04'].map((tok) => (
                     <button
                       key={tok}
                       type="button"

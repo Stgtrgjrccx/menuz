@@ -39,7 +39,7 @@ import {
 } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
 import { getHqSiteUrl, IS_HQ_SITE } from '../config/siteMode';
-import { SEED_RESTAURANTS } from '../data/seedData';
+import { SEED_RESTAURANTS, BLANK_RESTAURANT } from '../data/seedData';
 import { PetpoojaConfig, RoyalPosConfig, RecahoConfig, RancelabConfig, MenuItem, Restaurant } from '../types';
 import { PetpoojaIntegrationPanel } from '../components/PetpoojaIntegrationPanel';
 import { RoyalPosIntegrationPanel } from '../components/RoyalPosIntegrationPanel';
@@ -209,7 +209,7 @@ export const ManagerDashboard: React.FC = () => {
   // Sync route slug to current active restaurant & protect against any dish items
   useEffect(() => {
     if (isDishNameAsRestaurant(restaurant)) {
-      const valid = restaurants.find((r) => !isDishNameAsRestaurant(r)) || SEED_RESTAURANTS[0];
+      const valid = restaurants.find((r) => !isDishNameAsRestaurant(r)) || BLANK_RESTAURANT;
       setCurrentRestaurant(valid.id);
       if (restaurantSlug) {
         navigate(`/manage/${valid.slug}`);
@@ -467,7 +467,7 @@ export const ManagerDashboard: React.FC = () => {
         </div>
 
         <Link
-          to={`/r/${restaurant.slug}/menu?t=${activeTablesList[0]?.public_token || 'table-token-01-saffron'}`}
+          to={`/r/${restaurant.slug}/menu?t=${activeTablesList[0]?.public_token || ''}`}
           className="flex items-center space-x-1.5 text-xs text-[#FFFFFF] bg-gradient-to-r from-[#F4511E] to-[#F4511E] hover:brightness-110 active:scale-95 px-3 py-1.5 rounded-xl shadow font-bold transition-all flex-shrink-0"
         >
           <UtensilsCrossed className="w-3.5 h-3.5 text-[#141414]" />
