@@ -6,7 +6,7 @@ import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantS
 import { isWorkingWithMenuz } from '../types';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { AiAssistantDrawer } from '../components/AiAssistantDrawer';
-import { geoFor, PREVIEW_RESTAURANTS } from '../data/partnerGeo';
+import { geoFor } from '../data/partnerGeo';
 import type { MapPartner } from '../components/home/PartnerMap';
 
 // The map library is large; load it only when the home screen is opened.
@@ -65,6 +65,24 @@ export const CustomerHomePage: React.FC = () => {
   const [mapReady, setMapReady] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
 
+  // The home screen is exactly one screen tall. The global stylesheet adds extra padding and
+  // height to the page, which on iPhone let the page scroll and pushed the bottom bar
+  // off-screen, so lock page scrolling while this screen is open.
+  useEffect(() => {
+    const html = document.documentElement;
+    const prev = { o: html.style.overflow, p: html.style.paddingBottom, h: html.style.height, b: document.body.style.overflow };
+    html.style.overflow = 'hidden';
+    html.style.paddingBottom = '0px';
+    html.style.height = '100%';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      html.style.overflow = prev.o;
+      html.style.paddingBottom = prev.p;
+      html.style.height = prev.h;
+      document.body.style.overflow = prev.b;
+    };
+  }, []);
+
   // Global events: other parts of the app can ask for the scanner or the AI concierge.
   useEffect(() => {
     const openScanner = () => setIsScannerOpen(true);
@@ -98,6 +116,7 @@ export const CustomerHomePage: React.FC = () => {
             token: first?.public_token || `table-token-01-${r.slug}`,
             rating: geo?.google?.rating,
             ratingCount: geo?.google?.count,
+            offerPct: geo?.offerPct,
             lat: geo?.lat,
             lng: geo?.lng
           };
@@ -105,23 +124,7 @@ export const CustomerHomePage: React.FC = () => {
     [rawRestaurants, tables]
   );
 
-  const allVenues = useMemo<Venue[]>(() => {
-    const have = new Set(venues.map((v) => v.slug));
-    const preview: Venue[] = PREVIEW_RESTAURANTS.filter((p) => !have.has(p.slug)).map((p) => ({
-      id: `preview-${p.slug}`,
-      name: p.name,
-      slug: p.slug,
-      cuisine: p.cuisine,
-      location: p.area,
-      token: '',
-      rating: p.rating,
-      offerPct: p.offerPct,
-      lat: p.lat,
-      lng: p.lng,
-      preview: true
-    }));
-    return [...venues, ...preview];
-  }, [venues]);
+  const allVenues = venues;
 
   const visible = useMemo(() => {
     const f = FILTERS.find((x) => x.id === filter) || FILTERS[0];
@@ -165,8 +168,8 @@ export const CustomerHomePage: React.FC = () => {
 
   return (
     <div
-      className="relative flex flex-col w-full bg-white text-[#141414] overflow-hidden"
-      style={{ height: '100dvh', fontFamily: "'Rubik', system-ui, sans-serif" }}
+      className="fixed inset-0 flex flex-col w-full bg-white text-[#141414] overflow-hidden"
+      style={{ fontFamily: "'Rubik', system-ui, sans-serif" }}
     >
       {showSplash && (
         <div
@@ -183,7 +186,7 @@ export const CustomerHomePage: React.FC = () => {
         </div>
       )}
       {/* Header */}
-      <header className="flex items-center justify-between px-4 pt-3 pb-2 bg-white z-20 max-w-[560px] mx-auto w-full">
+      <header className="flex items-center justify-between px-4 pb-2 bg-white z-20 max-w-[560px] mx-auto w-full" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}>
         <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold" style={{ background: C.green, color: '#fff' }}>
           M
         </div>
@@ -283,7 +286,7 @@ export const CustomerHomePage: React.FC = () => {
       {showMap && selected && (
         <section
           className="absolute z-30 bg-white rounded-t-[22px] px-4 pt-2.5 pb-3 w-full max-w-[560px]"
-          style={{ bottom: 92, left: '50%', transform: 'translateX(-50%)', boxShadow: '0 -6px 24px rgba(0,0,0,.10)' }}
+          style={{ bottom: 'calc(76px + max(env(safe-area-inset-bottom, 0px), 16px))', left: '50%', transform: 'translateX(-50%)', boxShadow: '0 -6px 24px rgba(0,0,0,.10)' }}
           aria-label={`${selected.name} details`}
         >
           <div className="w-10 h-1 rounded mx-auto mb-3" style={{ background: '#DEDAD2' }} />
@@ -340,7 +343,7 @@ export const CustomerHomePage: React.FC = () => {
       )}
 
       {/* Bottom bar */}
-      <nav className="absolute bottom-0 left-0 right-0 z-40 bg-white border-t pt-2 pb-4" style={{ borderColor: C.line }} aria-label="Main">
+      <nav className="absolute bottom-0 left-0 right-0 z-40 bg-white border-t pt-2" style={{ borderColor: C.line, paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }} aria-label="Main">
         <div className="flex items-end max-w-[560px] mx-auto w-full">
         <NavItem label="Map" icon={<MapIcon className="w-5 h-5" />} active={view === 'map'} onClick={() => setView('map')} />
         <NavItem label="Offers" icon={<Tag className="w-5 h-5" />} onClick={() => soon('Offers')} />

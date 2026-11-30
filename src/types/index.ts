@@ -8,6 +8,9 @@ export interface Restaurant {
   name: string;
   cuisine: string;
   location?: string;
+  address?: string;
+  avg_cost_for_two?: string;
+  directory_rating?: number;
   owner_name?: string;
   contact_email?: string;
   contact_phone?: string;
