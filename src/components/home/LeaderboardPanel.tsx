@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Trophy, Percent, Star, Users } from 'lucide-react';
 import { useRestaurantStore } from '../../store/restaurantStore';
-import { dinerIdFromPhone, getDinerProfile, publicDinerName, saveDinerProfile, DinerProfile } from '../../utils/dinerProfile';
+import { getDinerProfile, publicDinerName, signInDiner, signOutDiner, signUpDiner, DinerProfile } from '../../utils/dinerProfile';
 
 const C = { ink: '#141414', grey: '#6E6E6E', orange: '#F4511E', green: '#2D4A3E', cream: '#F5F1E8', sand: '#E8DCC8', line: 'rgba(20,20,20,0.10)' };
 
@@ -52,10 +52,12 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
   const orders = useRestaurantStore((s) => s.orders);
   const [tab, setTab] = useState<Tab>('offers');
   const [profile, setProfile] = useState<DinerProfile | null>(() => getDinerProfile());
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(profile?.name || '');
-  const [phone, setPhone] = useState(profile?.phone || '');
+  const [mode, setMode] = useState<'signup' | 'signin'>('signup');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const byOffers = useMemo(
     () => venues.filter((v) => (v.offerPct || 0) > 0).sort((a, b) => (b.offerPct || 0) - (a.offerPct || 0) || (b.rating || 0) - (a.rating || 0) || a.name.localeCompare(b.name)),
@@ -68,16 +70,26 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
   const diners = useMemo(() => buildDinerBoard(orders as any), [orders]);
   const myIndex = profile ? diners.findIndex((d) => d.id === profile.id) : -1;
 
-  const save = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const p = saveDinerProfile(name, phone);
-    if (!p) {
-      setFormError('Enter your name and a 10-digit mobile number.');
+    setBusy(true);
+    setFormError('');
+    const res = mode === 'signup' ? await signUpDiner(name, email, password) : await signInDiner(email, password);
+    setBusy(false);
+    if ('error' in res) {
+      setFormError(res.error);
       return;
     }
-    setFormError('');
-    setProfile(p);
-    setEditing(false);
+    setProfile(res.profile);
+    setPassword('');
+  };
+
+  const signOut = () => {
+    signOutDiner();
+    setProfile(null);
+    setName('');
+    setEmail('');
+    setPassword('');
   };
 
   const tabs: Array<[Tab, string, React.ReactNode]> = [
@@ -169,53 +181,49 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
           </p>
 
           <div className="rounded-2xl p-4" style={{ background: C.cream }}>
-            {profile && !editing ? (
+            {profile ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold tracking-wide" style={{ color: C.grey }}>YOUR PROFILE</p>
+                  <p className="text-[11px] font-semibold tracking-wide" style={{ color: C.grey }}>SIGNED IN</p>
                   <p className="truncate font-semibold" style={{ fontSize: 16 }}>{profile.name}</p>
                   <p className="text-[12px]" style={{ color: C.grey }}>
                     {myIndex >= 0 ? `Rank #${myIndex + 1} · ${diners[myIndex].visits} visit${diners[myIndex].visits === 1 ? '' : 's'}` : 'No visits yet. Order at any Menuz restaurant to get on the board.'}
                   </p>
                 </div>
-                <button type="button" onClick={() => setEditing(true)} className="text-[12px] font-semibold px-3 py-1.5 rounded-full border bg-white" style={{ borderColor: C.line }}>
-                  Edit
+                <button type="button" onClick={signOut} className="shrink-0 whitespace-nowrap text-[12px] font-semibold px-3 py-1.5 rounded-full border bg-white" style={{ borderColor: C.line }}>
+                  Sign out
                 </button>
               </div>
             ) : (
-              <form onSubmit={save} className="space-y-2.5">
-                <p className="text-[13px] font-semibold">{profile ? 'Edit your profile' : 'Join the leaderboard'}</p>
-                <p className="text-[12px]" style={{ color: C.grey }}>
-                  Your mobile number links your visits across phones. Only your first name and last initial are shown. Your number stays private.
-                </p>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your name"
-                  autoComplete="name"
-                  className="w-full rounded-xl px-3 py-2.5 text-[14px] border bg-white"
-                  style={{ borderColor: C.line }}
-                />
-                <input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="10-digit mobile number"
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  className="w-full rounded-xl px-3 py-2.5 text-[14px] border bg-white"
-                  style={{ borderColor: C.line }}
-                />
-                {formError && <p className="text-[12px]" style={{ color: '#C23A1C' }}>{formError}</p>}
-                <div className="flex gap-2">
-                  <button type="submit" className="flex-1 py-2.5 rounded-xl text-[14px] font-semibold" style={{ background: C.orange, color: '#fff' }}>
-                    Save
-                  </button>
-                  {profile && (
-                    <button type="button" onClick={() => { setEditing(false); setName(profile.name); setPhone(profile.phone); }} className="px-4 py-2.5 rounded-xl text-[14px] font-medium border bg-white" style={{ borderColor: C.line }}>
-                      Cancel
+              <form onSubmit={submit} className="space-y-2.5">
+                <p className="text-[13px] font-semibold">Join the leaderboard</p>
+                <div className="rounded-xl p-1 flex gap-1" style={{ background: '#fff' }} role="tablist">
+                  {([['signup', 'Sign up'], ['signin', 'Sign in']] as const).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      aria-selected={mode === id}
+                      onClick={() => { setMode(id); setFormError(''); }}
+                      className="flex-1 py-2 rounded-lg text-[13px] font-medium"
+                      style={mode === id ? { background: C.ink, color: '#fff' } : { color: C.grey }}
+                    >
+                      {label}
                     </button>
-                  )}
+                  ))}
                 </div>
+                {mode === 'signup' && (
+                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" className="w-full rounded-xl px-3 py-2.5 text-[14px] border bg-white" style={{ borderColor: C.line }} />
+                )}
+                <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" inputMode="email" autoComplete="email" className="w-full rounded-xl px-3 py-2.5 text-[14px] border bg-white" style={{ borderColor: C.line }} />
+                <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="w-full rounded-xl px-3 py-2.5 text-[14px] border bg-white" style={{ borderColor: C.line }} />
+                {formError && <p className="text-[12px]" style={{ color: '#C23A1C' }} role="alert">{formError}</p>}
+                <button type="submit" disabled={busy} className="w-full py-2.5 rounded-xl text-[14px] font-semibold disabled:opacity-60" style={{ background: C.orange, color: '#fff' }}>
+                  {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}
+                </button>
+                <p className="text-[11px]" style={{ color: C.grey }}>
+                  Only your first name and last initial are shown. Your email stays private. Accounts are saved on this phone for now; signing in on other phones will work once Menuz accounts go online.
+                </p>
               </form>
             )}
           </div>
@@ -251,4 +259,3 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
   );
 };
 
-export { dinerIdFromPhone };
