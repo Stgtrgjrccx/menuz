@@ -343,7 +343,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         <div className="bg-black/[0.04] border-t border-black/[0.08] p-3 px-5 flex items-center justify-between text-[11px] text-[#6E6E6E]">
           <div className="flex items-center space-x-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Guaranteed reward upon Google review</span>
+            <span>Scan the table QR to see the menu</span>
           </div>
 
           <button
