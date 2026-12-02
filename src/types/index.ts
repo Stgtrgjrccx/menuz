@@ -16,6 +16,10 @@ export interface Restaurant {
   contact_phone?: string;
   status?: 'active' | 'inactive';
   logo_url: string;
+  /** The restaurant's real brand logo (transparent PNG/SVG). Used on shared photos. */
+  brand_logo_url?: string;
+  /** True when the logo is only an emblem and the name should be printed beside it. */
+  brand_logo_with_name?: boolean;
   cover_image_url?: string;
   gallery_images?: string[];
   ambiance_photos?: string[];

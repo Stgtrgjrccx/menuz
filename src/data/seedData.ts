@@ -56,6 +56,8 @@ for (const p of LAUNCH_PARTNERS) {
     ordering_enabled: true,
     logo_url: photo,
     cover_image_url: photo,
+    brand_logo_url: p.logo,
+    brand_logo_with_name: p.logoWithName,
     brand_colors: { primary: '#F4511E', background: '#FFFFFF', text: '#141414', accent: '#2D4A3E' },
     currency: 'INR',
     tax_rate_percent: 5,

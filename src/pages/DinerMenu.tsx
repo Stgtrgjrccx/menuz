@@ -2,6 +2,9 @@ import { Logo } from '../components/Logo';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useSwipeBack } from '../utils/useSwipeBack';
+import { MenuFab } from '../components/menu/MenuFab';
+import { WinSheet } from '../components/menu/WinSheet';
+import { ShareStudioModal } from '../components/menu/ShareStudioModal';
 import {
   Search,
   ShoppingBag,
@@ -305,6 +308,8 @@ export const DinerMenu: React.FC = () => {
 
   // Challenge & Wheel modal state
   const [isChallengeModalOpen, setIsChallengeModalOpen] = useState(false);
+  const [isWinOpen, setIsWinOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
   const [isTableArcadeOpen, setIsTableArcadeOpen] = useState(false);
   const [challengeModalMode, setChallengeModalMode] = useState<'review' | 'wheel'>('review');
   const [selectedChallenge, setSelectedChallenge] = useState<ReviewChallenge | null>(null);
@@ -568,6 +573,16 @@ export const DinerMenu: React.FC = () => {
     setChallengeModalMode(mode);
     setIsChallengeModalOpen(true);
   };
+
+  // The prize wheel unlocks once this diner has posted a review here today.
+  const reviewedToday = (() => {
+    try {
+      return localStorage.getItem(`menuz_reviewed:${targetRestaurant.id}`) === new Date().toISOString().slice(0, 10);
+    } catch {
+      return false;
+    }
+  })();
+  const goReview = () => navigate(`/review/${targetRestaurant.slug}${tableToken ? `?t=${tableToken}` : ''}`);
 
   const scrollToMenu = () => {
     menuSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -1307,7 +1322,7 @@ export const DinerMenu: React.FC = () => {
         <div className="fixed bottom-16 left-0 right-0 z-40 px-4 pointer-events-none max-w-xl mx-auto">
           <div className="pointer-events-auto bg-[#EFE9DD]/95 backdrop-blur-xl border border-black/10 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[#F4511E]/15 flex items-center justify-center text-[#F4511E]">
+              <div className="w-9 h-9 rounded-xl bg-[#F4511E]/15 flex items-center justify-center text-[#B8330F]">
                 <span className="material-symbols-outlined text-lg">receipt_long</span>
               </div>
               <div>
@@ -1336,6 +1351,26 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
+      <MenuFab raised={totalCartCount > 0} onReview={goReview} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday} />
+      <WinSheet
+        isOpen={isWinOpen}
+        onClose={() => setIsWinOpen(false)}
+        restaurantName={targetRestaurant.name || 'this restaurant'}
+        wheelUnlocked={reviewedToday}
+        onReview={() => { setIsWinOpen(false); goReview(); }}
+        onSpin={() => { setIsWinOpen(false); handleOpenChallenge(undefined, 'wheel'); }}
+      />
+      <ShareStudioModal
+        isOpen={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+        restaurant={{
+          name: targetRestaurant.name || 'Restaurant',
+          slug: targetRestaurant.slug || 'restaurant',
+          brand_logo_url: targetRestaurant.brand_logo_url,
+          brand_logo_with_name: targetRestaurant.brand_logo_with_name
+        }}
+      />
+
       <div className="flex items-center justify-center gap-2 pt-2 pb-4 text-[11px] font-medium text-[#6E6E6E]" aria-label="Powered by Menuz">
         <span>Powered by</span>
         <Logo variant="wordmark" tone="green" height={14} />
