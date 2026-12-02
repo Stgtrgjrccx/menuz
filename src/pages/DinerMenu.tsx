@@ -2,6 +2,7 @@ import { Logo } from '../components/Logo';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useSwipeBack } from '../utils/useSwipeBack';
+import { toggleDish, useSaved } from '../utils/saved';
 import { MenuFab } from '../components/menu/MenuFab';
 import { WinSheet } from '../components/menu/WinSheet';
 import { PrizeWheelModal } from '../components/menu/PrizeWheelModal';
@@ -280,17 +281,15 @@ export const DinerMenu: React.FC = () => {
   const [waiterCalled, setWaiterCalled] = useState(false);
   const [waiterToast, setWaiterToast] = useState<string | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const savedNow = useSaved();
+  const favorites = useMemo(() => new Set(savedNow.dishes.map((d) => d.id)), [savedNow.dishes]);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 
   const toggleFavorite = (dishId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(dishId)) next.delete(dishId);
-      else next.add(dishId);
-      return next;
-    });
+    const d: any = menuItems.find((m: any) => m.id === dishId);
+    if (!d) return;
+    toggleDish({ id: d.id, name: d.name, image: d.image_url, price: d.price, restaurantId: targetRestaurant.id, restaurantName: targetRestaurant.name || 'Restaurant', slug: targetRestaurant.slug });
   };
 
   const toggleStoryExpand = (dishId: string) => {
