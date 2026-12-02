@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Trophy, Percent, Star, Users } from 'lucide-react';
 import { useRestaurantStore } from '../../store/restaurantStore';
+import { AuthCard } from './AuthCard';
+import { DinerPhotosSheet } from './DinerPhotosSheet';
 import { getDinerProfile, publicDinerName, signInDiner, signOutDiner, signUpDiner, DinerProfile } from '../../utils/dinerProfile';
 
 const C = { ink: '#141414', grey: '#6E6E6E', orange: '#F4511E', green: '#2D4A3E', cream: '#F5F1E8', sand: '#E8DCC8', line: 'rgba(20,20,20,0.10)' };
@@ -123,6 +125,22 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
     setPassword('');
   };
 
+  const [openDiner, setOpenDiner] = useState<{ id: string; name: string; visits: number; places: number } | null>(null);
+  const joinCard = profile ? (
+    <div key="signed" className="glass-strong rounded-[24px] p-4 flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold tracking-wide" style={{ color: C.grey }}>SIGNED IN</p>
+        <p className="truncate font-semibold" style={{ fontSize: 16 }}>{publicDinerName(profile.name)}</p>
+        <p className="text-[12px]" style={{ color: C.grey }}>
+          {myIndex >= 0 ? `Rank #${myIndex + 1} · ${diners[myIndex].visits} visit${diners[myIndex].visits === 1 ? '' : 's'}` : 'No visits yet. Order at any Menuz restaurant to get on the board.'}
+        </p>
+      </div>
+      <button type="button" onClick={signOut} className="glass shrink-0 whitespace-nowrap text-[13px] font-semibold px-4 py-2 rounded-full">Sign out</button>
+    </div>
+  ) : (
+    <AuthCard key="auth" onChange={(p) => setProfile(p)} />
+  );
+
   const tabs: Array<[Tab, string, React.ReactNode]> = [
     ['offers', 'Top offers', <Percent key="o" className="w-3.5 h-3.5" />],
     ['rated', 'Top rated', <Star key="r" className="w-3.5 h-3.5" />],
@@ -211,66 +229,16 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
             The diners who have eaten out the most using Menuz. A visit counts each time you order at a restaurant, once per restaurant per day.
           </p>
 
-          <div className="rounded-2xl p-4" style={{ background: C.cream }}>
-            {profile ? (
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold tracking-wide" style={{ color: C.grey }}>SIGNED IN</p>
-                  <p className="truncate font-semibold" style={{ fontSize: 16 }}>{profile.name}</p>
-                  <p className="text-[12px]" style={{ color: C.grey }}>
-                    {myIndex >= 0 ? `Rank #${myIndex + 1} · ${diners[myIndex].visits} visit${diners[myIndex].visits === 1 ? '' : 's'}` : 'No visits yet. Order at any Menuz restaurant to get on the board.'}
-                  </p>
-                </div>
-                <button type="button" onClick={signOut} className="shrink-0 whitespace-nowrap text-[12px] font-semibold px-3 py-1.5 rounded-full border bg-white" style={{ borderColor: C.line }}>
-                  Sign out
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={submit} className="space-y-2.5">
-                <p className="text-[13px] font-semibold">Join the leaderboard</p>
-                <div className="rounded-xl p-1 flex gap-1" style={{ background: '#fff' }} role="tablist">
-                  {([['signup', 'Sign up'], ['signin', 'Sign in']] as const).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      role="tab"
-                      aria-selected={mode === id}
-                      onClick={() => { setMode(id); setFormError(''); }}
-                      className="flex-1 py-2 rounded-lg text-[13px] font-medium"
-                      style={mode === id ? { background: C.ink, color: '#fff' } : { color: C.grey }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                {mode === 'signup' && (
-                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" className="w-full rounded-xl px-3 py-2.5 text-[14px] border bg-white" style={{ borderColor: C.line }} />
-                )}
-                <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" inputMode="email" autoComplete="email" className="w-full rounded-xl px-3 py-2.5 text-[14px] border bg-white" style={{ borderColor: C.line }} />
-                <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className="w-full rounded-xl px-3 py-2.5 text-[14px] border bg-white" style={{ borderColor: C.line }} />
-                {formError && <p className="text-[12px]" style={{ color: '#C23A1C' }} role="alert">{formError}</p>}
-                <button type="submit" disabled={busy} className="w-full py-2.5 rounded-xl text-[14px] font-semibold disabled:opacity-60" style={{ background: C.orange, color: '#fff' }}>
-                  {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}
-                </button>
-                <p className="text-[11px]" style={{ color: C.grey }}>
-                  Only your first name and last initial are shown. Your email stays private. Accounts are saved on this phone for now; signing in on other phones will work once Menuz accounts go online.
-                </p>
-              </form>
-            )}
-          </div>
-
-          {diners.length > 0 && SAMPLE_DINERS.length > 0 && (
-            <p className="text-[11px]" style={{ color: C.grey }}>Names marked as sample are placeholders until real diners join.</p>
-          )}
           {diners.length === 0 ? (
             <p className="text-center text-sm pt-6" style={{ color: C.grey }}>
               No diners on the board yet. Be the first: order at a Menuz restaurant.
             </p>
           ) : (
-            diners.slice(0, 20).map((d, i) => {
+            <>
+            {diners.slice(0, 20).map((d, i) => {
               const me = profile && d.id === profile.id;
-              return (
-                <div key={d.id} className="glass-strong rounded-[22px] p-3.5 flex items-center gap-3" style={{ borderColor: me ? C.orange : C.line }}>
+              const row = (
+                <button type="button" onClick={() => setOpenDiner(d)} key={d.id} className="glass-strong w-full text-left rounded-[22px] p-3.5 flex items-center gap-3" style={me ? { outline: `2px solid ${C.orange}` } : undefined}>
                   <Rank i={i} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold" style={{ fontSize: 15 }}>
@@ -283,12 +251,18 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
                   <span className="shrink-0 text-[13px] font-semibold px-2.5 py-1 rounded-full" style={{ background: C.cream }}>
                     {d.visits} visit{d.visits === 1 ? '' : 's'}
                   </span>
-                </div>
+                </button>
               );
-            })
+              return i === 10 ? (
+                <React.Fragment key={`join-${d.id}`}>{joinCard}{row}</React.Fragment>
+              ) : row;
+            })}
+            {diners.length <= 10 && joinCard}
+            </>
           )}
         </div>
       )}
+      <DinerPhotosSheet diner={openDiner} onClose={() => setOpenDiner(null)} />
     </div>
   );
 };

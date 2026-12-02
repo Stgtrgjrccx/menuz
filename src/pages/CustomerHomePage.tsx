@@ -7,6 +7,7 @@ import { isWorkingWithMenuz } from '../types';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { AiAssistantDrawer } from '../components/AiAssistantDrawer';
 import { geoFor } from '../data/partnerGeo';
+import { ProfilePanel } from '../components/home/ProfilePanel';
 import { LeaderboardPanel } from '../components/home/LeaderboardPanel';
 import type { MapPartner } from '../components/home/PartnerMap';
 
@@ -57,7 +58,7 @@ export const CustomerHomePage: React.FC = () => {
   const tables = useRestaurantStore((s) => s.tables);
 
   const [view, setView] = useState<'map' | 'list'>('map');
-  const [tab, setTab] = useState<'map' | 'leaderboard'>('map');
+  const [tab, setTab] = useState<'map' | 'leaderboard' | 'profile'>('map');
   const [recenterKey, setRecenterKey] = useState(0);
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null);
   const AURORA = 'radial-gradient(120% 60% at 15% 0%, rgba(244,81,30,0.16), transparent 60%), radial-gradient(110% 60% at 100% 25%, rgba(45,74,62,0.22), transparent 62%), radial-gradient(100% 50% at 0% 100%, rgba(244,81,30,0.10), transparent 60%), #F5F1E8';
@@ -314,7 +315,7 @@ export const CustomerHomePage: React.FC = () => {
       {/* Body */}
       <div className="absolute inset-0" style={{ background: AURORA, paddingTop: 0 }}>
         {!onMap ? (
-          <div className="absolute left-0 right-0 bottom-0" style={{ top: topH }}><LeaderboardPanel venues={allVenues} onOpenVenue={openMenu} /></div>
+          <div className="absolute left-0 right-0 bottom-0" style={{ top: topH }}>{tab === 'profile' ? <ProfilePanel /> : <LeaderboardPanel venues={allVenues} onOpenVenue={openMenu} />}</div>
         ) : showMap ? (
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-sm" style={{ color: C.grey }}>Loading map…</div>}>
             <PartnerMap token={MAPBOX_TOKEN} partners={mapPartners} selectedId={selected?.id ?? null} onSelect={onSelect} onDeselect={onDeselect} recenterKey={recenterKey} userLocation={userLoc} onReady={onMapReady} />
@@ -461,7 +462,7 @@ export const CustomerHomePage: React.FC = () => {
           </span>
         </div>
         <NavItem label="Leaderboard" icon={<Trophy className="w-5 h-5" />} active={tab === 'leaderboard'} onClick={() => setTab('leaderboard')} />
-        <NavItem label="Profile" icon={<User className="w-5 h-5" />} onClick={() => soon('Profiles')} />
+        <NavItem label="Profile" icon={<User className="w-5 h-5" />} active={tab === 'profile'} onClick={() => setTab('profile')} />
         </div>
       </nav>
 

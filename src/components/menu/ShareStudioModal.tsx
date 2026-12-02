@@ -1,3 +1,5 @@
+import { addPhoto } from '../../utils/photoStore';
+import { getDinerProfile } from '../../utils/dinerProfile';
 import { LAUNCH_PARTNERS } from '../../data/partnerGeo';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Download, Image as ImageIcon, RefreshCw, Share2, X } from 'lucide-react';
@@ -68,9 +70,9 @@ async function compose(photo: HTMLImageElement, restaurant: ShareRestaurant, for
   ctx.fillRect(0, h * 0.78, w, h * 0.22);
 
   // Instagram covers the top and bottom of stories, so keep the marks inside that safe zone.
-  const topMargin = format === 'story' ? 190 : 64;
-  const bottomMargin = format === 'story' ? 230 : 64;
-  const sideMargin = 56;
+  const topMargin = format === 'story' ? 110 : 30;
+  const bottomMargin = format === 'story' ? 110 : 30;
+  const sideMargin = 30;
 
   // 3. Restaurant logo: top-left, big, on a soft white plate.
   const known = LAUNCH_PARTNERS.find((p) => p.slug === (restaurant as any).slug || p.name === restaurant.name);
@@ -203,9 +205,17 @@ export const ShareStudioModal: React.FC<{ isOpen: boolean; onClose: () => void; 
   };
 
   const fileName = `${restaurant.slug || 'menuz'}-menuz.jpg`;
+  const keptRef = useRef<Blob | null>(null);
+  /** Keep each finished photo in the diner's profile (private until they make it public). */
+  const keep = () => {
+    if (!blob || keptRef.current === blob) return;
+    keptRef.current = blob;
+    addPhoto({ ownerId: getDinerProfile()?.id || 'guest', restaurantId: (restaurant as any).id || restaurant.slug || '', restaurantName: restaurant.name, blob });
+  };
 
   const save = () => {
     if (!resultUrl) return;
+    keep();
     const a = document.createElement('a');
     a.href = resultUrl;
     a.download = fileName;
@@ -216,6 +226,7 @@ export const ShareStudioModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
   const share = async () => {
     if (!blob) return;
+    keep();
     const file = new File([blob], fileName, { type: 'image/jpeg' });
     try {
       if ((navigator as any).canShare?.({ files: [file] })) {
