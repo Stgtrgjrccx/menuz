@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Apple, Check, Gift, Grid3x3, Lock, Star, Trophy } from 'lucide-react';
+import { Cake, Check, Gift, MapPin, Pencil, Grid3x3, Lock, Star, Trophy } from 'lucide-react';
 import { useRestaurantStore } from '../../store/restaurantStore';
 import { getDinerProfile, publicDinerName, signOutDiner, DinerProfile } from '../../utils/dinerProfile';
 import { DinerPhoto, listPhotos } from '../../utils/photoStore';
@@ -7,20 +7,13 @@ import { getPrizes, Prize } from '../../utils/prizeState';
 import { TIERS, getActivity, nextTier, tierFor } from '../../utils/tiers';
 import { TierBadge } from '../TierBadge';
 import { AuthCard } from './AuthCard';
+import { EditProfileSheet } from './EditProfileSheet';
+import { ProfileExtras, getExtras, saveExtras } from '../../utils/profileExtras';
 import { PhotoGrid } from './PhotoGrid';
 import { buildDinerBoard } from './LeaderboardPanel';
 
 const C = { ink: '#141414', grey: '#6E6E6E', orange: '#F4511E', green: '#2D4A3E' };
 type Section = 'photos' | 'prizes' | 'badges' | 'activity';
-
-const GoogleG: React.FC = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden>
-    <path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z" />
-    <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.2 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z" />
-    <path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z" />
-    <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.3 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.7 9.1 5.4 12 5.4z" />
-  </svg>
-);
 
 export const ProfilePanel: React.FC = () => {
   const orders = useRestaurantStore((s) => s.orders);
@@ -28,7 +21,9 @@ export const ProfilePanel: React.FC = () => {
   const [photos, setPhotos] = useState<DinerPhoto[]>([]);
   const [section, setSection] = useState<Section>('photos');
   const [prizeTab, setPrizeTab] = useState<'upcoming' | 'expired'>('upcoming');
-  const [socialNote, setSocialNote] = useState('');
+  const [extras, setExtras] = useState<ProfileExtras>({});
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { setExtras(profile ? getExtras(profile.id) : {}); }, [profile?.id]);
   const reload = useCallback(() => { listPhotos(profile?.id || 'guest').then(setPhotos); }, [profile?.id]);
   useEffect(reload, [reload]);
 
@@ -51,20 +46,6 @@ export const ProfilePanel: React.FC = () => {
     </div>
   );
 
-  const social = (
-    <div className="glass-strong rounded-[24px] p-4 mb-3 space-y-2.5">
-      <p className="text-[16px] font-semibold">Create your profile</p>
-      <button type="button" onClick={() => setSocialNote('Apple sign-in switches on when the Menuz server is live. For now, create your profile with email below.')} className="w-full h-12 rounded-2xl text-[16px] font-semibold flex items-center justify-center gap-2 text-white cursor-pointer" style={{ background: '#141414' }}>
-        <Apple className="w-5 h-5" fill="#fff" /> Continue with Apple
-      </button>
-      <button type="button" onClick={() => setSocialNote('Google sign-in switches on when the Menuz server is live. For now, create your profile with email below.')} className="w-full h-12 rounded-2xl text-[16px] font-semibold flex items-center justify-center gap-2 bg-white cursor-pointer" style={{ border: '1px solid rgba(20,20,20,0.15)' }}>
-        <GoogleG /> Continue with Google
-      </button>
-      {socialNote && <p className="text-[13px]" style={{ color: C.green }} role="status">{socialNote}</p>}
-      <div className="flex items-center gap-3 text-[13px]" style={{ color: C.grey }}><span className="flex-1 h-px" style={{ background: 'rgba(20,20,20,0.12)' }} />or with email<span className="flex-1 h-px" style={{ background: 'rgba(20,20,20,0.12)' }} /></div>
-    </div>
-  );
-
   const sections: Array<[Section, string, React.ElementType]> = [['photos', 'Photos', Grid3x3], ['prizes', 'Prizes', Gift], ['badges', 'Badges', Trophy], ['activity', 'Activity', Star]];
 
   return (
@@ -73,15 +54,29 @@ export const ProfilePanel: React.FC = () => {
         {profile ? (
           <div className="glass-strong rounded-[28px] p-5">
             <div className="flex items-center gap-4">
-              <div className="w-[68px] h-[68px] rounded-full flex items-center justify-center text-white shrink-0" style={{ background: C.green, fontFamily: "'Anton', Impact, sans-serif", fontSize: 30 }} aria-hidden>
-                {profile.name.trim().charAt(0).toUpperCase()}
+              <div className="w-[72px] h-[72px] rounded-full overflow-hidden flex items-center justify-center text-white shrink-0" style={{ background: C.green, fontFamily: "'Anton', Impact, sans-serif", fontSize: 30 }} aria-hidden>
+                {extras.avatar ? <img src={extras.avatar} alt="" className="w-full h-full object-cover" /> : profile.name.trim().charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 text-[20px] font-semibold"><span className="truncate">{publicDinerName(profile.name)}</span>{tier && <TierBadge tier={tier} size={24} />}</p>
                 <p className="text-[14px]" style={{ color: C.grey }}>{tier ? `${tier.name} level` : 'New diner'}</p>
-                <button type="button" onClick={() => { signOutDiner(); setProfile(null); }} className="mt-0.5 text-[14px] font-semibold cursor-pointer" style={{ color: C.orange }}>Sign out</button>
+                <div className="mt-1 flex items-center gap-4">
+                  <button type="button" onClick={() => setEditing(true)} className="text-[14px] font-semibold flex items-center gap-1 cursor-pointer" style={{ color: C.orange }}><Pencil className="w-3.5 h-3.5" /> Edit profile</button>
+                  <button type="button" onClick={() => { signOutDiner(); setProfile(null); }} className="text-[14px] font-semibold cursor-pointer" style={{ color: C.grey }}>Sign out</button>
+                </div>
               </div>
             </div>
+            {(extras.bio || extras.city || extras.birthday || extras.diet || (extras.cuisines || []).length > 0) && (
+              <div className="mt-3 space-y-2">
+                {extras.bio && <p className="text-[15px]">{extras.bio}</p>}
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]" style={{ color: C.grey }}>
+                  {extras.city && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{extras.city}</span>}
+                  {extras.birthday && <span className="flex items-center gap-1"><Cake className="w-3.5 h-3.5" />{new Date(extras.birthday + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}</span>}
+                  {extras.diet && <span>{extras.diet}</span>}
+                </div>
+                {(extras.cuisines || []).length > 0 && <div className="flex flex-wrap gap-1.5">{(extras.cuisines || []).map((c) => <span key={c} className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: '#F5F1E8' }}>{c}</span>)}</div>}
+              </div>
+            )}
             <div className="flex mt-4 pt-4 border-t text-center" style={{ borderColor: 'rgba(20,20,20,0.08)' }}>
               {[[visits, 'Visits'], [reviews, 'Reviews'], [me?.places || 0, 'Restaurants'], [photos.length, 'Photos']].map(([n, l]) => (
                 <div key={String(l)} className="flex-1"><p className="text-[22px] font-semibold leading-none">{n}</p><p className="text-[12px] mt-1" style={{ color: C.grey }}>{l}</p></div>
@@ -96,10 +91,7 @@ export const ProfilePanel: React.FC = () => {
             )}
           </div>
         ) : (
-          <>
-            {social}
-            <AuthCard title="Email" onChange={(p) => setProfile(p)} />
-          </>
+          <AuthCard title="Create your profile" onChange={(p) => setProfile(p)} />
         )}
 
         <div className="glass rounded-[22px] p-1 mt-5 mb-3 grid grid-cols-4 gap-1" role="tablist" aria-label="Profile sections">
@@ -201,6 +193,7 @@ export const ProfilePanel: React.FC = () => {
           </div>
         )}
       </div>
+      {editing && profile && <EditProfileSheet initial={extras} name={profile.name} onClose={() => setEditing(false)} onSave={(e) => { saveExtras(profile.id, e); setExtras(e); setEditing(false); }} />}
     </div>
   );
 };

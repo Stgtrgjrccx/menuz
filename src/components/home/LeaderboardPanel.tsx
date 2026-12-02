@@ -90,7 +90,8 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
     const count = 10 + ((n * 7) % 6); // 10 to 15 photos each
     return Array.from({ length: count }, (_, k) => ({ id: `${id}-${k}`, url: photoPool[(n * 5 + k * 3) % photoPool.length], restaurantName: 'Sample photo', createdAt: Date.now() - k * 86400000, isPublic: true }));
   };
-  const [tab, setTab] = useState<Tab>('offers');
+  const [tab, setTabState] = useState<Tab>(() => { try { return (sessionStorage.getItem('menuz_lb_tab') as Tab) || 'offers'; } catch { return 'offers'; } });
+  const setTab = (t: Tab) => { setTabState(t); try { sessionStorage.setItem('menuz_lb_tab', t); } catch { /* ignore */ } };
   const [profile, setProfile] = useState<DinerProfile | null>(() => getDinerProfile());
   const [mode, setMode] = useState<'signup' | 'signin'>('signup');
   const [name, setName] = useState('');
