@@ -134,7 +134,7 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
       key={v.id}
       type="button"
       onClick={() => onOpenVenue(v)}
-      className="w-full text-left bg-white rounded-2xl p-3.5 flex items-center gap-3 shadow-sm border"
+      className="glass-strong w-full text-left rounded-[22px] p-3.5 flex items-center gap-3"
       style={{ borderColor: C.line }}
     >
       <Rank i={i} />
@@ -159,7 +159,7 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
   );
 
   return (
-    <div className="absolute inset-0 overflow-y-auto px-4 pt-3 pb-32 [&>*]:max-w-[560px] [&>*]:mx-auto" style={{ background: '#FBF9F5' }} data-testid="leaderboard">
+    <div className="absolute inset-0 overflow-y-auto px-4 pt-3 pb-32 [&>*]:max-w-[560px] [&>*]:mx-auto" style={{ background: 'transparent' }} data-testid="leaderboard">
       <div className="flex items-center gap-2 mb-1">
         <Trophy className="w-5 h-5" style={{ color: C.orange }} aria-hidden />
         <h2 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 28, letterSpacing: 0.5 }}>LEADERBOARD</h2>
@@ -270,7 +270,7 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
             diners.slice(0, 20).map((d, i) => {
               const me = profile && d.id === profile.id;
               return (
-                <div key={d.id} className="bg-white rounded-2xl p-3.5 flex items-center gap-3 shadow-sm border" style={{ borderColor: me ? C.orange : C.line }}>
+                <div key={d.id} className="glass-strong rounded-[22px] p-3.5 flex items-center gap-3" style={{ borderColor: me ? C.orange : C.line }}>
                   <Rank i={i} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold" style={{ fontSize: 15 }}>

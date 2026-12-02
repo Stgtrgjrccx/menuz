@@ -45,6 +45,9 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
   const [quantity, setQuantity] = useState(1);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, SelectedOptionSnapshot>>({});
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [slideDir, setSlideDir] = useState(1);
+  const swipeX = useRef<number | null>(null);
+  const swipeY = useRef<number | null>(null);
   const [addedPuff, setAddedPuff] = useState(false);
 
   // Pull / Scroll Down to Minimize tracking
@@ -372,13 +375,28 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-              className="relative w-full aspect-square max-w-[270px] sm:max-w-md lg:max-w-lg rounded-2xl overflow-hidden bg-[#F5F1E8] border border-white/20 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] group"
+              className="relative w-full aspect-square max-w-[270px] sm:max-w-md lg:max-w-lg rounded-[28px] overflow-hidden bg-[#F5F1E8] border border-white/20 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)] group"
+              style={{ touchAction: 'pan-y' }}
+              onTouchStart={(e) => { swipeX.current = e.touches[0].clientX; swipeY.current = e.touches[0].clientY; }}
+              onTouchEnd={(e) => {
+                if (swipeX.current === null || photos.length < 2) return;
+                const dx = e.changedTouches[0].clientX - swipeX.current;
+                const dy = e.changedTouches[0].clientY - (swipeY.current ?? 0);
+                swipeX.current = null;
+                if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                  setSlideDir(dx < 0 ? 1 : -1);
+                  setActivePhotoIdx((i) => (dx < 0 ? Math.min(i + 1, photos.length - 1) : Math.max(i - 1, 0)));
+                }
+              }}
             >
               {/* Hero Dish Image */}
               <img
+                key={activePhotoIdx}
                 src={currentPhoto}
                 alt={tDish.name || dish.name}
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                draggable={false}
+                className="w-full h-full object-cover"
+                style={{ animation: `mzSlideIn${slideDir > 0 ? 'R' : 'L'} 320ms cubic-bezier(.16,1,.3,1)` }}
               />
 
               {/* Monolithic Ambient Vignette */}
@@ -430,26 +448,24 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
 
               {/* Multi-Angle Photo Selector (If available) */}
               {photos.length > 1 && (
-                <div className="w-full mt-4 flex items-center justify-between px-2">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#6E6E6E]">
-                    Perspective Angles ({photos.length})
-                  </span>
-                  <div className="flex items-center gap-2">
+                <div className="w-full mt-4 flex flex-col items-center gap-2 px-2">
+                  <div className="glass flex items-center gap-1 rounded-full p-1" role="tablist" aria-label="Perspective angles">
                     {photos.map((p, idx) => (
                       <button
                         key={`angle-${idx}`}
                         type="button"
-                        onClick={() => setActivePhotoIdx(idx)}
-                        className={`text-[10px] font-mono px-2 py-0.5 rounded border transition-all cursor-pointer ${
-                          activePhotoIdx === idx
-                            ? 'bg-[#F4511E] text-black font-bold border-[#F4511E]'
-                            : 'bg-black/[0.03] text-[#6E6E6E] border-black/10 hover:border-black/20'
-                        }`}
+                        role="tab"
+                        aria-selected={activePhotoIdx === idx}
+                        aria-label={`Angle ${idx + 1}`}
+                        onClick={() => { setSlideDir(idx >= activePhotoIdx ? 1 : -1); setActivePhotoIdx(idx); }}
+                        className="w-11 h-11 rounded-full text-[15px] font-semibold flex items-center justify-center transition-colors cursor-pointer"
+                        style={activePhotoIdx === idx ? { background: '#2D4A3E', color: '#fff' } : { color: '#141414' }}
                       >
-                        0{idx + 1}
+                        {idx + 1}
                       </button>
                     ))}
                   </div>
+                  <span className="text-[12px] text-[#6E6E6E]">Swipe the photo or tap 1 to {photos.length} for other angles</span>
                 </div>
               )}
             </motion.div>

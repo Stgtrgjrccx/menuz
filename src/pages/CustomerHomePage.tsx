@@ -60,7 +60,17 @@ export const CustomerHomePage: React.FC = () => {
   const [tab, setTab] = useState<'map' | 'leaderboard'>('map');
   const [recenterKey, setRecenterKey] = useState(0);
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null);
+  const AURORA = 'radial-gradient(120% 60% at 15% 0%, rgba(244,81,30,0.16), transparent 60%), radial-gradient(110% 60% at 100% 25%, rgba(45,74,62,0.22), transparent 62%), radial-gradient(100% 50% at 0% 100%, rgba(244,81,30,0.10), transparent 60%), #F5F1E8';
   const [sheetH, setSheetH] = useState(0);
+  const topRef = React.useRef<HTMLDivElement | null>(null);
+  const [topH, setTopH] = useState(190);
+  useEffect(() => {
+    const el = topRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTopH(Math.round(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const sheetRef = React.useRef<HTMLElement | null>(null);
   const [filter, setFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -214,9 +224,10 @@ export const CustomerHomePage: React.FC = () => {
         </div>
       )}
       {/* Header */}
-      <header className="home-header flex items-center justify-between px-4 pb-2 bg-white z-20 max-w-[560px] mx-auto w-full">
-        <Logo variant="icon" height={40} />
-        <div className="flex items-center gap-1.5" style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 24, letterSpacing: 0.4 }}>
+      <div ref={topRef} className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
+      <header className="home-header flex items-center justify-between px-4 pb-2 max-w-[560px] mx-auto w-full pointer-events-none">
+        <div className="glass pointer-events-auto rounded-full p-1"><Logo variant="icon" height={40} /></div>
+        <div className="glass pointer-events-auto rounded-full px-4 py-1.5 flex items-center gap-1.5" style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 24, letterSpacing: 0.4 }}>
           PUNE <ChevronDown className="w-4 h-4" style={{ color: C.grey }} aria-hidden />
         </div>
         <button
@@ -231,7 +242,7 @@ export const CustomerHomePage: React.FC = () => {
 
       {/* Map / List toggle */}
       {onMap && (
-      <div className="mx-4 rounded-xl p-1 flex gap-1 z-20 self-center max-w-[560px] mx-auto w-full" style={{ background: '#F1EEE8', width: 'calc(100% - 2rem)' }} role="tablist">
+      <div className="glass pointer-events-auto mx-4 rounded-2xl p-1 flex gap-1 z-20 self-center max-w-[560px] mx-auto w-full" style={{ width: 'calc(100% - 2rem)' }} role="tablist">
         {(
           [
             ['map', 'Map', MapIcon],
@@ -244,8 +255,8 @@ export const CustomerHomePage: React.FC = () => {
             aria-selected={view === id}
             type="button"
             onClick={() => setView(id)}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[13px] font-medium"
-            style={view === id ? { background: C.ink, color: '#fff' } : { color: C.grey }}
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-[13px] font-semibold"
+            style={view === id ? { background: 'rgba(20,20,20,0.88)', color: '#fff', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)' } : { color: '#3A3A3A' }}
           >
             <Icon className="w-3.5 h-3.5" /> {label}
           </button>
@@ -255,35 +266,32 @@ export const CustomerHomePage: React.FC = () => {
 
       {/* Filters */}
       {onMap && (
-      <div className="flex gap-2 px-4 py-3 overflow-x-auto z-20 max-w-[560px] mx-auto w-full" style={{ scrollbarWidth: 'none' }}>
+      <div className="flex gap-2 px-4 py-3 overflow-x-auto z-20 max-w-[560px] mx-auto w-full pointer-events-auto" style={{ scrollbarWidth: 'none' }}>
         {FILTERS.map((f) => (
           <button
             key={f.id}
             type="button"
             onClick={() => setFilter(f.id)}
-            className="whitespace-nowrap text-[12px] font-medium px-3 py-1.5 rounded-full border"
-            style={
-              filter === f.id
-                ? { background: C.ink, borderColor: C.ink, color: '#fff' }
-                : { background: '#fff', borderColor: C.line, color: '#3A3A3A' }
-            }
+            className={`whitespace-nowrap text-[13px] font-semibold px-3.5 py-2 rounded-full ${filter === f.id ? 'glass-dark' : 'glass'}`}
+            style={filter === f.id ? undefined : { color: '#3A3A3A' }}
           >
             {f.label}
           </button>
         ))}
       </div>
       )}
+      </div>
 
       {/* Body */}
-      <div className="relative flex-1 min-h-0" style={{ background: C.paper }}>
+      <div className="absolute inset-0" style={{ background: AURORA, paddingTop: 0 }}>
         {!onMap ? (
-          <LeaderboardPanel venues={allVenues} onOpenVenue={openMenu} />
+          <div className="absolute left-0 right-0 bottom-0" style={{ top: topH }}><LeaderboardPanel venues={allVenues} onOpenVenue={openMenu} /></div>
         ) : showMap ? (
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-sm" style={{ color: C.grey }}>Loading map…</div>}>
             <PartnerMap token={MAPBOX_TOKEN} partners={mapPartners} selectedId={selected?.id ?? null} onSelect={onSelect} onDeselect={onDeselect} recenterKey={recenterKey} userLocation={userLoc} onReady={onMapReady} />
           </Suspense>
         ) : (
-          <div className="absolute inset-0 overflow-y-auto p-4 pb-28 space-y-3 [&>*]:max-w-[560px] [&>*]:mx-auto [&>*]:block">
+          <div className="absolute inset-0 overflow-y-auto p-4 pb-28 space-y-3 [&>*]:max-w-[560px] [&>*]:mx-auto [&>*]:block" style={{ paddingTop: topH + 8 }}>
             {visible.length === 0 && (
               <p className="text-center text-sm pt-10" style={{ color: C.grey }}>
                 No partner restaurants match this filter yet.
@@ -294,7 +302,7 @@ export const CustomerHomePage: React.FC = () => {
                 key={v.id}
                 type="button"
                 onClick={() => openMenu(v)}
-                className="w-full text-left bg-white rounded-2xl p-4 flex items-center justify-between shadow-sm"
+                className="glass-strong w-full text-left rounded-[22px] p-4 flex items-center justify-between"
               >
                 <div>
                   <p style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 20, letterSpacing: 0.3 }}>{v.name.toUpperCase()}</p>

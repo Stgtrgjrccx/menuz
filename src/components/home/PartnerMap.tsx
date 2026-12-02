@@ -220,7 +220,7 @@ export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSel
           e.stopPropagation();
           const bounds = new mapboxgl.LngLatBounds();
           g.forEach((x) => bounds.extend([x.p.lng, x.p.lat]));
-          map.fitBounds(bounds, { padding: { top: 120, bottom: 320, left: 70, right: 70 }, maxZoom: 17, duration: 500 });
+          map.fitBounds(bounds, { padding: { top: 230, bottom: 320, left: 70, right: 70 }, maxZoom: 17, duration: 500 });
         });
         add(el, lng, lat);
       }
@@ -258,7 +258,7 @@ export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSel
           [73.832, 18.508],
           [73.902, 18.560]
         ],
-        { padding: { top: 40, bottom: 310, left: 28, right: 28 }, maxZoom: 13.2, duration: 0 }
+        { padding: { top: 220, bottom: 310, left: 28, right: 28 }, maxZoom: 13.2, duration: 0 }
       );
       return;
     }
@@ -268,7 +268,7 @@ export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSel
     }
     const b = new mapboxgl.LngLatBounds();
     partners.forEach((p) => b.extend([p.lng, p.lat]));
-    map.fitBounds(b, { padding: { top: 50, bottom: 300, left: 70, right: 70 }, maxZoom: 14.5, duration: 600 });
+    map.fitBounds(b, { padding: { top: 220, bottom: 300, left: 70, right: 70 }, maxZoom: 14.5, duration: 600 });
   }, [partners]);
 
   // Blue dot: where the diner is, like Google / Apple Maps.
@@ -304,7 +304,7 @@ export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSel
       return;
     }
     if (partners.length === 0) return;
-    const padding = { top: 40, bottom: 310, left: 28, right: 28 };
+    const padding = { top: 220, bottom: 310, left: 28, right: 28 };
     if (partners.length > 4) {
       map.fitBounds([[73.832, 18.508], [73.902, 18.560]], { padding, maxZoom: 13.2, duration: 700 });
     } else if (partners.length === 1) {
@@ -312,7 +312,7 @@ export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSel
     } else {
       const b = new mapboxgl.LngLatBounds();
       partners.forEach((p) => b.extend([p.lng, p.lat]));
-      map.fitBounds(b, { padding: { top: 50, bottom: 300, left: 70, right: 70 }, maxZoom: 14.5, duration: 700 });
+      map.fitBounds(b, { padding: { top: 220, bottom: 300, left: 70, right: 70 }, maxZoom: 14.5, duration: 700 });
     }
   }, [recenterKey]);
 

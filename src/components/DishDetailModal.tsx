@@ -28,6 +28,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
   const [selectedOptions, setSelectedOptions] = useState<Record<string, SelectedOptionSnapshot>>({});
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
   const addItemToCart = useRestaurantStore((state) => state.addItemToCart);
 
   // Pull / Scroll Down to Minimize tracking
@@ -208,6 +209,18 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
     onOpenCart();
   };
 
+  const goToPhoto = (idx: number) => {
+    setActivePhotoIdx(idx);
+    const el = carouselRef.current;
+    if (el) el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+  };
+  const onCarouselScroll = () => {
+    const el = carouselRef.current;
+    if (!el || !el.clientWidth) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    if (idx !== activePhotoIdx) setActivePhotoIdx(idx);
+  };
+
   const handleOpenLightbox = (index = 0) => {
     setActivePhotoIdx(index);
     setIsLightboxOpen(true);
@@ -295,67 +308,51 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
 
           {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
-            {/* Primary / Active Hero Image with Zoom */}
-            <div className="space-y-2.5">
+            {/* Photo carousel: swipe right-to-left for the next angle, or tap 1-4 */}
+            <div className="relative rounded-[24px] overflow-hidden bg-[#F5F1E8]">
               <div
-                onClick={() => handleOpenLightbox(activePhotoIdx)}
-                className="w-full h-56 sm:h-64 rounded-2xl overflow-hidden relative bg-[#F5F1E8] group cursor-pointer border border-black/10 hover:border-[#F4511E]/50 transition-colors shadow-xs"
-                title="Click to zoom full-screen"
+                ref={carouselRef}
+                onScroll={onCarouselScroll}
+                className="flex w-full h-64 sm:h-72 overflow-x-auto snap-x snap-mandatory no-scrollbar"
+                style={{ scrollBehavior: 'smooth', WebkitOverflowScrolling: 'touch', overscrollBehaviorX: 'contain' }}
+                aria-label="Dish photos. Swipe left for more angles"
               >
-                <img
-                  src={currentHeroPhoto}
-                  alt={dish.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-3">
-                  <span className="text-[11px] font-bold text-white bg-black/60 backdrop-blur-sm px-2.5 py-1 rounded-full border border-black/20 flex items-center gap-1">
-                    <Maximize2 className="w-3 h-3 text-[#2D4A3E]" />
-                    <span>Click to Zoom HD</span>
-                  </span>
-                  <span className="text-[10px] font-mono bg-black/70 px-2 py-0.5 rounded text-white border border-black/20">
-                    Photo {activePhotoIdx + 1} of {modalPhotos.length}
-                  </span>
-                </div>
-                {!dish.is_available && (
-                  <div className="absolute inset-0 bg-[#F5F1E8]/80 flex items-center justify-center backdrop-blur-xs">
-                    <span className="text-xs uppercase font-bold text-white tracking-widest px-3 py-1.5 bg-red-600 rounded-lg shadow-md">
-                      Currently Sold Out
-                    </span>
-                  </div>
-                )}
+                {modalPhotos.map((img, idx) => (
+                  <button
+                    key={`slide-${idx}`}
+                    type="button"
+                    onClick={() => handleOpenLightbox(idx)}
+                    aria-label={`Open photo ${idx + 1} full screen`}
+                    className="shrink-0 w-full h-full snap-center relative cursor-zoom-in"
+                  >
+                    <img src={img.src} alt={`${dish.name}, angle ${idx + 1}`} className="w-full h-full object-cover" draggable={false} />
+                  </button>
+                ))}
               </div>
-
-              {/* Side-by-side / Multi-Photo Thumbnails */}
+              {!dish.is_available && (
+                <div className="absolute inset-0 bg-[#F5F1E8]/80 flex items-center justify-center pointer-events-none">
+                  <span className="text-xs uppercase font-bold text-white tracking-widest px-3 py-1.5 bg-red-600 rounded-lg shadow-md">Currently Sold Out</span>
+                </div>
+              )}
               {modalPhotos.length > 1 && (
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-[#6E6E6E] px-0.5">
-                    <span className="font-bold text-[#2D4A3E] flex items-center gap-1">
-                      📸 Dish Photos ({modalPhotos.length} Views):
-                    </span>
-                    <span>Click any photo to preview</span>
-                  </div>
-                  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                    {modalPhotos.map((img, idx) => {
-                      const isActive = activePhotoIdx === idx;
-                      return (
-                        <button
-                          key={`thumb-${idx}`}
-                          type="button"
-                          onClick={() => setActivePhotoIdx(idx)}
-                          className={`relative w-20 h-16 sm:w-24 sm:h-18 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all cursor-pointer ${
-                            isActive
-                              ? 'border-[#F4511E] shadow-md ring-2 ring-[#F4511E]/40 scale-105'
-                              : 'border-black/10 opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          <img src={img.src} alt={`View ${idx + 1}`} className="w-full h-full object-cover" />
-                          <span className="absolute bottom-0.5 right-0.5 px-1 py-0.2 bg-black/70 text-[8px] font-mono text-white font-bold rounded">
-                            #{idx + 1}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                <div className="glass absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full p-1" role="tablist" aria-label="Photo angles">
+                  {modalPhotos.map((_, idx) => {
+                    const on = activePhotoIdx === idx;
+                    return (
+                      <button
+                        key={`angle-${idx}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={on}
+                        aria-label={`Angle ${idx + 1}`}
+                        onClick={() => goToPhoto(idx)}
+                        className="w-9 h-9 rounded-full text-[14px] font-semibold flex items-center justify-center transition-colors"
+                        style={on ? { background: '#2D4A3E', color: '#fff' } : { color: '#141414' }}
+                      >
+                        {idx + 1}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -12,7 +12,13 @@ export const GENERIC_TAGS: ReviewTag[] = [
   { id: 'ambience', label: 'Lovely ambience', phrase: 'The ambience was relaxed and welcoming.' },
   { id: 'fast', label: 'Quick service', phrase: 'Service was quick, even when it got busy.' },
   { id: 'value', label: 'Good value', phrase: 'It felt like great value for the quality.' },
-  { id: 'clean', label: 'Clean and tidy', phrase: 'Everything was clean and well kept.' }
+  { id: 'clean', label: 'Clean and tidy', phrase: 'Everything was clean and well kept.' },
+  { id: 'family', label: 'Great for family', phrase: 'It was a lovely spot to bring the family.' },
+  { id: 'date', label: 'Perfect for a date', phrase: 'It made for a really nice evening out.' },
+  { id: 'menu', label: 'Great menu choice', phrase: 'The menu had plenty of interesting choices.' },
+  { id: 'portion', label: 'Generous portions', phrase: 'The portions were generous and satisfying.' },
+  { id: 'drinks', label: 'Lovely drinks', phrase: 'The drinks were just as good as the food.' },
+  { id: 'dessert', label: 'Dessert was a treat', phrase: 'Dessert was a sweet way to finish the meal.' }
 ];
 
 export function dishTags(dishNames: string[]): ReviewTag[] {
