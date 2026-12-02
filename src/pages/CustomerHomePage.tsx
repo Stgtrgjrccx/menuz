@@ -228,7 +228,7 @@ export const CustomerHomePage: React.FC = () => {
       {/* Header */}
       <div ref={topRef} className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
       <header className="home-header flex items-center justify-between px-4 pb-2 max-w-[560px] mx-auto w-full pointer-events-none">
-        <div className="pointer-events-auto"><Logo variant="icon" height={44} /></div>
+        <button type="button" aria-label="Menuz home" onClick={() => { setTab('map'); setView('map'); setCityOpen(false); onDeselect(); setRecenterKey((k) => k + 1); }} className="pointer-events-auto cursor-pointer active:scale-95 transition-transform"><Logo variant="icon" height={44} /></button>
         <div className="relative pointer-events-auto">
           <button
             type="button"
