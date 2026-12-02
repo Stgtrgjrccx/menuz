@@ -3,6 +3,7 @@ import { Star, X } from 'lucide-react';
 import { useRestaurantStore } from '../../store/restaurantStore';
 import { getDinerProfile } from '../../utils/dinerProfile';
 import { flag } from '../../utils/prizeState';
+import { recordActivity } from '../../utils/tiers';
 
 /** The Menuz rating: stars only (1 to 5), no words. Asked after the bill is paid, before the scratch card. */
 export const MenuzRatingSheet: React.FC<{
@@ -32,6 +33,7 @@ export const MenuzRatingSheet: React.FC<{
       created_at: new Date().toISOString()
     });
     flag.setRated(restaurantId);
+    recordActivity({ type: 'rating', restaurantId, restaurantName, stars });
     setStars(0);
     onDone();
   };

@@ -3,6 +3,8 @@ import { Trophy, Percent, Star, Users } from 'lucide-react';
 import { useRestaurantStore } from '../../store/restaurantStore';
 import { AuthCard } from './AuthCard';
 import { DinerPhotosSheet } from './DinerPhotosSheet';
+import { TierBadge } from '../TierBadge';
+import { getActivity, tierFor } from '../../utils/tiers';
 import { getDinerProfile, publicDinerName, signInDiner, signOutDiner, signUpDiner, DinerProfile } from '../../utils/dinerProfile';
 
 const C = { ink: '#141414', grey: '#6E6E6E', orange: '#F4511E', green: '#2D4A3E', cream: '#F5F1E8', sand: '#E8DCC8', line: 'rgba(20,20,20,0.10)' };
@@ -85,7 +87,7 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
   const samplePhotosFor = (id: string) => {
     if (!id.startsWith('sample-') || photoPool.length === 0) return [];
     const n = Number(id.replace('sample-', '')) || 0;
-    const count = 3 + ((n * 7) % 7);
+    const count = 10 + ((n * 7) % 6); // 10 to 15 photos each
     return Array.from({ length: count }, (_, k) => ({ id: `${id}-${k}`, url: photoPool[(n * 5 + k * 3) % photoPool.length], restaurantName: 'Sample photo', createdAt: Date.now() - k * 86400000, isPublic: true }));
   };
   const [tab, setTab] = useState<Tab>('offers');
@@ -107,9 +109,11 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
   );
   const diners = useMemo(() => {
     const real = buildDinerBoard(orders as any);
-    const sample = SAMPLE_DINERS.map((d, i) => ({ id: `sample-${i}`, name: d.name, visits: d.visits, places: d.places }));
-    return [...real, ...sample].sort((a, b) => b.visits - a.visits || b.places - a.places || a.name.localeCompare(b.name));
-  }, [orders]);
+    const mine = getActivity().length;
+    const realWithReviews = real.map((d) => ({ ...d, reviews: profile && d.id === profile.id ? mine : 0 }));
+    const sample = SAMPLE_DINERS.map((d, i) => ({ id: `sample-${i}`, name: d.name, visits: d.visits, places: d.places, reviews: Math.round(d.visits * 0.65) }));
+    return [...realWithReviews, ...sample].sort((a, b) => b.visits - a.visits || b.places - a.places || a.name.localeCompare(b.name));
+  }, [orders, profile]);
   const myIndex = profile ? diners.findIndex((d) => d.id === profile.id) : -1;
 
   const submit = async (e: React.FormEvent) => {
@@ -250,8 +254,10 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
                 <button type="button" onClick={() => setOpenDiner(d)} key={d.id} className="glass-strong w-full text-left rounded-[22px] p-3.5 flex items-center gap-3" style={me ? { outline: `2px solid ${C.orange}` } : undefined}>
                   <Rank i={i} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold" style={{ fontSize: 15 }}>
-                      {publicDinerName(d.name)}  {me && <span className="text-[11px] font-semibold" style={{ color: C.orange }}>· You</span>}
+                    <p className="flex items-center gap-1.5 font-semibold" style={{ fontSize: 15 }}>
+                      <span className="truncate">{publicDinerName(d.name)}</span>
+                      {(() => { const t = tierFor(d.visits, (d as any).reviews || 0); return t ? <TierBadge tier={t} size={20} /> : null; })()}
+                      {me && <span className="text-[11px] font-semibold" style={{ color: C.orange }}>· You</span>}
                     </p>
                     <p className="text-[11px]" style={{ color: C.grey }}>
                       {d.places} restaurant{d.places === 1 ? '' : 's'} tried

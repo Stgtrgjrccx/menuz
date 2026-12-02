@@ -5,6 +5,7 @@ import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantS
 import { BLANK_RESTAURANT } from '../data/seedData';
 import { googleReviewUrl } from '../utils/googleReview';
 import { flag } from '../utils/prizeState';
+import { recordActivity } from '../utils/tiers';
 import { buildReview, dishTags, GENERIC_TAGS, ReviewTag } from '../lib/simpleReview';
 import { PrizeWheelModal } from '../components/menu/PrizeWheelModal';
 
@@ -188,6 +189,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
             <Big
               tone="ink"
               onClick={() => {
+                if (!flag.reviewed(venue.id)) recordActivity({ type: 'google', restaurantId: venue.id, restaurantName: venue.name });
                 flag.setReviewed(venue.id);
                 if (!flag.spun(venue.id)) setWheelOpen(true);
                 else navigate(`/r/${venue.slug}/menu${location.search}`);

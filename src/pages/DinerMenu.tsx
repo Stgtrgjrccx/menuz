@@ -63,6 +63,9 @@ import { generateCuisineMenu } from '../data/cuisineMenuGenerator';
 import { findAuthenticPuneMenu } from '../data/authenticPuneMenus';
 
 
+/** Trivia is shown for these restaurants all the time while the restaurant app is being built (to show owners how it looks). Remove this list when owners can start trivia themselves. */
+const TRIVIA_ALWAYS_ON = ['le-plaisir', 'paasha-jw-marriott', 'chitale-bandhu-mithaiwale'];
+
 export const DinerMenu: React.FC = () => {
   const { restaurantSlug: rawSlug, tableId } = useParams<{ restaurantSlug?: string; tableId?: string }>();
   const [searchParams] = useSearchParams();
@@ -1326,7 +1329,7 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
-      <MenuFab raised={totalCartCount > 0} triviaLive={!!(targetRestaurant as any).trivia_live || (() => { try { return (localStorage.getItem('menuz_trivia_live') || '').split(',').includes(targetRestaurant.slug); } catch { return false; } })()} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
+      <MenuFab raised={totalCartCount > 0} triviaLive={!!(targetRestaurant as any).trivia_live || TRIVIA_ALWAYS_ON.includes(targetRestaurant.slug)} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
       <WinSheet
         isOpen={isWinOpen}
         onClose={() => setIsWinOpen(false)}

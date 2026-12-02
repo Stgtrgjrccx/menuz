@@ -18,11 +18,11 @@ export const MenuFab: React.FC<{
   // The two buttons draw the eye with a small hop.
   const [nudge, setNudge] = useState(false);
   useEffect(() => {
-    // Moves for 5 seconds out of every 15 (still for 10, then 5 of movement).
+    // Still for 8 seconds, then moves for 5 (a 13-second cycle).
     let off: number;
     const fire = () => { setNudge(true); off = window.setTimeout(() => setNudge(false), 5000); };
-    const first = window.setTimeout(fire, 10000);
-    const again = window.setInterval(fire, 15000);
+    const first = window.setTimeout(fire, 8000);
+    const again = window.setInterval(fire, 13000);
     return () => { window.clearTimeout(first); window.clearInterval(again); window.clearTimeout(off); };
   }, []);
   const items = [
