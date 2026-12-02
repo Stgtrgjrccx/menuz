@@ -121,8 +121,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
           accent: '#C84B00'
         },
         currency: 'INR',
-        tax_rate_percent: 5.0,
-        google_place_url: `https://search.google.com/local/writereview?placeid=${slug}`
+        tax_rate_percent: 5.0
       });
     }
 

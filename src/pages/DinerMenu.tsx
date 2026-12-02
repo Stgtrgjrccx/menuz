@@ -4,6 +4,10 @@ import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom'
 import { useSwipeBack } from '../utils/useSwipeBack';
 import { MenuFab } from '../components/menu/MenuFab';
 import { WinSheet } from '../components/menu/WinSheet';
+import { PrizeWheelModal } from '../components/menu/PrizeWheelModal';
+import { MenuzRatingSheet } from '../components/menu/MenuzRatingSheet';
+import { ScratchCardModal } from '../components/menu/ScratchCardModal';
+import { flag } from '../utils/prizeState';
 import { ShareStudioModal } from '../components/menu/ShareStudioModal';
 import {
   Search,
@@ -48,7 +52,6 @@ import { getDishGalleryImages } from '../utils/dishPhotoUtils';
 import { CartDrawer } from '../components/CartDrawer';
 import { AiAssistantDrawer } from '../components/AiAssistantDrawer';
 import { OrderTrackerModal } from '../components/OrderTrackerModal';
-import { SpinWheelModal } from '../components/SpinWheelModal';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { MenuFilterModal, MenuFilterState, DietaryOption, SpiceOption } from '../components/MenuFilterModal';
@@ -140,8 +143,7 @@ export const DinerMenu: React.FC = () => {
             accent: '#C84B00'
           },
           currency: 'INR',
-          tax_rate_percent: 5.0,
-          google_place_url: `https://search.google.com/local/writereview?placeid=${cleanSlug}`
+          tax_rate_percent: 5.0
         } as Restaurant };
       }
     }
@@ -310,6 +312,9 @@ export const DinerMenu: React.FC = () => {
   const [isChallengeModalOpen, setIsChallengeModalOpen] = useState(false);
   const [isWinOpen, setIsWinOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isRatingOpen, setIsRatingOpen] = useState(false);
+  const [isScratchOpen, setIsScratchOpen] = useState(false);
+  const [pulseReview, setPulseReview] = useState(false);
   const [isTableArcadeOpen, setIsTableArcadeOpen] = useState(false);
   const [challengeModalMode, setChallengeModalMode] = useState<'review' | 'wheel'>('review');
   const [selectedChallenge, setSelectedChallenge] = useState<ReviewChallenge | null>(null);
@@ -574,14 +579,7 @@ export const DinerMenu: React.FC = () => {
     setIsChallengeModalOpen(true);
   };
 
-  // The prize wheel unlocks once this diner has posted a review here today.
-  const reviewedToday = (() => {
-    try {
-      return localStorage.getItem(`menuz_reviewed:${targetRestaurant.id}`) === new Date().toISOString().slice(0, 10);
-    } catch {
-      return false;
-    }
-  })();
+  const reviewedToday = flag.reviewed(targetRestaurant.id);
   const goReview = () => navigate(`/review/${targetRestaurant.slug}${tableToken ? `?t=${tableToken}` : ''}`);
 
   const scrollToMenu = () => {
@@ -989,28 +987,6 @@ export const DinerMenu: React.FC = () => {
           </div>
         )}
 
-        {/* Surprise Table Treat / Spin Wheel Banner */}
-        {selectedChallenge && !rewardBannerDismissed && (
-          <div className="mt-4 p-3.5 rounded-2xl bg-gradient-to-r from-[#F5F1E8] via-[#EFE9DD] to-[#F5F1E8] border border-[#F4511E]/30 shadow-lg flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#F4511E]/15 flex items-center justify-center text-[#2D4A3E] flex-shrink-0">
-                <Gift className="w-5 h-5 text-[#2D4A3E] animate-bounce" />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-[#141414]">Surprise Table Treat Available!</p>
-                <p className="text-[11px] text-[#6E6E6E]">Spin the wheel to unlock complimentary desserts or dishes.</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleOpenChallenge(undefined, 'wheel')}
-              className="px-3 py-1.5 rounded-full bg-[#F4511E] hover:bg-[#E24A19] text-white text-xs font-bold shadow-md shadow-[#F4511E]/20 active:scale-95 transition-all flex-shrink-0 cursor-pointer"
-            >
-              Spin Now
-            </button>
-          </div>
-        )}
-
         {/* Section Header & View Mode Switcher */}
         <div className="mt-6 mb-4 flex items-center justify-between">
           <div>
@@ -1351,15 +1327,24 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
-      <MenuFab raised={totalCartCount > 0} onReview={goReview} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday} />
+      <MenuFab raised={totalCartCount > 0} pulseReview={pulseReview} onReview={goReview} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
       <WinSheet
         isOpen={isWinOpen}
-        onClose={() => setIsWinOpen(false)}
+        onClose={() => { setIsWinOpen(false); if (!flag.reviewed(targetRestaurant.id)) { setPulseReview(true); window.setTimeout(() => setPulseReview(false), 4000); } }}
+        restaurantId={targetRestaurant.id}
         restaurantName={targetRestaurant.name || 'this restaurant'}
-        wheelUnlocked={reviewedToday}
-        onReview={() => { setIsWinOpen(false); goReview(); }}
         onSpin={() => { setIsWinOpen(false); handleOpenChallenge(undefined, 'wheel'); }}
+        onRate={() => { setIsWinOpen(false); setIsRatingOpen(true); }}
+        onScratch={() => { setIsWinOpen(false); setIsScratchOpen(true); }}
       />
+      <MenuzRatingSheet
+        isOpen={isRatingOpen}
+        onClose={() => setIsRatingOpen(false)}
+        onDone={() => { setIsRatingOpen(false); setIsScratchOpen(true); }}
+        restaurantId={targetRestaurant.id}
+        restaurantName={targetRestaurant.name || 'this restaurant'}
+      />
+      <ScratchCardModal isOpen={isScratchOpen} onClose={() => setIsScratchOpen(false)} restaurantId={targetRestaurant.id} restaurantName={targetRestaurant.name || 'Restaurant'} />
       <ShareStudioModal
         isOpen={isShareOpen}
         onClose={() => setIsShareOpen(false)}
@@ -1429,12 +1414,12 @@ export const DinerMenu: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════ */}
       {/* INTERACTIVE SPIN THE WHEEL REWARD GAME                      */}
       {/* ═══════════════════════════════════════════════════════════ */}
-      <SpinWheelModal
+      <PrizeWheelModal
         isOpen={isChallengeModalOpen}
         onClose={() => setIsChallengeModalOpen(false)}
-        activeTable={activeTable}
+        restaurantId={targetRestaurant.id}
+        restaurantName={targetRestaurant.name || 'Restaurant'}
         challenge={selectedChallenge}
-        initialMode={challengeModalMode}
       />
 
       {/* Table Arcade Modal (Solitaire, Crossword, Table Trivia & Who Pays The Bill) */}

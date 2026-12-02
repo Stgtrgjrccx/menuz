@@ -33,6 +33,8 @@ export interface Restaurant {
   tax_rate_percent: number;
   ordering_enabled?: boolean;
   google_place_url?: string;
+  /** Google's ID for this business. Builds the link that opens the review box directly. */
+  google_place_id?: string;
   authentic_photography_statement?: string;
   pos_provider?:
     | 'petpooja'
@@ -421,6 +423,9 @@ export interface CustomerReview {
   review_text: string;
   whatsapp_opt_in: boolean;
   google_review_clicked: boolean;
+  /** 'menuz' = the stars-only rating given after the bill is paid. */
+  source?: 'google' | 'menuz';
+  diner_id?: string;
   created_at: string;
 }
 

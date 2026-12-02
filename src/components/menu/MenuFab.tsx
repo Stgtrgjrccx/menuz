@@ -12,7 +12,9 @@ export const MenuFab: React.FC<{
   winUnlocked: boolean;
   /** Lift the buttons when the order tray is showing above the bottom bar. */
   raised?: boolean;
-}> = ({ onReview, onWin, onShare, winUnlocked, raised }) => {
+  /** Draw attention to the Review button (the diner opened Win while it was locked). */
+  pulseReview?: boolean;
+}> = ({ onReview, onWin, onShare, winUnlocked, raised, pulseReview }) => {
   const items = [
     { key: 'review', label: 'Review', icon: <Star className="w-6 h-6" strokeWidth={2.4} />, onClick: onReview, bg: '#2D4A3E', fg: '#FFFFFF' },
     { key: 'win', label: 'Win', icon: <Gift className="w-6 h-6" strokeWidth={2.4} />, onClick: onWin, bg: '#F4511E', fg: '#FFFFFF' },
@@ -33,6 +35,7 @@ export const MenuFab: React.FC<{
             className="relative w-[54px] h-[54px] rounded-full flex items-center justify-center active:scale-90 transition-transform cursor-pointer"
             style={{ background: it.bg, color: it.fg, boxShadow: '0 6px 16px rgba(0,0,0,0.28), 0 0 0 3px #fff' }}
           >
+            {it.key === 'review' && pulseReview && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: '#2D4A3E', opacity: 0.35 }} aria-hidden />}
             {it.icon}
             {it.key === 'win' && winUnlocked && (
               <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#2F7A4F] border-2 border-white" aria-label="Prize unlocked" />

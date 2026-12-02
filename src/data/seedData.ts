@@ -61,7 +61,6 @@ for (const p of LAUNCH_PARTNERS) {
     brand_colors: { primary: '#F4511E', background: '#FFFFFF', text: '#141414', accent: '#2D4A3E' },
     currency: 'INR',
     tax_rate_percent: 5,
-    google_place_url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name} ${dir?.address || p.area + ' Pune'}`)}`,
     pos_provider: dir?.posProvider || 'universal_api',
     aliases: dir?.aliases
   });
@@ -97,7 +96,7 @@ for (const p of LAUNCH_PARTNERS) {
     description: 'Share your dining feedback to win a complimentary house dessert or beverage!',
     reward_type: 'free_dessert',
     reward_item_name: 'Complimentary House Specialty',
-    win_probability_percent: 100,
+    win_probability_percent: 25,
     is_active: true,
     terms: 'Valid on today’s dining bill for table orders.',
     redemption_code_prefix: `${slug.toUpperCase().slice(0, 4)}-WIN-`
