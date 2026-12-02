@@ -36,8 +36,8 @@ export const MenuzRatingSheet: React.FC<{
     onDone();
   };
   return (
-    <div className="fixed inset-0 z-[70] bg-black/60 flex items-end justify-center" onClick={onClose} role="dialog" aria-label="Rate your visit">
-      <div className="w-full max-w-md bg-white rounded-t-3xl p-6 text-center relative" style={{ paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[70] glass-scrim flex items-end justify-center" onClick={onClose} role="dialog" aria-label="Rate your visit">
+      <div className="glass-sheet w-full max-w-md rounded-t-[28px] p-6 text-center relative" style={{ paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 w-9 h-9 rounded-full bg-[#F5F1E8] flex items-center justify-center"><X className="w-4 h-4" /></button>
         <p className="text-[11px] font-semibold tracking-[0.14em] text-[#F4511E]">THANK YOU FOR DINING</p>
         <h2 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 30, lineHeight: 1.1 }}>RATE {restaurantName.toUpperCase()}</h2>

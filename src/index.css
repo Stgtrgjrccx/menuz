@@ -184,3 +184,39 @@
 .mz-user-core { position: absolute; inset: 3px; border-radius: 50%; background: #1A73E8; border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.45); }
 .mz-user-pulse { position: absolute; inset: -14px; border-radius: 50%; background: rgba(26,115,232,.28); animation: mzUserPulse 2s ease-out infinite; }
 @keyframes mzUserPulse { 0% { transform: scale(.35); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+
+/* ───────── Liquid Glass ─────────
+   One material for every floating surface: bars, buttons, sheets, pills.
+   Blur + saturation behind, a soft white tint, a bright specular rim on top, a gentle shadow below. */
+:root {
+  --glass-tint: rgba(255, 255, 255, 0.62);
+  --glass-tint-strong: rgba(255, 255, 255, 0.80);
+  --glass-rim: rgba(255, 255, 255, 0.85);
+  --glass-edge: rgba(20, 20, 20, 0.08);
+  --glass-shadow: 0 8px 28px rgba(20, 20, 20, 0.14), 0 1px 3px rgba(20, 20, 20, 0.08);
+}
+.glass, .glass-strong, .glass-dark, .glass-brand {
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  border: 0.5px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 rgba(255,255,255,0.25), var(--glass-shadow);
+}
+.glass { background: var(--glass-tint); }
+.glass-strong { background: var(--glass-tint-strong); }
+.glass-dark { background: rgba(20, 20, 20, 0.62); color: #fff; border-color: rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), var(--glass-shadow); }
+.glass-brand { background: rgba(244, 81, 30, 0.82); color: #fff; border-color: rgba(255,255,255,0.35); box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 8px 24px rgba(244,81,30,0.35); }
+.glass-green { background: rgba(45, 74, 62, 0.78); color: #fff; border-color: rgba(255,255,255,0.22); box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 8px 24px rgba(45,74,62,0.30); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border-width: 0.5px; border-style: solid; }
+.glass-bar { border-radius: 0; border-left: 0; border-right: 0; box-shadow: inset 0 1px 0 var(--glass-rim); }
+.glass-sheet { background: rgba(255,255,255,0.84); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border: 0.5px solid var(--glass-edge); box-shadow: inset 0 1px 0 var(--glass-rim), 0 -10px 40px rgba(20,20,20,0.18); }
+.glass-scrim { background: rgba(20,20,20,0.32); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-bar { background: rgba(255,255,255,0.96); }
+  .glass-sheet, .glass-strong { background: #fff; }
+  .glass-dark { background: rgba(20,20,20,0.92); }
+  .glass-brand { background: #F4511E; }
+  .glass-green { background: #2D4A3E; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-bar, .glass-strong, .glass-sheet { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-dark { background: #141414; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

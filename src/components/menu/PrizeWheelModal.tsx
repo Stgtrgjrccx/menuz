@@ -78,9 +78,9 @@ export const PrizeWheelModal: React.FC<{
 
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center" onClick={spinning ? undefined : onClose} role="dialog" aria-label="Prize wheel">
+    <div className="fixed inset-0 z-[70] glass-scrim flex items-end sm:items-center justify-center" onClick={spinning ? undefined : onClose} role="dialog" aria-label="Prize wheel">
       <div
-        className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 relative overflow-y-auto"
+        className="glass-sheet w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 relative overflow-y-auto"
         style={{ maxHeight: 'calc(100dvh - var(--mz-top) - 8px)', paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
         onClick={(e) => e.stopPropagation()}
       >

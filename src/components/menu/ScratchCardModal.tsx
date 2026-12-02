@@ -64,8 +64,8 @@ export const ScratchCardModal: React.FC<{
 
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center" onClick={onClose} role="dialog" aria-label="Scratch card">
-      <div className="w-full max-w-md bg-[#F5F1E8] rounded-t-3xl sm:rounded-3xl p-6 text-center relative" style={{ paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[70] glass-scrim flex items-end sm:items-center justify-center" onClick={onClose} role="dialog" aria-label="Scratch card">
+      <div className="glass-sheet w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-6 text-center relative" style={{ paddingBottom: 'calc(1.75rem + env(safe-area-inset-bottom, 0px))' }} onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 w-9 h-9 rounded-full bg-white flex items-center justify-center"><X className="w-4 h-4" /></button>
         <p className="text-[11px] font-semibold tracking-[0.14em] text-[#F4511E]">BILL PAID · THANK YOU</p>
         <h2 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 38, lineHeight: 1.05 }}>SCRATCH &amp; WIN</h2>
