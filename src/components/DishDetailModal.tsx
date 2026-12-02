@@ -1,4 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import { Heart } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { X, Flame, Sparkles, ShoppingBag, Plus, Minus, Maximize2, ArrowLeft } from 'lucide-react';
@@ -12,7 +13,9 @@ import { getDishPhotos } from '../utils/dishPhotoUtils';
 interface DishDetailModalProps {
   dish: MenuItem | null;
   onClose: () => void;
-  onAskAi: (dish: MenuItem) => void;
+  onAskAi?: (dish: MenuItem) => void;
+  isFavourite?: boolean;
+  onToggleFavourite?: () => void;
   onOpenCart: () => void;
 }
 
@@ -20,6 +23,8 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
   dish,
   onClose,
   onAskAi,
+  isFavourite,
+  onToggleFavourite,
   onOpenCart,
 }) => {
   const selectedLanguage = useRestaurantStore((state) => state.selectedLanguage);
@@ -329,6 +334,17 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
                   </button>
                 ))}
               </div>
+              {onToggleFavourite && (
+                <button
+                  type="button"
+                  onClick={onToggleFavourite}
+                  aria-label={isFavourite ? 'Remove from saved dishes' : 'Save this dish'}
+                  aria-pressed={!!isFavourite}
+                  className="glass absolute top-3 right-3 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+                >
+                  <Heart className="w-5 h-5" style={{ color: '#F4511E' }} fill={isFavourite ? '#F4511E' : 'none'} />
+                </button>
+              )}
               {!dish.is_available && (
                 <div className="absolute inset-0 bg-[#F5F1E8]/80 flex items-center justify-center pointer-events-none">
                   <span className="text-xs uppercase font-bold text-white tracking-widest px-3 py-1.5 bg-red-600 rounded-lg shadow-md">Currently Sold Out</span>
@@ -579,15 +595,15 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
               </button>
             )}
 
-            {/* Ask AI Button */}
-            <button
+            {/* Ask AI Button (only for restaurants with the Saरा AI subscription) */}
+            {onAskAi && <button
               type="button"
               onClick={() => onAskAi(dish)}
               className="w-full bg-[#F5F1E8] hover:bg-[#F5F1E8] text-[#141414] font-semibold py-2.5 px-4 rounded-xl border border-black/10 hover:border-[#F4511E]/50 flex items-center justify-center space-x-1.5 text-xs transition-all shadow-xs cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#2D4A3E]" />
               <span>{t.aiSommelier || 'Ask AI Sommelier'}</span>
-            </button>
+            </button>}
 
             {/* Bottom Back Button */}
             <button

@@ -2,7 +2,8 @@ import { Logo } from '../components/Logo';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useSwipeBack } from '../utils/useSwipeBack';
-import { toggleDish, useSaved } from '../utils/saved';
+import { TRIVIA_ALWAYS_ON, hasSaraAi } from '../config/features';
+import { togglePlace, toggleDish, useSaved } from '../utils/saved';
 import { MenuFab } from '../components/menu/MenuFab';
 import { WinSheet } from '../components/menu/WinSheet';
 import { PrizeWheelModal } from '../components/menu/PrizeWheelModal';
@@ -17,6 +18,7 @@ import {
   Flame,
   AlertCircle,
   Bell,
+  Heart,
   ChevronDown,
   Star,
   ArrowUp,
@@ -64,8 +66,6 @@ import { generateCuisineMenu } from '../data/cuisineMenuGenerator';
 import { findAuthenticPuneMenu } from '../data/authenticPuneMenus';
 
 
-/** Trivia is shown for these restaurants all the time while the restaurant app is being built (to show owners how it looks). Remove this list when owners can start trivia themselves. */
-const TRIVIA_ALWAYS_ON = ['le-plaisir', 'paasha-jw-marriott', 'chitale-bandhu-mithaiwale'];
 
 export const DinerMenu: React.FC = () => {
   const { restaurantSlug: rawSlug, tableId } = useParams<{ restaurantSlug?: string; tableId?: string }>();
@@ -880,16 +880,12 @@ export const DinerMenu: React.FC = () => {
           </button>
           <button
             type="button"
-            aria-label="Call Service"
-            onClick={handleCallWaiter}
-            disabled={waiterCalled}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              waiterCalled
-                ? 'bg-emerald-600 text-white'
-                : 'bg-[#F5F1E8] text-[#6E6E6E] hover:text-[#141414] hover:bg-[#EFE9DD]'
-            }`}
+            aria-label={savedNow.places.some((p) => p.id === targetRestaurant.id) ? 'Remove restaurant from saved' : 'Save this restaurant'}
+            aria-pressed={savedNow.places.some((p) => p.id === targetRestaurant.id)}
+            onClick={() => togglePlace({ id: targetRestaurant.id, slug: targetRestaurant.slug, name: targetRestaurant.name || 'Restaurant', cuisine: (targetRestaurant as any).cuisine || '', location: (targetRestaurant as any).location || '' })}
+            className="w-9 h-9 rounded-full bg-[#F5F1E8] flex items-center justify-center cursor-pointer"
           >
-            <span className="material-symbols-outlined text-lg">room_service</span>
+            <Heart className="w-[18px] h-[18px]" style={{ color: '#F4511E' }} fill={savedNow.places.some((p) => p.id === targetRestaurant.id) ? '#F4511E' : 'none'} />
           </button>
         </div>
       </header>
@@ -1274,14 +1270,14 @@ export const DinerMenu: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
-            <button
+            {hasSaraAi(targetRestaurant.slug) && <button
               type="button"
               onClick={() => setIsAiOpen(true)}
               className="px-3 py-1.5 rounded-full bg-[#EFE9DD] hover:bg-[#EFE9DD] text-[#141414] text-xs border border-black/10 active:scale-95 transition-transform flex items-center gap-1 cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm text-[#2D4A3E]">auto_awesome</span>
               <span>Chef AI</span>
-            </button>
+            </button>}
             <button
               type="button"
               onClick={handleCallWaiter}
@@ -1453,12 +1449,14 @@ export const DinerMenu: React.FC = () => {
         <SpatialDishShowroomModal
           dish={spatialDish}
           onClose={() => setSpatialDish(null)}
-          onAskAi={(dish) => {
+          onAskAi={hasSaraAi(targetRestaurant.slug) ? (dish) => {
             setSpatialDish(null);
             setAiFocusDish(dish);
             setIsAiOpen(true);
-          }}
+          } : undefined}
           onOpenCart={() => setIsCartOpen(true)}
+          isFavourite={favorites.has(spatialDish.id)}
+          onToggleFavourite={() => toggleDish({ id: spatialDish.id, name: spatialDish.name, image: spatialDish.image_url, price: spatialDish.price, restaurantId: targetRestaurant.id, restaurantName: targetRestaurant.name || 'Restaurant', slug: targetRestaurant.slug })}
           categoryName={categories.find((c) => c.id === spatialDish?.category_id)?.name}
           tableLabel={activeTable?.label}
         />
@@ -1467,13 +1465,15 @@ export const DinerMenu: React.FC = () => {
       {/* Dish Detail Modal (Standard Quick Drawer) */}
       {activeDish && (
         <DishDetailModal
+          isFavourite={favorites.has(activeDish.id)}
+          onToggleFavourite={() => toggleDish({ id: activeDish.id, name: activeDish.name, image: activeDish.image_url, price: activeDish.price, restaurantId: targetRestaurant.id, restaurantName: targetRestaurant.name || 'Restaurant', slug: targetRestaurant.slug })}
           dish={activeDish}
           onClose={() => setActiveDish(null)}
-          onAskAi={(dish) => {
+          onAskAi={hasSaraAi(targetRestaurant.slug) ? (dish) => {
             setActiveDish(null);
             setAiFocusDish(dish);
             setIsAiOpen(true);
-          }}
+          } : undefined}
           onOpenCart={() => setIsCartOpen(true)}
         />
       )}
