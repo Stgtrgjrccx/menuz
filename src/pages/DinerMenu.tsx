@@ -560,10 +560,9 @@ export const DinerMenu: React.FC = () => {
     callWaiter(restId, tblId, tblLabel);
     setWaiterCalled(true);
     setWaiterToast(`🛎️ Waiter alerted for ${tblLabel}! A team member is heading to your table.`);
-    setTimeout(() => {
-      setWaiterCalled(false);
-      setWaiterToast(null);
-    }, 4500);
+    setTimeout(() => setWaiterToast(null), 4500);
+    // The button stays in its "waiter is coming" state for five minutes, then is ready to use again.
+    setTimeout(() => setWaiterCalled(false), 5 * 60 * 1000);
   };
 
   const handleOpenChallenge = (chal?: ReviewChallenge, mode: 'review' | 'wheel' = 'review') => {
@@ -811,7 +810,7 @@ export const DinerMenu: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════ */}
       {/* LIVE TOAST: WAITER CALLED NOTIFICATION                     */}
       {/* ═══════════════════════════════════════════════════════════ */}
-      {waiterCalled && (
+      {waiterToast && (
         <div style={{ top: 'calc(var(--mz-top) + 16px)' }} className="fixed left-4 right-4 max-w-sm mx-auto z-50 bg-[#F5F1E8] text-[#141414] p-3.5 rounded-2xl border border-emerald-500/50 shadow-2xl flex items-center space-x-3 animate-slideDown">
           <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center flex-shrink-0 text-white shadow-md">
             <Bell className="w-4 h-4 text-[#141414] animate-bounce" />
@@ -1385,7 +1384,7 @@ export const DinerMenu: React.FC = () => {
           className="flex flex-col items-center justify-center text-[#6E6E6E] hover:text-[#141414] px-4 py-1 transition-colors duration-200 active:scale-95 relative cursor-pointer"
         >
           <span className="material-symbols-outlined text-xl">receipt_long</span>
-          <span className="text-[11px] mt-0.5">Table Order</span>
+          <span className="text-[11px] mt-0.5 whitespace-nowrap">Table Order</span>
           {totalCartCount > 0 && (
             <span className="absolute top-0 right-3 w-4 h-4 rounded-full bg-[#F4511E] text-white text-[9px] font-bold flex items-center justify-center">
               {totalCartCount}
@@ -1396,10 +1395,18 @@ export const DinerMenu: React.FC = () => {
           type="button"
           onClick={handleCallWaiter}
           disabled={waiterCalled}
-          className="flex flex-col items-center justify-center text-[#6E6E6E] hover:text-[#141414] px-4 py-1 transition-colors duration-200 active:scale-95 cursor-pointer"
+          aria-label={waiterCalled ? 'Waiter is on the way' : 'Call the waiter'}
+          className="flex flex-col items-center justify-center px-2 transition-transform active:scale-95 cursor-pointer disabled:cursor-default"
+          style={{ marginTop: -20 }}
         >
-          <span className="material-symbols-outlined text-xl">room_service</span>
-          <span className="text-[11px] mt-0.5">{waiterCalled ? 'Alerted' : 'Concierge'}</span>
+          <span
+            className={`relative w-[58px] h-[58px] rounded-full flex items-center justify-center text-white ${waiterCalled ? 'glass-green' : 'glass-brand'}`}
+            style={waiterCalled ? { boxShadow: 'inset 0 1px 0 rgba(255,255,255,.4), 0 8px 22px rgba(47,122,79,.45), 0 0 0 4px rgba(255,255,255,.7)', background: 'rgba(47,122,79,0.92)' } : { boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55), 0 8px 22px rgba(244,81,30,.45), 0 0 0 4px rgba(255,255,255,.7)' }}
+          >
+            {waiterCalled ? <Check className="w-7 h-7" strokeWidth={2.6} /> : <Bell className="w-7 h-7" strokeWidth={2.2} />}
+            {!waiterCalled && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(244,81,30,0.25)', animationDuration: '2.6s' }} aria-hidden />}
+          </span>
+          <span className="text-[11px] font-semibold mt-1 whitespace-nowrap" style={{ color: waiterCalled ? '#2F7A4F' : '#F4511E' }}>{waiterCalled ? 'On the way' : 'Call waiter'}</span>
         </button>
         <button
           type="button"

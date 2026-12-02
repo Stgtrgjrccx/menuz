@@ -10,7 +10,9 @@ import {
   Clock,
   Zap,
   Dices,
-  Plus
+  Plus,
+  Spade,
+  Grid3x3
 } from 'lucide-react';
 
 export type ArcadeDifficulty = 'easy' | 'medium' | 'hard';
@@ -767,132 +769,75 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
-      <div className="w-full max-w-4xl max-h-[94vh] bg-[#F5F1E8] border border-black/10 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-[#141414]">
-        
-        {/* Header Bar */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#FFFFFF] border-b border-black/10 flex items-center justify-between">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#F4511E] flex items-center justify-center text-white font-black shadow-xs">
-              <Gamepad2 className="w-5 h-5 text-[#141414]" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="font-serif font-black text-base sm:text-lg text-[#2D4A3E]">Table Arcade</h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#F4511E]/15 text-[#2D4A3E] border border-[#F4511E]/30">
-                  {tableLabel}
-                </span>
-              </div>
-              <p className="text-[11px] text-[#2D4A3E]/70">Play while waiting for your order • {restaurantName}</p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center glass-scrim animate-fadeIn" onClick={onClose}>
+      <div
+        className="glass-sheet w-full sm:max-w-3xl h-[92dvh] sm:h-auto sm:max-h-[90vh] rounded-t-[30px] sm:rounded-[30px] flex flex-col overflow-hidden text-[#141414]"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label="Table Arcade"
+      >
+        {/* Header */}
+        <div className="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 34, lineHeight: 1, letterSpacing: 0.4 }}>TABLE ARCADE</h3>
+            <p className="mt-1.5 text-[14px] text-[#6E6E6E] truncate">Play while you wait · {restaurantName} · {tableLabel}</p>
           </div>
-
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-[#2D4A3E]/5 hover:bg-[#2D4A3E]/10 text-[#2D4A3E]/60 hover:text-[#2D4A3E] transition-all cursor-pointer"
-            title="Close Games"
+            aria-label="Close games"
+            className="glass shrink-0 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* ═══════════════════════════════════════════════════════════ */}
-        {/* UNIVERSAL DIFFICULTY SELECTOR                             */}
-        {/* ═══════════════════════════════════════════════════════════ */}
-        <div className="px-4 sm:px-6 py-2.5 bg-[#F5F1E8] border-b border-black/10 flex items-center justify-center">
-          <div className="flex items-center space-x-1.5 bg-white p-1 rounded-xl border border-black/10">
-            <button
-              type="button"
-              onClick={() => setDifficulty('easy')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                difficulty === 'easy'
-                  ? 'bg-emerald-600 text-white font-black shadow-xs'
-                  : 'text-[#2D4A3E]/70 hover:text-[#2D4A3E] hover:bg-white'
-              }`}
-            >
-              Easy
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDifficulty('medium')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                difficulty === 'medium'
-                  ? 'bg-[#F4511E] text-white font-black shadow-xs'
-                  : 'text-[#2D4A3E]/70 hover:text-[#2D4A3E] hover:bg-white'
-              }`}
-            >
-              Medium
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDifficulty('hard')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                difficulty === 'hard'
-                  ? 'bg-rose-600 text-white font-black shadow-xs'
-                  : 'text-[#2D4A3E]/70 hover:text-[#2D4A3E] hover:bg-white'
-              }`}
-            >
-              Hard
-            </button>
+        {/* Game picker */}
+        <div className="px-4 pb-2">
+          <div className="glass grid grid-cols-4 gap-1 rounded-[22px] p-1" role="tablist" aria-label="Choose a game">
+            {([
+              ['solitaire', 'Solitaire', Spade],
+              ['crossword', 'Crossword', Grid3x3],
+              ['trivia', 'Trivia', Users],
+              ['billRoulette', 'Who pays', Dices]
+            ] as const).map(([id, label, Icon]) => {
+              const on = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => setActiveTab(id)}
+                  className="h-[58px] rounded-[18px] text-[12px] font-semibold flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer"
+                  style={on ? { background: '#2D4A3E', color: '#fff', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.25)' } : { color: '#3A3A3A' }}
+                >
+                  <Icon className="w-5 h-5" />
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="px-3 sm:px-6 py-2 bg-[#F5F1E8] border-b border-black/10 flex items-center space-x-1 sm:space-x-2 overflow-x-auto scrollbar-none">
-          <button
-            type="button"
-            onClick={() => setActiveTab('solitaire')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer ${
-              activeTab === 'solitaire'
-                ? 'bg-[#F4511E] text-white shadow-xs font-black'
-                : 'text-[#2D4A3E]/70 hover:text-[#2D4A3E] hover:bg-white'
-            }`}
-          >
-            <span>♠️</span>
-            <span>Klondike Solitaire</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('crossword')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer ${
-              activeTab === 'crossword'
-                ? 'bg-[#F4511E] text-white shadow-xs font-black'
-                : 'text-[#2D4A3E]/70 hover:text-[#2D4A3E] hover:bg-white'
-            }`}
-          >
-            <span>✍️</span>
-            <span>Classic Crossword</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('trivia')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer ${
-              activeTab === 'trivia'
-                ? 'bg-[#F4511E] text-white shadow-xs font-black'
-                : 'text-[#2D4A3E]/70 hover:text-[#2D4A3E] hover:bg-white'
-            }`}
-          >
-            <Users className="w-3.5 h-3.5" />
-            <span>Table Trivia Battle</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('billRoulette')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer ${
-              activeTab === 'billRoulette'
-                ? 'bg-[#F4511E] text-white shadow-xs font-black'
-                : 'text-[#2D4A3E]/70 hover:text-[#2D4A3E] hover:bg-white'
-            }`}
-          >
-            <Dices className="w-3.5 h-3.5" />
-            <span>Who Pays The Bill?</span>
-          </button>
+        {/* Difficulty */}
+        <div className="px-5 pb-3 pt-1 flex items-center gap-3">
+          <span className="text-[13px] font-semibold text-[#6E6E6E]">Level</span>
+          <div className="glass flex items-center gap-1 rounded-full p-1" role="radiogroup" aria-label="Difficulty">
+            {(['easy', 'medium', 'hard'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={difficulty === d}
+                onClick={() => setDifficulty(d)}
+                className="h-9 px-4 rounded-full text-[14px] font-semibold capitalize transition-colors cursor-pointer"
+                style={difficulty === d ? { background: '#F4511E', color: '#fff', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35)' } : { color: '#3A3A3A' }}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Tab Body */}
