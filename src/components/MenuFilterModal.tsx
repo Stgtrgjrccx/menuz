@@ -104,7 +104,7 @@ export const MenuFilterModal: React.FC<MenuFilterModalProps> = ({
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-50 glass-scrim flex items-end sm:items-center justify-center" onClick={onClose}>
+    <div data-mz-overlay className="fixed inset-0 z-50 glass-scrim flex items-end sm:items-center justify-center" onClick={onClose}>
       <div
         className="glass-sheet text-[#141414] w-full max-w-lg rounded-t-[30px] sm:rounded-[30px] max-h-[92dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}

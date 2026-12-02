@@ -86,7 +86,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 glass-scrim flex items-end justify-center" onClick={onClose}>
+    <div data-mz-overlay className="fixed inset-0 z-50 glass-scrim flex items-end justify-center" onClick={onClose}>
       <div 
         className="glass-sheet text-[#141414] rounded-t-[28px] max-w-xl w-full max-h-[92vh] flex flex-col p-5 animate-in slide-in-from-bottom duration-200"
         onClick={(e) => e.stopPropagation()}

@@ -178,6 +178,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         bottom: 0,
         zIndex: 99999
       }}
+      data-mz-overlay
       className="bg-[#FFFFFF]/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
     >
       <div className="bg-[#F5F1E8] rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-black/[0.06] flex flex-col relative animate-in fade-in zoom-in-95 duration-200">

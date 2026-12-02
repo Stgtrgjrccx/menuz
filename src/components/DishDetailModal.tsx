@@ -235,7 +235,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
     <>
       <div 
         onClick={triggerSmoothClose}
-        className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end justify-center"
+        data-mz-overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end justify-center"
         style={{
           opacity: isClosing ? 0 : 1,
           transition: isClosing ? 'opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1)' : 'opacity 0.25s ease-out',

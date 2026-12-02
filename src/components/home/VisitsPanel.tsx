@@ -43,7 +43,7 @@ export const VisitsPanel: React.FC<{ onOpenSlug: (slug: string) => void }> = ({ 
   const empty = (t: string) => <p className="text-center text-[15px] py-12 px-6" style={{ color: C.grey }}>{t}</p>;
 
   return (
-    <div className="absolute inset-0 overflow-y-auto overscroll-contain pb-36" data-testid="visits">
+    <div className="mz-scroll-root absolute inset-0 overflow-y-auto overscroll-contain pb-36" data-testid="visits">
       <div className="max-w-[560px] mx-auto px-4 pt-3">
         <div className="flex items-center gap-2 mb-3">
           <Utensils className="w-5 h-5" style={{ color: C.orange }} aria-hidden />

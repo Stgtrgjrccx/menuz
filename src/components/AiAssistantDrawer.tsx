@@ -512,7 +512,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end justify-center">
+    <div data-mz-overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end justify-center">
       <div 
         className="bg-[#FFFFFF] text-[#141414] rounded-t-3xl max-w-xl w-full h-[85vh] flex flex-col p-4 animate-in slide-in-from-bottom duration-200 border border-black/10 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
