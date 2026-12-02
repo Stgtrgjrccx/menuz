@@ -58,7 +58,11 @@ export const CustomerHomePage: React.FC = () => {
   const tables = useRestaurantStore((s) => s.tables);
 
   const [view, setView] = useState<'map' | 'list'>('map');
-  const [tab, setTab] = useState<'map' | 'leaderboard' | 'profile'>('map');
+  const [tab, setTab] = useState<'map' | 'leaderboard' | 'profile'>(() => {
+    // Coming back from a restaurant's menu: land on the screen the diner left (once).
+    try { const t = sessionStorage.getItem('menuz_return_tab'); sessionStorage.removeItem('menuz_return_tab'); if (t === 'leaderboard' || t === 'profile') return t; } catch { /* ignore */ }
+    return 'map';
+  });
   const [recenterKey, setRecenterKey] = useState(0);
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null);
   const AURORA = 'radial-gradient(120% 60% at 15% 0%, rgba(244,81,30,0.16), transparent 60%), radial-gradient(110% 60% at 100% 25%, rgba(45,74,62,0.22), transparent 62%), radial-gradient(100% 50% at 0% 100%, rgba(244,81,30,0.10), transparent 60%), #F5F1E8';
@@ -173,7 +177,10 @@ export const CustomerHomePage: React.FC = () => {
   const onSelect = useCallback((id: string) => setSelectedId(id), []);
   const onDeselect = useCallback(() => setSelectedId(null), []);
 
-  const openMenu = (v: Venue) => navigate(`/r/${v.slug}/menu?${v.token ? `t=${v.token}` : 'table=1'}`);
+  const openMenu = (v: Venue) => {
+    try { sessionStorage.setItem('menuz_return_tab', tab); } catch { /* ignore */ }
+    navigate(`/r/${v.slug}/menu?${v.token ? `t=${v.token}` : 'table=1'}`);
+  };
 
   const soon = (what: string) => {
     setNotice(`${what} is coming soon`);
@@ -438,7 +445,6 @@ export const CustomerHomePage: React.FC = () => {
       <nav className="glass-dock absolute z-40 left-3 right-3 mx-auto max-w-[544px] py-1.5" style={{ bottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }} aria-label="Main">
         <div className="flex items-end max-w-[560px] mx-auto w-full">
         <NavItem label="Map" icon={<MapIcon className="w-5 h-5" />} active={tab === 'map'} onClick={() => { setTab('map'); setView('map'); }} />
-        <NavItem label="Offers" icon={<Tag className="w-5 h-5" />} onClick={() => soon('Offers')} />
         <div className="flex-1 flex flex-col items-center">
           <button
             type="button"
