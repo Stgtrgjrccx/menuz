@@ -1361,7 +1361,7 @@ export const DinerMenu: React.FC = () => {
         <Logo variant="wordmark" tone="green" height={14} />
       </div>
 
-      <nav className="glass-strong glass-bar fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 sm:px-4 py-2">
+      <nav className="glass-dock fixed z-50 left-3 right-3 mx-auto max-w-[544px] flex justify-around items-center px-2 py-1.5" style={{ bottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }}>
         <Link
           to="/"
           className="flex flex-col items-center justify-center text-[#6E6E6E] hover:text-[#F4511E] px-2.5 sm:px-4 py-1 transition-colors duration-200 active:scale-95 cursor-pointer"
@@ -1372,7 +1372,7 @@ export const DinerMenu: React.FC = () => {
         <button
           type="button"
           onClick={() => mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex flex-col items-center justify-center text-[#F4511E] px-2.5 sm:px-4 py-1 transition-colors duration-200 active:scale-95 cursor-pointer"
+          className="glass-lens flex flex-col items-center justify-center text-[#F4511E] px-3 sm:px-4 py-1 transition-colors duration-200 active:scale-95 cursor-pointer"
         >
           <span className="material-symbols-outlined text-lg sm:text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>
             menu_book

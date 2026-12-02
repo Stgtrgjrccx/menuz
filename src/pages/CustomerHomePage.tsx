@@ -1,7 +1,7 @@
 import { Logo } from '../components/Logo';
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, List as ListIcon, LocateFixed, Map as MapIcon, QrCode, Sparkles, Star, Tag, Trophy, User } from 'lucide-react';
+import { Check, ChevronDown, List as ListIcon, LocateFixed, Map as MapIcon, QrCode, Sparkles, Star, Tag, Trophy, User } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
 import { isWorkingWithMenuz } from '../types';
 import { QrScannerModal } from '../components/QrScannerModal';
@@ -61,6 +61,7 @@ export const CustomerHomePage: React.FC = () => {
   const [recenterKey, setRecenterKey] = useState(0);
   const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null);
   const AURORA = 'radial-gradient(120% 60% at 15% 0%, rgba(244,81,30,0.16), transparent 60%), radial-gradient(110% 60% at 100% 25%, rgba(45,74,62,0.22), transparent 62%), radial-gradient(100% 50% at 0% 100%, rgba(244,81,30,0.10), transparent 60%), #F5F1E8';
+  const [cityOpen, setCityOpen] = useState(false);
   const [sheetH, setSheetH] = useState(0);
   const topRef = React.useRef<HTMLDivElement | null>(null);
   const [topH, setTopH] = useState(190);
@@ -227,8 +228,36 @@ export const CustomerHomePage: React.FC = () => {
       <div ref={topRef} className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
       <header className="home-header flex items-center justify-between px-4 pb-2 max-w-[560px] mx-auto w-full pointer-events-none">
         <div className="glass pointer-events-auto rounded-full p-1"><Logo variant="icon" height={40} /></div>
-        <div className="glass pointer-events-auto rounded-full px-4 py-1.5 flex items-center gap-1.5" style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 24, letterSpacing: 0.4 }}>
-          PUNE <ChevronDown className="w-4 h-4" style={{ color: C.grey }} aria-hidden />
+        <div className="relative pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => setCityOpen((o) => !o)}
+            aria-haspopup="listbox"
+            aria-expanded={cityOpen}
+            aria-label="Choose city"
+            className="glass rounded-full px-4 py-1.5 flex items-center gap-1.5"
+            style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 24, letterSpacing: 0.4 }}
+          >
+            PUNE <ChevronDown className={`w-4 h-4 transition-transform ${cityOpen ? 'rotate-180' : ''}`} style={{ color: C.grey }} aria-hidden />
+          </button>
+          {cityOpen && (
+            <>
+              <button type="button" aria-label="Close city list" className="fixed inset-0 z-10 cursor-default" onClick={() => setCityOpen(false)} />
+              <div role="listbox" aria-label="Cities" className="glass-strong absolute z-20 left-1/2 -translate-x-1/2 top-[calc(100%+8px)] w-56 rounded-[22px] p-2">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected
+                  onClick={() => setCityOpen(false)}
+                  className="w-full flex items-center justify-between rounded-2xl px-4 py-3 glass-lens"
+                >
+                  <span style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 20, letterSpacing: 0.4 }}>PUNE</span>
+                  <Check className="w-5 h-5" style={{ color: C.green }} />
+                </button>
+                <p className="px-4 pt-2 pb-1 text-[12px]" style={{ color: C.grey }}>More cities coming soon</p>
+              </div>
+            </>
+          )}
         </div>
         <button
           type="button"
@@ -405,7 +434,7 @@ export const CustomerHomePage: React.FC = () => {
       )}
 
       {/* Bottom bar */}
-      <nav className="glass glass-bar absolute bottom-0 left-0 right-0 z-40 pt-2" style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }} aria-label="Main">
+      <nav className="glass-dock absolute z-40 left-3 right-3 mx-auto max-w-[544px] py-1.5" style={{ bottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }} aria-label="Main">
         <div className="flex items-end max-w-[560px] mx-auto w-full">
         <NavItem label="Map" icon={<MapIcon className="w-5 h-5" />} active={tab === 'map'} onClick={() => { setTab('map'); setView('map'); }} />
         <NavItem label="Offers" icon={<Tag className="w-5 h-5" />} onClick={() => soon('Offers')} />
@@ -419,7 +448,7 @@ export const CustomerHomePage: React.FC = () => {
               color: '#fff',
               width: 62,
               height: 62,
-              marginTop: -26,
+              marginTop: -22,
               background: 'rgba(244,81,30,0.9)',
               boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55), 0 8px 22px rgba(244,81,30,.45), 0 0 0 4px rgba(255,255,255,.7)'
             }}
@@ -461,10 +490,12 @@ const NavItem: React.FC<{ label: string; icon: React.ReactNode; active?: boolean
   <button
     type="button"
     onClick={onClick}
-    className="flex-1 flex flex-col items-center gap-1 text-[10px]"
-    style={{ color: active ? C.ink : C.grey, fontWeight: active ? 600 : 400 }}
+    className="flex-1 flex items-center justify-center py-0.5"
+    style={{ color: active ? C.orange : '#4A4A4A', fontWeight: active ? 600 : 500 }}
   >
-    {icon}
-    {label}
+    <span className={`flex flex-col items-center gap-1 text-[10px] px-3.5 py-1.5 ${active ? 'glass-lens' : ''}`}>
+      {icon}
+      {label}
+    </span>
   </button>
 );
