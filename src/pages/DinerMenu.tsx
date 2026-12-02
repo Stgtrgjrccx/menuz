@@ -315,6 +315,7 @@ export const DinerMenu: React.FC = () => {
   const [isRatingOpen, setIsRatingOpen] = useState(false);
   const [isScratchOpen, setIsScratchOpen] = useState(false);
   const [isTableArcadeOpen, setIsTableArcadeOpen] = useState(false);
+  const [isTriviaOpen, setIsTriviaOpen] = useState(false);
   const [challengeModalMode, setChallengeModalMode] = useState<'review' | 'wheel'>('review');
   const [selectedChallenge, setSelectedChallenge] = useState<ReviewChallenge | null>(null);
 
@@ -561,8 +562,8 @@ export const DinerMenu: React.FC = () => {
     setWaiterCalled(true);
     setWaiterToast(`🛎️ Waiter alerted for ${tblLabel}! A team member is heading to your table.`);
     setTimeout(() => setWaiterToast(null), 4500);
-    // The button stays in its "waiter is coming" state for five minutes, then is ready to use again.
-    setTimeout(() => setWaiterCalled(false), 5 * 60 * 1000);
+    // The button shows "On the way" for 60 seconds, then goes back to "Call waiter".
+    setTimeout(() => setWaiterCalled(false), 60 * 1000);
   };
 
   const handleOpenChallenge = (chal?: ReviewChallenge, mode: 'review' | 'wheel' = 'review') => {
@@ -1325,7 +1326,7 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
-      <MenuFab raised={totalCartCount > 0} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
+      <MenuFab raised={totalCartCount > 0} triviaLive={!!(targetRestaurant as any).trivia_live || (() => { try { return (localStorage.getItem('menuz_trivia_live') || '').split(',').includes(targetRestaurant.slug); } catch { return false; } })()} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
       <WinSheet
         isOpen={isWinOpen}
         onClose={() => setIsWinOpen(false)}
@@ -1433,6 +1434,14 @@ export const DinerMenu: React.FC = () => {
       <TableArcadeModal
         isOpen={isTableArcadeOpen}
         onClose={() => setIsTableArcadeOpen(false)}
+        tableLabel={activeTable?.label || 'Table 1'}
+        restaurantName={targetRestaurant.name || 'Menuz Diner'}
+      />
+
+      <TableArcadeModal
+        mode="trivia"
+        isOpen={isTriviaOpen}
+        onClose={() => setIsTriviaOpen(false)}
         tableLabel={activeTable?.label || 'Table 1'}
         restaurantName={targetRestaurant.name || 'Menuz Diner'}
       />

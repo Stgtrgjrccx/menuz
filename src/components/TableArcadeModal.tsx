@@ -22,6 +22,8 @@ export interface TableArcadeModalProps {
   onClose: () => void;
   tableLabel?: string;
   restaurantName?: string;
+  /** "arcade" = the always-on games. "trivia" = the host's live trivia game (only shown when the restaurant starts one). */
+  mode?: 'arcade' | 'trivia';
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -408,9 +410,11 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
   isOpen,
   onClose,
   tableLabel = 'Table 1',
-  restaurantName = 'Menuz Diner'
+  restaurantName = 'Menuz Diner',
+  mode = 'arcade'
 }) => {
-  const [activeTab, setActiveTab] = useState<'solitaire' | 'crossword' | 'trivia' | 'billRoulette'>('solitaire');
+  const [activeTab, setActiveTab] = useState<'solitaire' | 'crossword' | 'trivia' | 'billRoulette'>(mode === 'trivia' ? 'trivia' : 'solitaire');
+  useEffect(() => { setActiveTab(mode === 'trivia' ? 'trivia' : 'solitaire'); }, [mode, isOpen]);
   const [difficulty, setDifficulty] = useState<ArcadeDifficulty>('medium');
 
   // ── 1. Solitaire State ──
@@ -779,7 +783,7 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
         {/* Header */}
         <div className="px-5 pt-5 pb-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 34, lineHeight: 1, letterSpacing: 0.4 }}>TABLE ARCADE</h3>
+            <h3 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 34, lineHeight: 1, letterSpacing: 0.4 }}>{mode === 'trivia' ? 'LIVE TRIVIA' : 'TABLE ARCADE'}</h3>
             <p className="mt-1.5 text-[14px] text-[#6E6E6E] truncate">Play while you wait · {restaurantName} · {tableLabel}</p>
           </div>
           <button
@@ -794,11 +798,10 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({
 
         {/* Game picker */}
         <div className="px-4 pb-2">
-          <div className="glass grid grid-cols-4 gap-1 rounded-[22px] p-1" role="tablist" aria-label="Choose a game">
+          <div className={`glass grid ${mode === 'trivia' ? 'hidden' : 'grid-cols-3'} gap-1 rounded-[22px] p-1`} role="tablist" aria-label="Choose a game">
             {([
               ['solitaire', 'Solitaire', Spade],
               ['crossword', 'Crossword', Grid3x3],
-              ['trivia', 'Trivia', Users],
               ['billRoulette', 'Who pays', Dices]
             ] as const).map(([id, label, Icon]) => {
               const on = activeTab === id;

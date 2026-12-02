@@ -79,6 +79,15 @@ export function buildDinerBoard(orders: Array<{ diner_id?: string; diner_name?: 
 
 export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v: BoardVenue) => void }> = ({ venues, onOpenVenue }) => {
   const orders = useRestaurantStore((s) => s.orders);
+  const menuItems = useRestaurantStore((s) => s.menuItems);
+  // Sample diners borrow a few dish photos so the board feels alive until real diners post.
+  const photoPool = useMemo(() => [...new Set(menuItems.map((m: any) => m.image_url).filter((u: any) => typeof u === 'string' && u.startsWith('http')))] as string[], [menuItems]);
+  const samplePhotosFor = (id: string) => {
+    if (!id.startsWith('sample-') || photoPool.length === 0) return [];
+    const n = Number(id.replace('sample-', '')) || 0;
+    const count = 3 + ((n * 7) % 7);
+    return Array.from({ length: count }, (_, k) => ({ id: `${id}-${k}`, url: photoPool[(n * 5 + k * 3) % photoPool.length], restaurantName: 'Sample photo', createdAt: Date.now() - k * 86400000, isPublic: true }));
+  };
   const [tab, setTab] = useState<Tab>('offers');
   const [profile, setProfile] = useState<DinerProfile | null>(() => getDinerProfile());
   const [mode, setMode] = useState<'signup' | 'signin'>('signup');
@@ -242,12 +251,19 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
                   <Rank i={i} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold" style={{ fontSize: 15 }}>
-                      {publicDinerName(d.name)} {d.id.startsWith('sample-') && <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full align-middle" style={{ background: C.cream, color: C.grey }}>sample</span>} {me && <span className="text-[11px] font-semibold" style={{ color: C.orange }}>· You</span>}
+                      {publicDinerName(d.name)}  {me && <span className="text-[11px] font-semibold" style={{ color: C.orange }}>· You</span>}
                     </p>
                     <p className="text-[11px]" style={{ color: C.grey }}>
                       {d.places} restaurant{d.places === 1 ? '' : 's'} tried
                     </p>
                   </div>
+                  {samplePhotosFor(d.id).slice(0, 3).length > 0 && (
+                    <span className="flex -space-x-2 shrink-0" aria-hidden>
+                      {samplePhotosFor(d.id).slice(0, 3).map((ph) => (
+                        <img key={ph.id} src={ph.url} alt="" className="w-8 h-8 rounded-full object-cover border-2 border-white" loading="lazy" />
+                      ))}
+                    </span>
+                  )}
                   <span className="shrink-0 text-[13px] font-semibold px-2.5 py-1 rounded-full" style={{ background: C.cream }}>
                     {d.visits} visit{d.visits === 1 ? '' : 's'}
                   </span>
@@ -262,7 +278,7 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
           )}
         </div>
       )}
-      <DinerPhotosSheet diner={openDiner} onClose={() => setOpenDiner(null)} />
+      <DinerPhotosSheet diner={openDiner} samplePhotos={openDiner ? samplePhotosFor(openDiner.id) : undefined} onClose={() => setOpenDiner(null)} />
     </div>
   );
 };
