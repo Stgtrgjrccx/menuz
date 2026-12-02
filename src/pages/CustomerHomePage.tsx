@@ -227,7 +227,7 @@ export const CustomerHomePage: React.FC = () => {
       {/* Header */}
       <div ref={topRef} className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
       <header className="home-header flex items-center justify-between px-4 pb-2 max-w-[560px] mx-auto w-full pointer-events-none">
-        <div className="glass pointer-events-auto rounded-full p-1"><Logo variant="icon" height={40} /></div>
+        <div className="pointer-events-auto"><Logo variant="icon" height={44} /></div>
         <div className="relative pointer-events-auto">
           <button
             type="button"
