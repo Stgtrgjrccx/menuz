@@ -220,3 +220,6 @@
   .glass, .glass-bar, .glass-strong, .glass-sheet { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .glass-dark { background: #141414; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+@keyframes mzSlideInR { from { transform: translateX(28%); opacity: .2; } to { transform: none; opacity: 1; } }
+@keyframes mzSlideInL { from { transform: translateX(-28%); opacity: .2; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { img[style*="mzSlideIn"] { animation: none !important; } }

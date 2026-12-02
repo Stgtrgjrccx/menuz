@@ -14,7 +14,7 @@ export const MenuFab: React.FC<{
 }> = ({ onWin, onShare, winUnlocked, raised }) => {
   const items = [
     { key: 'win', label: 'Win', icon: <Gift className="w-6 h-6" strokeWidth={2.2} />, onClick: onWin, cls: 'glass-brand' },
-    { key: 'share', label: 'Share', icon: <Camera className="w-6 h-6" strokeWidth={2.2} />, onClick: onShare, cls: 'glass' }
+    { key: 'share', label: 'Share', icon: <Camera className="w-6 h-6" strokeWidth={2.2} />, onClick: onShare, cls: 'glass-green' }
   ];
   return (
     <div
@@ -29,7 +29,7 @@ export const MenuFab: React.FC<{
             onClick={it.onClick}
             aria-label={it.label}
             className={`${it.cls} relative w-[56px] h-[56px] rounded-full flex items-center justify-center active:scale-90 transition-transform cursor-pointer`}
-            style={it.key === 'share' ? { color: '#141414' } : undefined}
+            
           >
             {it.icon}
             {it.key === 'win' && winUnlocked && (

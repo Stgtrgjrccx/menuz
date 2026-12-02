@@ -29,21 +29,29 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
     return list.find((r) => r.slug === restaurantSlug) || list.find((r) => r.slug === currentRestaurant?.slug) || list[0] || BLANK_RESTAURANT;
   }, [rawRestaurants, restaurantSlug, currentRestaurant]);
 
+  const [shuffle, setShuffle] = useState(0);
   const tags = useMemo<ReviewTag[]>(() => {
     const stars = menuItems.filter((m) => m.restaurant_id === venue.id && m.is_available !== false);
     const best = [...stars.filter((m: any) => m.is_signature || m.is_bestseller || m.is_chef_recommended), ...stars].map((m) => m.name);
     const names = [...new Set(best)].slice(0, 2);
-    return [...dishTags(names), ...GENERIC_TAGS].slice(0, 8);
-  }, [menuItems, venue.id]);
+    const pool = [...GENERIC_TAGS];
+    // "Show different ideas" rotates the list so the diner sees fresh suggestions.
+    const k = shuffle % pool.length;
+    const rotated = [...pool.slice(k), ...pool.slice(0, k)];
+    return [...dishTags(names), ...rotated].slice(0, 8);
+  }, [menuItems, venue.id, shuffle]);
 
+  const [custom, setCustom] = useState('');
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [picked, setPicked] = useState<string[]>([]);
   const [variation, setVariation] = useState(0);
   const [copied, setCopied] = useState(false);
   const [wheelOpen, setWheelOpen] = useState(false);
 
-  const chosen = tags.filter((t) => picked.includes(t.id));
-  const draft = useMemo(() => buildReview(venue.name, chosen, variation), [venue.name, picked, variation]);
+  const allTags = useMemo(() => [...dishTags(menuItems.filter((m) => m.restaurant_id === venue.id && m.is_available !== false).map((m) => m.name).slice(0, 2)), ...GENERIC_TAGS], [menuItems, venue.id]);
+  const chosen = allTags.filter((t) => picked.includes(t.id));
+  const baseDraft = useMemo(() => buildReview(venue.name, chosen, variation), [venue.name, picked, variation]);
+  const draft = custom.trim() ? `${baseDraft} ${custom.trim()}` : baseDraft;
   const challenge = challenges.find((c) => c.restaurant_id === venue.id && c.is_active) || null;
   const reviewed = flag.reviewed(venue.id);
   const spun = flag.spun(venue.id);
@@ -112,6 +120,9 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
                 );
               })}
             </div>
+            <button type="button" onClick={() => setShuffle((n) => n + 3)} className="mt-4 flex items-center gap-2 text-[15px] font-semibold px-1 py-2" style={{ color: C.green }}>
+              <RefreshCw className="w-4 h-4" /> Show different ideas
+            </button>
           </section>
         )}
 
@@ -122,9 +133,20 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
             <div className="mt-5 rounded-2xl p-5" style={{ background: C.cream }}>
               <p className="text-[17px] leading-relaxed" data-testid="draft">{draft}</p>
             </div>
-            <button type="button" onClick={() => setVariation((v) => v + 1)} className="mt-3 flex items-center gap-2 text-[15px] font-semibold px-1 py-2" style={{ color: C.green }}>
-              <RefreshCw className="w-4 h-4" /> Write it differently
+            <button type="button" onClick={() => setVariation((v) => v + 1)} className="glass mt-3 w-full flex items-center justify-center gap-2 text-[16px] font-semibold rounded-2xl py-3.5" style={{ color: C.green }}>
+              <RefreshCw className="w-5 h-5" /> Write it again
             </button>
+            <label htmlFor="custom-words" className="mt-6 block text-[15px] font-semibold">Add your own words <span style={{ color: C.grey }} className="font-normal">(optional)</span></label>
+            <textarea
+              id="custom-words"
+              value={custom}
+              onChange={(e) => setCustom(e.target.value.slice(0, 300))}
+              rows={3}
+              placeholder="Anything else you'd like to say about your visit"
+              className="mt-2 w-full rounded-2xl p-4 text-[16px] leading-snug outline-none border-2 focus:border-[#2D4A3E]"
+              style={{ borderColor: C.line, background: '#fff' }}
+            />
+            <p className="mt-1 text-[12px] text-right" style={{ color: C.grey }}>{custom.length}/300</p>
           </section>
         )}
 

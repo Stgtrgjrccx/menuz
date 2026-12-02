@@ -28,8 +28,8 @@ export function googleReviewUrl(r: GoogleReviewSource): string {
   if (m && PLACE_ID.test(decodeURIComponent(m[1]))) return given;
   if (/^https:\/\/g\.page\/r\/[A-Za-z0-9_-]+\/review\/?$/i.test(given)) return given;
 
-  const where = r.address || r.location || 'Pune';
-  return `https://www.google.com/search?q=${encodeURIComponent(`${r.name} ${where} reviews`)}`;
+  // Same page Google shows for "<restaurant> reviews": the restaurant's own card with its Reviews tab.
+  return `https://www.google.com/search?q=${encodeURIComponent(`${r.name} reviews`)}`;
 }
 
 /** True when we have a direct link to the review box (not just the search fallback). */
