@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Camera, Gift } from 'lucide-react';
 
 /**
@@ -12,6 +12,15 @@ export const MenuFab: React.FC<{
   /** Lift the buttons when the order tray is showing above the bottom bar. */
   raised?: boolean;
 }> = ({ onWin, onShare, winUnlocked, raised }) => {
+  // After about 15 seconds on the menu, the two buttons give a small hop (and again every 30 seconds).
+  const [nudge, setNudge] = useState(false);
+  useEffect(() => {
+    let off: number;
+    const fire = () => { setNudge(true); off = window.setTimeout(() => setNudge(false), 1300); };
+    const first = window.setTimeout(fire, 15000);
+    const again = window.setInterval(fire, 30000 + 15000);
+    return () => { window.clearTimeout(first); window.clearInterval(again); window.clearTimeout(off); };
+  }, []);
   const items = [
     { key: 'win', label: 'Win', icon: <Gift className="w-6 h-6" strokeWidth={2.2} />, onClick: onWin, cls: 'glass-brand' },
     { key: 'share', label: 'Share', icon: <Camera className="w-6 h-6" strokeWidth={2.2} />, onClick: onShare, cls: 'glass-green' }
@@ -19,7 +28,7 @@ export const MenuFab: React.FC<{
   return (
     <div
       className="fixed right-3 z-[45] flex flex-col items-center gap-3 pointer-events-none"
-      style={{ bottom: `calc(${raised ? 164 : 86}px + env(safe-area-inset-bottom, 0px))`, transition: 'bottom 200ms ease' }}
+      style={{ bottom: `calc(${raised ? 176 : 98}px + env(safe-area-inset-bottom, 0px))`, transition: 'bottom 200ms ease' }}
       aria-label="Quick actions"
     >
       {items.map((it) => (
@@ -28,7 +37,7 @@ export const MenuFab: React.FC<{
             type="button"
             onClick={it.onClick}
             aria-label={it.label}
-            className={`${it.cls} relative w-[56px] h-[56px] rounded-full flex items-center justify-center active:scale-90 transition-transform cursor-pointer`}
+            className={`${it.cls} relative w-[56px] h-[56px] rounded-full flex items-center justify-center active:scale-90 transition-transform cursor-pointer ${nudge ? 'mz-nudge' : ''}`}
             
           >
             {it.icon}
