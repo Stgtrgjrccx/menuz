@@ -84,8 +84,8 @@ export const CustomerHomePage: React.FC = () => {
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [aiQuery, setAiQuery] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [mapReady, setMapReady] = useState(false);
-  const [showSplash, setShowSplash] = useState(true);
+  const [mapReady, setMapReady] = useState(SPLASH_DONE.v);
+  const [showSplash, setShowSplash] = useState(!SPLASH_DONE.v);
 
   // The home screen is exactly one screen tall. The global stylesheet adds extra padding and
   // height to the page, which on iPhone let the page scroll and pushed the bottom bar
@@ -208,7 +208,7 @@ export const CustomerHomePage: React.FC = () => {
   }, []);
   useEffect(() => {
     if (!mapReady) return;
-    const t = window.setTimeout(() => setShowSplash(false), 450);
+    const t = window.setTimeout(() => { setShowSplash(false); SPLASH_DONE.v = true; }, SPLASH_DONE.v ? 0 : 450);
     return () => window.clearTimeout(t);
   }, [mapReady]);
   const onMapReady = useCallback(() => setMapReady(true), []);
@@ -324,7 +324,7 @@ export const CustomerHomePage: React.FC = () => {
         {!onMap ? (
           <div className="absolute left-0 right-0 bottom-0" style={{ top: topH }}>{tab === 'profile' ? <ProfilePanel /> : <LeaderboardPanel venues={allVenues} onOpenVenue={openMenu} />}</div>
         ) : showMap ? (
-          <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-sm" style={{ color: C.grey }}>Loading map…</div>}>
+          <Suspense fallback={null}>
             <PartnerMap token={MAPBOX_TOKEN} partners={mapPartners} selectedId={selected?.id ?? null} onSelect={onSelect} onDeselect={onDeselect} recenterKey={recenterKey} userLocation={userLoc} onReady={onMapReady} />
           </Suspense>
         ) : (
@@ -444,8 +444,11 @@ export const CustomerHomePage: React.FC = () => {
       {/* Bottom bar */}
       <nav className="glass-dock absolute z-40 left-3 right-3 mx-auto max-w-[544px] py-1.5" style={{ bottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }} aria-label="Main">
         <div className="flex items-end max-w-[560px] mx-auto w-full">
+        <div className="flex-1 flex items-end">
         <NavItem label="Map" icon={<MapIcon className="w-5 h-5" />} active={tab === 'map'} onClick={() => { setTab('map'); setView('map'); }} />
-        <div className="flex-1 flex flex-col items-center">
+        <NavItem label="Leaderboard" icon={<Trophy className="w-5 h-5" />} active={tab === 'leaderboard'} onClick={() => setTab('leaderboard')} />
+        </div>
+        <div className="flex flex-col items-center" style={{ width: 88 }}>
           <button
             type="button"
             onClick={() => setIsScannerOpen(true)}
@@ -453,9 +456,9 @@ export const CustomerHomePage: React.FC = () => {
             className="relative flex items-center justify-center rounded-full"
             style={{
               color: '#fff',
-              width: 62,
-              height: 62,
-              marginTop: -22,
+              width: 68,
+              height: 68,
+              marginTop: -26,
               background: 'rgba(244,81,30,0.9)',
               boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55), 0 8px 22px rgba(244,81,30,.45), 0 0 0 4px rgba(255,255,255,.7)'
             }}
@@ -467,8 +470,9 @@ export const CustomerHomePage: React.FC = () => {
             Scan
           </span>
         </div>
-        <NavItem label="Leaderboard" icon={<Trophy className="w-5 h-5" />} active={tab === 'leaderboard'} onClick={() => setTab('leaderboard')} />
+        <div className="flex-1 flex items-end justify-center">
         <NavItem label="Profile" icon={<User className="w-5 h-5" />} active={tab === 'profile'} onClick={() => setTab('profile')} />
+        </div>
         </div>
       </nav>
 
@@ -487,6 +491,9 @@ export const CustomerHomePage: React.FC = () => {
     </div>
   );
 };
+
+/** The loading screen is only for opening the app. Once it has been shown (or the app opened straight on a menu), it never returns. */
+const SPLASH_DONE = { v: !/^#?\/?$/.test(typeof window !== 'undefined' ? window.location.hash : '') };
 
 const NavItem: React.FC<{ label: string; icon: React.ReactNode; active?: boolean; onClick: () => void }> = ({
   label,

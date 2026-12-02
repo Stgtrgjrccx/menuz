@@ -155,13 +155,17 @@ export const ProfilePanel: React.FC = () => {
               const earned = !!tier && TIERS.findIndex((x) => x.id === tier.id) >= TIERS.findIndex((x) => x.id === t.id);
               return (
                 <div key={t.id} className="glass-strong rounded-[22px] p-4 flex items-center gap-4" style={earned ? undefined : { opacity: 0.85 }}>
-                  <TierBadge tier={t} size={52} locked={!earned} title={false} />
+                  <div className="relative w-[76px] h-[76px] flex items-center justify-center shrink-0">
+                    {earned && <span className="absolute inset-0 rounded-full" style={{ background: `radial-gradient(circle, ${t.glow} 0%, transparent 68%)`, opacity: 0.55 }} aria-hidden />}
+                    <TierBadge tier={t} size={64} locked={!earned} title={false} />
+                    {!earned && <span className="absolute bottom-1 right-1 w-6 h-6 rounded-full bg-white flex items-center justify-center shadow" aria-hidden><Lock className="w-3.5 h-3.5" style={{ color: C.grey }} /></span>}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-[17px]">{t.name}</p>
-                    <p className="text-[13px]" style={{ color: C.grey }}>{t.visits} visits and {t.reviews} reviews</p>
+                    <p className="text-[13px]" style={{ color: C.grey }}>{earned ? 'Earned' : `Unlock with ${t.visits} visits and ${t.reviews} review${t.reviews === 1 ? "" : "s"}`}</p>
                     <p className="text-[12px] mt-0.5" style={{ color: C.grey }}>{t.blurb}</p>
                   </div>
-                  {earned ? <Check className="w-6 h-6 shrink-0" style={{ color: '#2F7A4F' }} aria-label="Earned" /> : <Lock className="w-5 h-5 shrink-0" style={{ color: C.grey }} aria-label="Locked" />}
+                  {earned && <Check className="w-6 h-6 shrink-0" style={{ color: '#2F7A4F' }} aria-label="Earned" />}
                 </div>
               );
             })}
