@@ -223,8 +223,7 @@ export const CustomerHomePage: React.FC = () => {
           type="button"
           onClick={() => setIsAiOpen(true)}
           aria-label="Ask Saरा AI"
-          className="w-9 h-9 rounded-full border flex items-center justify-center"
-          style={{ borderColor: C.line }}
+          className="glass w-11 h-11 rounded-full flex items-center justify-center"
         >
           <Sparkles className="w-4 h-4" style={{ color: C.orange }} />
         </button>
@@ -318,8 +317,8 @@ export const CustomerHomePage: React.FC = () => {
       {showMap && selected && (
         <section
           ref={sheetRef}
-          className="absolute z-30 bg-white rounded-t-[22px] px-4 pt-2.5 pb-3 w-full max-w-[560px]"
-          style={{ bottom: 'calc(76px + max(env(safe-area-inset-bottom, 0px), 16px))', left: '50%', transform: 'translateX(-50%)', boxShadow: '0 -6px 24px rgba(0,0,0,.10)' }}
+          className="glass-sheet absolute z-30 rounded-t-[28px] px-4 pt-2.5 pb-3 w-full max-w-[560px]"
+          style={{ bottom: 'calc(76px + max(env(safe-area-inset-bottom, 0px), 16px))', left: '50%', transform: 'translateX(-50%)' }}
           aria-label={`${selected.name} details`}
         >
           <div className="w-10 h-1 rounded mx-auto mb-3" style={{ background: '#DEDAD2' }} />
@@ -376,12 +375,10 @@ export const CustomerHomePage: React.FC = () => {
           }}
           aria-label="Recentre map"
           title="Recentre map"
-          className="absolute z-30 w-10 h-10 rounded-full bg-white flex items-center justify-center border"
+          className="glass absolute z-30 w-11 h-11 rounded-full flex items-center justify-center"
           style={{
             right: 'max(12px, calc(50% - 280px + 12px))',
             bottom: `calc(76px + max(env(safe-area-inset-bottom, 0px), 16px) + ${selected ? sheetH + 10 : 12}px)`,
-            borderColor: C.line,
-            boxShadow: '0 3px 10px rgba(0,0,0,.18)'
           }}
         >
           <LocateFixed className="w-[18px] h-[18px]" style={{ color: C.ink }} aria-hidden />
@@ -400,7 +397,7 @@ export const CustomerHomePage: React.FC = () => {
       )}
 
       {/* Bottom bar */}
-      <nav className="absolute bottom-0 left-0 right-0 z-40 bg-white border-t pt-2" style={{ borderColor: C.line, paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }} aria-label="Main">
+      <nav className="glass glass-bar absolute bottom-0 left-0 right-0 z-40 pt-2" style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }} aria-label="Main">
         <div className="flex items-end max-w-[560px] mx-auto w-full">
         <NavItem label="Map" icon={<MapIcon className="w-5 h-5" />} active={tab === 'map'} onClick={() => { setTab('map'); setView('map'); }} />
         <NavItem label="Offers" icon={<Tag className="w-5 h-5" />} onClick={() => soon('Offers')} />
@@ -415,8 +412,8 @@ export const CustomerHomePage: React.FC = () => {
               width: 62,
               height: 62,
               marginTop: -26,
-              background: C.orange,
-              boxShadow: '0 7px 18px rgba(244,81,30,.45), 0 0 0 5px #fff'
+              background: 'rgba(244,81,30,0.9)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55), 0 8px 22px rgba(244,81,30,.45), 0 0 0 4px rgba(255,255,255,.7)'
             }}
           >
             <span className="absolute inset-0 rounded-full animate-ping" style={{ background: C.orange, opacity: 0.18 }} aria-hidden />

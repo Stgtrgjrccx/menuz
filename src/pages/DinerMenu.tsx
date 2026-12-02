@@ -314,7 +314,6 @@ export const DinerMenu: React.FC = () => {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isRatingOpen, setIsRatingOpen] = useState(false);
   const [isScratchOpen, setIsScratchOpen] = useState(false);
-  const [pulseReview, setPulseReview] = useState(false);
   const [isTableArcadeOpen, setIsTableArcadeOpen] = useState(false);
   const [challengeModalMode, setChallengeModalMode] = useState<'review' | 'wheel'>('review');
   const [selectedChallenge, setSelectedChallenge] = useState<ReviewChallenge | null>(null);
@@ -830,7 +829,7 @@ export const DinerMenu: React.FC = () => {
       {/* 0. STITCH TOP APP BAR (HEADER)                              */}
       {/* ═══════════════════════════════════════════════════════════ */}
       <header
-        className="fixed top-0 left-0 w-full z-40 flex justify-between items-center gap-2 px-3 bg-[#FFFFFF] shadow-sm border-b border-black/5"
+        className="glass-strong glass-bar fixed top-0 left-0 w-full z-40 flex justify-between items-center gap-2 px-3"
         style={{ paddingTop: 'calc(var(--mz-top) + 10px)', paddingBottom: 10 }}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -924,7 +923,7 @@ export const DinerMenu: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════ */}
       <main className="max-w-xl mx-auto px-4 md:px-0" style={{ paddingTop: 'calc(var(--mz-top) + 64px)' }}>
         {/* Sticky Category Pill Rail */}
-        <section style={{ top: 'calc(var(--mz-top) + 63px)' }} className="sticky z-20 bg-[#FFFFFF] py-2.5 -mx-4 px-4 overflow-x-auto no-scrollbar border-b border-black/5 flex items-center space-x-2">
+        <section style={{ top: 'calc(var(--mz-top) + 63px)' }} className="glass-strong glass-bar sticky z-20 py-2.5 -mx-4 px-4 overflow-x-auto no-scrollbar flex items-center space-x-2">
           <button
             type="button"
             onClick={() => setSelectedCategory('all')}
@@ -1327,10 +1326,11 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
-      <MenuFab raised={totalCartCount > 0} pulseReview={pulseReview} onReview={goReview} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
+      <MenuFab raised={totalCartCount > 0} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
       <WinSheet
         isOpen={isWinOpen}
-        onClose={() => { setIsWinOpen(false); if (!flag.reviewed(targetRestaurant.id)) { setPulseReview(true); window.setTimeout(() => setPulseReview(false), 4000); } }}
+        onClose={() => setIsWinOpen(false)}
+        onReview={() => { setIsWinOpen(false); goReview(); }}
         restaurantId={targetRestaurant.id}
         restaurantName={targetRestaurant.name || 'this restaurant'}
         onSpin={() => { setIsWinOpen(false); handleOpenChallenge(undefined, 'wheel'); }}
@@ -1361,7 +1361,7 @@ export const DinerMenu: React.FC = () => {
         <Logo variant="wordmark" tone="green" height={14} />
       </div>
 
-      <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 sm:px-4 py-2 bg-[#F5F1E8] shadow-2xl border-t border-black/5">
+      <nav className="glass-strong glass-bar fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 sm:px-4 py-2">
         <Link
           to="/"
           className="flex flex-col items-center justify-center text-[#6E6E6E] hover:text-[#F4511E] px-2.5 sm:px-4 py-1 transition-colors duration-200 active:scale-95 cursor-pointer"

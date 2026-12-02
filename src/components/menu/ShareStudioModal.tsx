@@ -231,9 +231,9 @@ export const ShareStudioModal: React.FC<{ isOpen: boolean; onClose: () => void; 
 
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-[60] bg-black/70 flex items-end justify-center" onClick={onClose} role="dialog" aria-label="Share your plate">
+    <div className="fixed inset-0 z-[60] glass-scrim flex items-end justify-center" onClick={onClose} role="dialog" aria-label="Share your plate">
       <div
-        className="w-full max-w-xl bg-white rounded-t-3xl flex flex-col"
+        className="glass-sheet w-full max-w-xl rounded-t-[28px] flex flex-col"
         style={{ maxHeight: 'calc(100dvh - var(--mz-top) - 8px)' }}
         onClick={(e) => e.stopPropagation()}
       >

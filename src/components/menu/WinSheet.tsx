@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Gift, Lock, Sparkles, X } from 'lucide-react';
+import { Check, Gift, Lock, Sparkles, Star, X } from 'lucide-react';
 import { flag } from '../../utils/prizeState';
 
 /**
@@ -12,10 +12,11 @@ export const WinSheet: React.FC<{
   onClose: () => void;
   restaurantId: string;
   restaurantName: string;
+  onReview: () => void;
   onSpin: () => void;
   onRate: () => void;
   onScratch: () => void;
-}> = ({ isOpen, onClose, restaurantId, restaurantName, onSpin, onRate, onScratch }) => {
+}> = ({ isOpen, onClose, restaurantId, restaurantName, onReview, onSpin, onRate, onScratch }) => {
   if (!isOpen) return null;
   const reviewed = flag.reviewed(restaurantId);
   const spun = flag.spun(restaurantId);
@@ -24,7 +25,7 @@ export const WinSheet: React.FC<{
   const scratched = flag.scratched(restaurantId);
 
   const Row: React.FC<{ icon: React.ReactNode; title: string; text: string; action?: React.ReactNode; muted?: boolean }> = ({ icon, title, text, action, muted }) => (
-    <div className={`rounded-2xl border border-black/10 p-4 flex items-center gap-3 ${muted ? 'bg-[#FBF9F5]' : 'bg-white'}`}>
+    <div className={`rounded-[22px] glass p-4 flex items-center gap-3 ${muted ? 'opacity-75' : ''}`}>
       <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style={{ background: muted ? '#F5F1E8' : '#FDE5DD' }}>{icon}</div>
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-[15px]">{title}</p>
@@ -38,8 +39,8 @@ export const WinSheet: React.FC<{
   );
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 flex items-end justify-center" onClick={onClose} role="dialog" aria-label="Win a prize">
-      <div className="w-full max-w-xl bg-white rounded-t-3xl p-5 space-y-3" onClick={(e) => e.stopPropagation()} style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
+    <div className="fixed inset-0 z-[60] glass-scrim flex items-end justify-center" onClick={onClose} role="dialog" aria-label="Win a prize">
+      <div className="glass-sheet w-full max-w-xl rounded-t-[28px] p-5 space-y-3" onClick={(e) => e.stopPropagation()} style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}>
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold tracking-[0.14em] text-[#F4511E]">WIN AT {restaurantName.toUpperCase()}</p>
@@ -53,7 +54,7 @@ export const WinSheet: React.FC<{
         ) : reviewed ? (
           <Row icon={<Sparkles className="w-6 h-6 text-[#F4511E]" />} title="Prize wheel" text="Your Google review is done. Spin to win." action={<Btn onClick={onSpin}>Spin</Btn>} />
         ) : (
-          <Row icon={<Lock className="w-5 h-5 text-[#6E6E6E]" />} title="Prize wheel" text="Locked. Post a Google review with the green Review button, then come back to spin." muted />
+          <Row icon={<Star className="w-6 h-6 text-[#F4511E]" />} title="Prize wheel" text="Post a quick Google review, then spin to win." action={<Btn onClick={onReview}>Review</Btn>} />
         )}
 
         {scratched ? (

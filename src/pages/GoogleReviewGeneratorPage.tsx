@@ -72,7 +72,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-white text-[#141414]" style={{ fontFamily: "'Rubik', system-ui, sans-serif" }}>
       {/* Top bar */}
-      <header className="sticky top-0 z-30 bg-white border-b" style={{ borderColor: C.line, paddingTop: 'calc(var(--mz-top) + 10px)' }}>
+      <header className="glass-strong glass-bar sticky top-0 z-30" style={{ paddingTop: 'calc(var(--mz-top) + 10px)' }}>
         <div className="max-w-md mx-auto px-4 pb-3 flex items-center gap-3">
           <button type="button" onClick={back} aria-label="Back" className="h-11 pl-2 pr-4 rounded-full flex items-center gap-1 font-semibold text-[15px]" style={{ background: C.cream }}>
             <ChevronLeft className="w-5 h-5" /> Back
@@ -150,7 +150,7 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
       </main>
 
       {/* One big action, always at the bottom */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t" style={{ borderColor: C.line, paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}>
+      <div className="glass-strong glass-bar fixed bottom-0 left-0 right-0 z-30" style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 12px)' }}>
         <div className="max-w-md mx-auto px-4 pt-3 space-y-2">
           {step === 1 && (
             <Big onClick={() => setStep(2)} disabled={picked.length === 0}>
