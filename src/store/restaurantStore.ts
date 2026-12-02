@@ -308,9 +308,17 @@ export const isValidRestaurantRecord = (r: any): boolean => {
 };
 
 // Normalizer: provides safe non-null defaults for optional metadata fields without deleting anything
+// Fields the Menuz team owns for the launch restaurants (logo, Google review link, address...).
+// A copy saved in a browser by an older version must never hide newer values.
+const SEED_OWNED_FIELDS = ['brand_logo_url', 'brand_logo_with_name', 'google_place_id', 'google_place_url', 'address', 'avg_cost_for_two', 'directory_rating'] as const;
+
 export const normalizeRestaurantRecord = (r: any): Restaurant => {
+  const seed: any = SEED_RESTAURANTS.find((s) => s.id === r?.id);
+  const fresh: any = {};
+  if (seed) for (const k of SEED_OWNED_FIELDS) if (seed[k] !== undefined) fresh[k] = seed[k];
   return {
     ...r,
+    ...fresh,
     id: String(r.id),
     name: String(r.name),
     slug: r.slug || r.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),

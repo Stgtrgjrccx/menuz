@@ -1,3 +1,4 @@
+import { LAUNCH_PARTNERS } from '../../data/partnerGeo';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Download, Image as ImageIcon, RefreshCw, Share2, X } from 'lucide-react';
 
@@ -72,7 +73,11 @@ async function compose(photo: HTMLImageElement, restaurant: ShareRestaurant, for
   const sideMargin = 56;
 
   // 3. Restaurant logo: top-left, big, on a soft white plate.
-  const logo = restaurant.brand_logo_url ? await loadImage(asset(restaurant.brand_logo_url), true) : null;
+  const known = LAUNCH_PARTNERS.find((p) => p.slug === (restaurant as any).slug || p.name === restaurant.name);
+  const logoPath = restaurant.brand_logo_url || known?.logo;
+  const logo = logoPath
+    ? (await loadImage(asset(logoPath), true)) || (await loadImage(asset(logoPath), false))
+    : null;
   const maxLogoW = Math.round(w * 0.38);
   const maxLogoH = Math.round(h * (format === 'story' ? 0.15 : 0.21));
   const pad = 24;
@@ -82,7 +87,7 @@ async function compose(photo: HTMLImageElement, restaurant: ShareRestaurant, for
   ctx.shadowOffsetY = 6;
   ctx.fillStyle = 'rgba(255,255,255,0.95)';
   if (logo) {
-    const withName = !!restaurant.brand_logo_with_name;
+    const withName = !!(restaurant.brand_logo_with_name ?? known?.logoWithName);
     const lh = withName ? maxLogoH * 0.72 : maxLogoH;
     const sc = Math.min(maxLogoW / logo.naturalWidth, lh / logo.naturalHeight);
     const lw = logo.naturalWidth * sc;
