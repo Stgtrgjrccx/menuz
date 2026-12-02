@@ -1,4 +1,5 @@
 import { Logo } from '../../components/Logo';
+import { SARA_AI_RESTAURANTS } from '../../config/features';
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -21,6 +22,8 @@ const SUPPORTED_LANGUAGES = [
 
 export const CustomerNavbar: React.FC = () => {
   const location = useLocation();
+  // Chef AI only shows inside the menu of a restaurant that has the Saरा AI subscription.
+  const saraOn = SARA_AI_RESTAURANTS.some((slug) => location.pathname.startsWith(`/r/${slug}/`));
   const selectedLanguage = useRestaurantStore((state) => state.selectedLanguage);
   const setSelectedLanguage = useRestaurantStore((state) => state.setSelectedLanguage);
 
@@ -112,8 +115,8 @@ export const CustomerNavbar: React.FC = () => {
               )}
             </div>
 
-            {/* Chef AI Button */}
-            <button
+            {/* Chef AI Button (only inside a menu of a restaurant with the Saरा AI subscription) */}
+            {saraOn && <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('open-ai-assistant'))}
               className="h-10 px-3 sm:px-4 rounded-full bg-[#F5F1E8] hover:bg-[#EFE9DD] text-[#141414] border border-[#F4511E] font-semibold text-xs sm:text-sm flex items-center space-x-1.5 transition-all shadow-sm cursor-pointer"
@@ -123,7 +126,7 @@ export const CustomerNavbar: React.FC = () => {
               <Sparkles className="w-3.5 h-3.5 text-[#F4511E]" />
               <span>Chef AI</span>
               <span className="w-1.5 h-1.5 rounded-full bg-[#88d982] animate-pulse hidden sm:inline" />
-            </button>
+            </button>}
 
             {/* Primary Action Button */}
             <button
@@ -170,7 +173,7 @@ export const CustomerNavbar: React.FC = () => {
             >
               Featured Restaurants
             </button>
-            <button
+            {saraOn && <button
               type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
@@ -182,7 +185,7 @@ export const CustomerNavbar: React.FC = () => {
                 <Sparkles className="w-4 h-4 text-[#F4511E]" />
                 <span>Ask Chef AI Assistant</span>
               </span>
-            </button>
+            </button>}
           </div>
         )}
       </header>

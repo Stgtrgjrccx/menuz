@@ -24,6 +24,34 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const removeCartItem = useRestaurantStore((state) => state.removeCartItem);
   const clearCart = useRestaurantStore((state) => state.clearCart);
   const placeOrder = useRestaurantStore((state) => state.placeOrder);
+  const allOrders = useRestaurantStore((state) => state.orders);
+  // Orders already sent to the kitchen from this table today, newest first.
+  const today = new Date().toISOString().slice(0, 10);
+  const placed = allOrders
+    .filter((o) => o.restaurant_id === restaurant.id && (o.table_label || '') === tableLabel && (o.created_at || '').slice(0, 10) === today && o.status !== 'cancelled')
+    .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  const STATUS: Record<string, string> = { received: 'Sent to kitchen', preparing: 'Being prepared', ready: 'Ready', served: 'Served' };
+  const placedList = placed.length === 0 ? null : (
+    <div className="py-3">
+      <p className="text-[15px] font-semibold mb-2">Your orders ({placed.length})</p>
+      <div className="space-y-2.5">
+        {placed.map((o) => (
+          <div key={o.id} className="rounded-2xl p-3.5" style={{ background: '#F5F1E8' }}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-semibold">Order {o.order_number} · {new Date(o.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+              <span className="text-[12px] font-semibold px-2.5 py-1 rounded-full" style={{ background: o.status === 'served' ? '#E6F1EA' : '#FDE5DD', color: o.status === 'served' ? '#2F7A4F' : '#B83A12' }}>{STATUS[o.status] || o.status}</span>
+            </div>
+            <ul className="mt-2 space-y-1">
+              {(o.items || []).map((i) => (
+                <li key={i.id} className="flex justify-between text-[14px]"><span className="min-w-0 truncate pr-2">{i.quantity} × {i.item_name_snapshot}</span><span className="shrink-0" style={{ color: '#6E6E6E' }}>₹{Math.round(i.line_total_amount)}</span></li>
+              ))}
+            </ul>
+            <div className="flex justify-between text-[14px] font-semibold mt-2 pt-2 border-t" style={{ borderColor: 'rgba(20,20,20,0.08)' }}><span>Total</span><span>₹{Math.round(o.total_amount)}</span></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -58,9 +86,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end justify-center">
+    <div className="fixed inset-0 z-50 glass-scrim flex items-end justify-center" onClick={onClose}>
       <div 
-        className="bg-[#FFFFFF] text-[#141414] rounded-t-3xl max-w-xl w-full max-h-[92vh] flex flex-col p-5 animate-in slide-in-from-bottom duration-200 border border-black/10 shadow-2xl"
+        className="glass-sheet text-[#141414] rounded-t-[28px] max-w-xl w-full max-h-[92vh] flex flex-col p-5 animate-in slide-in-from-bottom duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -92,7 +120,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
         {/* Content */}
         {cart.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center py-16 text-center">
+          <div className="flex-1 overflow-y-auto">
+          {placedList}
+          <div className={`flex flex-col items-center justify-center text-center ${placedList ? 'py-8' : 'py-16'}`}>
             <div className="w-14 h-14 bg-[#F5F1E8] rounded-full flex items-center justify-center text-[#6E6E6E]/50 mb-3 shadow-xs">
               <ShoppingBag className="w-7 h-7 text-[#2D4A3E]" />
             </div>
@@ -100,6 +130,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <p className="text-xs text-[#6E6E6E] mt-1 max-w-xs">
               {t.addDishesPrompt}
             </p>
+          </div>
           </div>
         ) : (
           <>
@@ -191,6 +222,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </div>
                 );
               })}
+
+              {placedList}
 
               {/* Chef's Smart Upsells & Recommended Pairings */}
               {(() => {

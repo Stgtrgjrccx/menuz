@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { Heart } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -24,7 +25,9 @@ import { getDishPhotos, getDishGalleryImages } from '../utils/dishPhotoUtils';
 interface SpatialDishShowroomModalProps {
   dish: MenuItem | null;
   onClose: () => void;
-  onAskAi: (dish: MenuItem) => void;
+  onAskAi?: (dish: MenuItem) => void;
+  isFavourite?: boolean;
+  onToggleFavourite?: () => void;
   onOpenCart: () => void;
   categoryName?: string;
   tableLabel?: string;
@@ -34,6 +37,8 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
   dish,
   onClose,
   onAskAi,
+  isFavourite,
+  onToggleFavourite,
   onOpenCart,
   categoryName,
   tableLabel,
@@ -423,6 +428,18 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
                 )}
               </div>
 
+              {onToggleFavourite && (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onToggleFavourite(); }}
+                  aria-label={isFavourite ? 'Remove from saved dishes' : 'Save this dish'}
+                  aria-pressed={!!isFavourite}
+                  className="glass absolute top-3 right-3 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+                >
+                  <Heart className="w-5 h-5" style={{ color: '#F4511E' }} fill={isFavourite ? '#F4511E' : 'none'} />
+                </button>
+              )}
+
               {/* Status Indicator if Sold Out */}
               {!dish.is_available && (
                 <div className="absolute inset-0 bg-black/80 backdrop-blur-xs flex items-center justify-center">
@@ -574,13 +591,13 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
                       </span>
                     </div>
                   </div>
-                  <button
+                  {onAskAi && <button
                     type="button"
                     onClick={() => onAskAi(dish)}
                     className="text-[10px] font-mono uppercase px-2.5 py-1 rounded bg-[#F4511E] text-black font-bold hover:bg-[#F4511E] transition-colors cursor-pointer"
                   >
                     View Pairing
-                  </button>
+                  </button>}
                 </div>
               )}
 
@@ -683,14 +700,14 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
               </div>
 
               {/* Quick AI Sommelier Question Chip */}
-              <button
+              {onAskAi && <button
                 type="button"
                 onClick={() => onAskAi(dish)}
                 className="w-full py-2 px-3 rounded-lg bg-[#F5F1E8] hover:bg-black/[0.03] border border-black/5 hover:border-[#F4511E]/30 text-xs font-mono text-[#6E6E6E] hover:text-[#FFC46B] flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#2D4A3E]" />
                 <span>Ask AI Sommelier about spice & ingredients</span>
-              </button>
+              </button>}
 
               {/* Prominent Secondary Back to Menu Button */}
               <button
