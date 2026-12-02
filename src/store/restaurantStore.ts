@@ -1458,12 +1458,15 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
         const itemsMap = new Map<string, MenuItem>();
         for (const m of state.menuItems || []) if (m?.id) itemsMap.set(m.id, cleanDishItem(m));
         for (const m of persistedItems) if (m?.id && !itemsMap.has(m.id)) itemsMap.set(m.id, cleanDishItem(m));
+        // Dishes added to the launch menus later reach diners who already have older saved copies.
+        for (const m of SEED_MENU_ITEMS) if (m?.id && !itemsMap.has(m.id)) itemsMap.set(m.id, cleanDishItem(m));
         state.menuItems = Array.from(itemsMap.values());
 
         const persistedCats = getInitialPersistedCategories();
         const catsMap = new Map<string, MenuCategory>();
         for (const c of state.categories || []) if (c?.id) catsMap.set(c.id, c);
         for (const c of persistedCats) if (c?.id && !catsMap.has(c.id)) catsMap.set(c.id, c);
+        for (const c of SEED_CATEGORIES) if (c?.id && !catsMap.has(c.id)) catsMap.set(c.id, c);
         state.categories = Array.from(catsMap.values());
 
         if (

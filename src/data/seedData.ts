@@ -12,6 +12,7 @@ import {
 } from '../types';
 import { PUNE_RESTAURANT_DIRECTORY } from './puneRestaurantDirectory';
 import { generateCuisineMenu } from './cuisineMenuGenerator';
+import { withExtraMenu } from './menuExtras';
 import { LAUNCH_PARTNERS } from './partnerGeo';
 
 /**
@@ -86,8 +87,9 @@ for (const p of LAUNCH_PARTNERS) {
   );
 
   const menu = generateCuisineMenu(id, slug, dir?.cuisine || p.cuisine, p.name);
-  categories.push(...menu.categories);
-  menuItems.push(...(menu.dishes as MenuItem[]));
+  const full = withExtraMenu(p.slug, id, menu.categories, menu.dishes as MenuItem[]);
+  categories.push(...full.categories);
+  menuItems.push(...full.dishes);
 
   challenges.push({
     id: `chal-${slug}-01`,

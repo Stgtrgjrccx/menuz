@@ -6,6 +6,7 @@ import { GoogleReviewGeneratorPage } from '../../pages/GoogleReviewGeneratorPage
 import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { PwaInstallModal } from '../../components/PwaInstallModal';
 import { CustomerNavbar } from './CustomerNavbar';
+import { ScrollToTop } from '../../components/ScrollToTop';
 import { cloudSyncManager } from '../../lib/cloudSyncManager';
 
 const CustomerRouteSEOManager: React.FC = () => {
@@ -52,6 +53,7 @@ export const CustomerApp: React.FC = () => {
       <CustomerRouteSEOManager />
       <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col bg-[#FFFFFF] text-[#141414] font-sans antialiased selection:bg-[#F4511E]/30 selection:text-[#141414]">
         <ShellNavbar />
+        <ScrollToTop />
         <div className="flex-1">
           <ErrorBoundary>
             <Routes>

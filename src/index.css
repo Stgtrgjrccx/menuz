@@ -251,3 +251,5 @@
 /* Freeze the page behind any open pop-up */
 html.mz-overlay-open, html.mz-overlay-open body { overflow: hidden !important; }
 html.mz-overlay-open .mz-scroll-root { overflow: hidden !important; }
+
+html.mz-overlay-open .mz-top-arrow { opacity: 0 !important; pointer-events: none !important; }
