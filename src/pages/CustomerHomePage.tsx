@@ -1,12 +1,15 @@
 import { Logo } from '../components/Logo';
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronDown, List as ListIcon, LocateFixed, Map as MapIcon, QrCode, Sparkles, Star, Tag, Trophy, User } from 'lucide-react';
+import { Check, ChevronDown, List as ListIcon, LocateFixed, Map as MapIcon, Heart, QrCode, Star, Trophy, User, Utensils } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
 import { isWorkingWithMenuz } from '../types';
 import { QrScannerModal } from '../components/QrScannerModal';
-import { AiAssistantDrawer } from '../components/AiAssistantDrawer';
+import { getDinerProfile } from '../utils/dinerProfile';
+import { getExtras } from '../utils/profileExtras';
 import { geoFor } from '../data/partnerGeo';
+import { togglePlace, useSaved } from '../utils/saved';
+import { VisitsPanel } from '../components/home/VisitsPanel';
 import { ProfilePanel } from '../components/home/ProfilePanel';
 import { LeaderboardPanel } from '../components/home/LeaderboardPanel';
 import type { MapPartner } from '../components/home/PartnerMap';
@@ -58,9 +61,9 @@ export const CustomerHomePage: React.FC = () => {
   const tables = useRestaurantStore((s) => s.tables);
 
   const [view, setView] = useState<'map' | 'list'>('map');
-  const [tab, setTab] = useState<'map' | 'leaderboard' | 'profile'>(() => {
+  const [tab, setTab] = useState<'map' | 'leaderboard' | 'profile' | 'visits'>(() => {
     // Coming back from a restaurant's menu: land on the screen the diner left (once).
-    try { const t = sessionStorage.getItem('menuz_return_tab'); sessionStorage.removeItem('menuz_return_tab'); if (t === 'leaderboard' || t === 'profile') return t; } catch { /* ignore */ }
+    try { const t = sessionStorage.getItem('menuz_return_tab'); sessionStorage.removeItem('menuz_return_tab'); if (t === 'leaderboard' || t === 'profile' || t === 'visits') return t; } catch { /* ignore */ }
     return 'map';
   });
   const [recenterKey, setRecenterKey] = useState(0);
@@ -81,8 +84,9 @@ export const CustomerHomePage: React.FC = () => {
   const [filter, setFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
-  const [isAiOpen, setIsAiOpen] = useState(false);
-  const [aiQuery, setAiQuery] = useState<string | null>(null);
+  const savedNow = useSaved();
+  // Top-right picture: the signed-in diner's photo (opens Profile).
+  const me = useMemo(() => { const p = getDinerProfile(); return { name: p?.name || '', avatar: p ? getExtras(p.id).avatar : undefined }; }, [tab]);
   const [notice, setNotice] = useState<string | null>(null);
   const [mapReady, setMapReady] = useState(SPLASH_DONE.v);
   const [showSplash, setShowSplash] = useState(!SPLASH_DONE.v);
@@ -119,16 +123,9 @@ export const CustomerHomePage: React.FC = () => {
   // Global events: other parts of the app can ask for the scanner or the AI concierge.
   useEffect(() => {
     const openScanner = () => setIsScannerOpen(true);
-    const openAi = (e?: Event) => {
-      const q = (e as CustomEvent<{ query?: string }> | undefined)?.detail?.query;
-      if (q) setAiQuery(q);
-      setIsAiOpen(true);
-    };
     window.addEventListener('open-qr-scanner', openScanner);
-    window.addEventListener('open-ai-assistant', openAi);
     return () => {
       window.removeEventListener('open-qr-scanner', openScanner);
-      window.removeEventListener('open-ai-assistant', openAi);
     };
   }, []);
 
@@ -269,11 +266,11 @@ export const CustomerHomePage: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => setIsAiOpen(true)}
-          aria-label="Ask Saरा AI"
-          className="glass w-11 h-11 rounded-full flex items-center justify-center"
+          onClick={() => setTab('profile')}
+          aria-label="My profile"
+          className="glass pointer-events-auto w-11 h-11 rounded-full overflow-hidden flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
         >
-          <Sparkles className="w-4 h-4" style={{ color: C.orange }} />
+          {me.avatar ? <img src={me.avatar} alt="" className="w-full h-full object-cover" /> : me.name ? <span style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 20, color: C.green }}>{me.name.trim().charAt(0).toUpperCase()}</span> : <User className="w-5 h-5" style={{ color: C.ink }} />}
         </button>
       </header>
 
@@ -322,7 +319,7 @@ export const CustomerHomePage: React.FC = () => {
       {/* Body */}
       <div className="absolute inset-0" style={{ background: AURORA, paddingTop: 0 }}>
         {!onMap ? (
-          <div className="absolute left-0 right-0 bottom-0" style={{ top: topH }}>{tab === 'profile' ? <ProfilePanel /> : <LeaderboardPanel venues={allVenues} onOpenVenue={openMenu} />}</div>
+          <div className="absolute left-0 right-0 bottom-0" style={{ top: topH }}>{tab === 'profile' ? <ProfilePanel /> : tab === 'visits' ? <VisitsPanel onOpenSlug={(slug) => { const v = allVenues.find((x) => x.slug === slug); if (v) openMenu(v as any); }} /> : <LeaderboardPanel venues={allVenues} onOpenVenue={openMenu} />}</div>
         ) : showMap ? (
           <Suspense fallback={null}>
             <PartnerMap token={MAPBOX_TOKEN} partners={mapPartners} selectedId={selected?.id ?? null} onSelect={onSelect} onDeselect={onDeselect} recenterKey={recenterKey} userLocation={userLoc} onReady={onMapReady} />
@@ -376,6 +373,15 @@ export const CustomerHomePage: React.FC = () => {
                 {selected.cuisine} · {selected.location}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => togglePlace({ id: selected.id, slug: selected.slug, name: selected.name, cuisine: selected.cuisine, location: selected.location })}
+              aria-label={savedNow.places.some((p) => p.id === selected.id) ? 'Remove from saved' : 'Save this restaurant'}
+              aria-pressed={savedNow.places.some((p) => p.id === selected.id)}
+              className="glass shrink-0 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+            >
+              <Heart className="w-5 h-5" style={{ color: C.orange }} fill={savedNow.places.some((p) => p.id === selected.id) ? C.orange : 'none'} />
+            </button>
             {typeof selected.rating === 'number' ? (
               <div className="shrink-0 rounded-xl px-3 py-1.5 text-center border" style={{ borderColor: C.line }}>
                 <p className="flex items-center gap-1 text-[17px] font-semibold" style={{ color: C.green }}>
@@ -443,10 +449,10 @@ export const CustomerHomePage: React.FC = () => {
 
       {/* Bottom bar */}
       <nav className="glass-dock absolute z-40 left-3 right-3 mx-auto max-w-[544px] py-1.5" style={{ bottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }} aria-label="Main">
-        <div className="flex items-end max-w-[560px] mx-auto w-full">
-        <div className="flex-1 flex items-end">
+        <div className="grid items-end max-w-[560px] mx-auto w-full" style={{ gridTemplateColumns: 'minmax(0,1fr) 88px minmax(0,1fr)' }}>
+        <div className="grid grid-cols-2 items-end">
         <NavItem label="Map" icon={<MapIcon className="w-5 h-5" />} active={tab === 'map'} onClick={() => { setTab('map'); setView('map'); }} />
-        <NavItem label="Leaderboard" icon={<Trophy className="w-5 h-5" />} active={tab === 'leaderboard'} onClick={() => setTab('leaderboard')} />
+        <NavItem label="My visits" icon={<Utensils className="w-5 h-5" />} active={tab === 'visits'} onClick={() => setTab('visits')} />
         </div>
         <div className="flex flex-col items-center" style={{ width: 88 }}>
           <button
@@ -470,7 +476,8 @@ export const CustomerHomePage: React.FC = () => {
             Scan
           </span>
         </div>
-        <div className="flex-1 flex items-end justify-center">
+        <div className="grid grid-cols-2 items-end">
+        <NavItem label="Leaderboard" icon={<Trophy className="w-5 h-5" />} active={tab === 'leaderboard'} onClick={() => setTab('leaderboard')} />
         <NavItem label="Profile" icon={<User className="w-5 h-5" />} active={tab === 'profile'} onClick={() => setTab('profile')} />
         </div>
         </div>
@@ -478,16 +485,6 @@ export const CustomerHomePage: React.FC = () => {
 
       {isScannerOpen && <QrScannerModal isOpen={isScannerOpen} onClose={() => setIsScannerOpen(false)} />}
 
-      <AiAssistantDrawer
-        isOpen={isAiOpen}
-        onClose={() => {
-          setIsAiOpen(false);
-          setAiQuery(null);
-        }}
-        focusDish={null}
-        onConfirmAdd={() => navigate('/menu')}
-        initialQuery={aiQuery}
-      />
     </div>
   );
 };
@@ -504,7 +501,7 @@ const NavItem: React.FC<{ label: string; icon: React.ReactNode; active?: boolean
   <button
     type="button"
     onClick={onClick}
-    className="flex-1 flex items-center justify-center py-0.5"
+    className="min-w-0 flex items-center justify-center py-0.5"
     style={{ color: active ? C.orange : '#4A4A4A', fontWeight: active ? 600 : 500 }}
   >
     <span className={`flex flex-col items-center gap-1 text-[10px] px-3.5 py-1.5 ${active ? 'glass-lens' : ''}`}>
