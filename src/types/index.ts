@@ -4,6 +4,8 @@ export type UserRole = 'master_admin' | 'restaurant_owner' | 'restaurant_manager
 
 export interface Restaurant {
   id: string;
+  /** Set by the restaurant owner when a live trivia game is running. Shown on the menu above Win and Share. */
+  trivia_live?: boolean;
   slug: string;
   name: string;
   cuisine: string;

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Grid3x3 } from 'lucide-react';
+import { Gift, Grid3x3 } from 'lucide-react';
+import { getPrizes, Prize } from '../../utils/prizeState';
 import { useRestaurantStore } from '../../store/restaurantStore';
 import { getDinerProfile, publicDinerName, signOutDiner, DinerProfile } from '../../utils/dinerProfile';
 import { DinerPhoto, listPhotos } from '../../utils/photoStore';
@@ -13,6 +14,12 @@ export const ProfilePanel: React.FC = () => {
   const orders = useRestaurantStore((s) => s.orders);
   const [profile, setProfile] = useState<DinerProfile | null>(() => getDinerProfile());
   const [photos, setPhotos] = useState<DinerPhoto[]>([]);
+  const [section, setSection] = useState<'photos' | 'prizes'>('photos');
+  const [prizeTab, setPrizeTab] = useState<'upcoming' | 'expired'>('upcoming');
+  const prizes = useMemo(() => getPrizes(), [section]);
+  const now = Date.now();
+  const upcoming = prizes.filter((p) => !p.used && new Date(p.expiresAt).getTime() > now);
+  const expired = prizes.filter((p) => p.used || new Date(p.expiresAt).getTime() <= now);
   const reload = useCallback(() => { listPhotos(profile?.id || 'guest').then(setPhotos); }, [profile?.id]);
   useEffect(reload, [reload]);
 
@@ -44,12 +51,57 @@ export const ProfilePanel: React.FC = () => {
           <AuthCard title="Create your profile" onChange={(p) => setProfile(p)} />
         )}
 
-        <div className="flex items-center justify-center gap-2 mt-5 mb-2 pb-2 border-b-2 w-fit mx-auto px-6" style={{ borderColor: C.ink }}>
-          <Grid3x3 className="w-4 h-4" /><span className="text-[13px] font-semibold tracking-wide">PHOTOS</span>
+        <div className="glass rounded-full p-1 mt-5 mb-3 flex gap-1" role="tablist" aria-label="Profile sections">
+          {([['photos', 'Photos', Grid3x3], ['prizes', 'My prizes', Gift]] as const).map(([id, label, Icon]) => (
+            <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)}
+              className="flex-1 h-11 rounded-full text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer"
+              style={section === id ? { background: 'rgba(20,20,20,0.88)', color: '#fff', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.25)' } : { color: '#3A3A3A' }}>
+              <Icon className="w-4 h-4" /> {label}
+            </button>
+          ))}
         </div>
-        <PhotoGrid photos={photos} editable onChanged={reload} emptyText="No photos yet. Tap the green Share button on any menu, take a photo of your dish, and it lands here." />
-        {photos.length > 0 && <p className="text-[12px] text-center mt-3" style={{ color: C.grey }}>Photos are private. Tap one to make it public so others can see it on the leaderboard.</p>}
-        {!profile && photos.length > 0 && <p className="text-[12px] text-center mt-1" style={{ color: C.grey }}>Sign up to keep these with your account.</p>}
+
+        {section === 'photos' ? (
+          <>
+            <PhotoGrid photos={photos} editable onChanged={reload} emptyText="No photos yet. Tap the green Share button on any menu, take a photo of your dish, and it lands here." />
+            {photos.length > 0 && <p className="text-[12px] text-center mt-3" style={{ color: C.grey }}>Photos are private. Tap one to make it public so others can see it on the leaderboard.</p>}
+            {!profile && photos.length > 0 && <p className="text-[12px] text-center mt-1" style={{ color: C.grey }}>Sign up to keep these with your account.</p>}
+          </>
+        ) : (
+          <div>
+            <div className="flex gap-2 mb-3" role="tablist" aria-label="Prize status">
+              {([['upcoming', `Upcoming (${upcoming.length})`], ['expired', `Expired (${expired.length})`]] as const).map(([id, label]) => (
+                <button key={id} type="button" role="tab" aria-selected={prizeTab === id} onClick={() => setPrizeTab(id)}
+                  className={`${prizeTab === id ? 'glass-dark' : 'glass'} h-10 px-4 rounded-full text-[14px] font-semibold cursor-pointer`}
+                  style={prizeTab === id ? undefined : { color: '#3A3A3A' }}>{label}</button>
+              ))}
+            </div>
+            {(prizeTab === 'upcoming' ? upcoming : expired).length === 0 ? (
+              <p className="text-center text-[15px] py-12 px-6" style={{ color: C.grey }}>
+                {prizeTab === 'upcoming' ? 'No prizes yet. Spin the wheel or scratch a card from the Win button on any menu.' : 'Nothing expired. Prizes last 10 days.'}
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {(prizeTab === 'upcoming' ? upcoming : expired).map((p: Prize) => {
+                  const days = Math.max(0, Math.ceil((new Date(p.expiresAt).getTime() - now) / 86400000));
+                  const dead = prizeTab === 'expired';
+                  return (
+                    <div key={p.id} className="glass-strong rounded-[22px] p-4 flex items-center gap-3" style={dead ? { opacity: 0.6 } : undefined}>
+                      <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style={{ background: dead ? '#ECE8DF' : '#FDE5DD' }}><Gift className="w-6 h-6" style={{ color: dead ? C.grey : C.orange }} /></div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold truncate">{p.title}</p>
+                        <p className="text-[13px] truncate" style={{ color: C.grey }}>{p.restaurantName} · Code {p.code}</p>
+                        <p className="text-[12px] mt-0.5" style={{ color: dead ? C.grey : C.green }}>
+                          {p.used ? 'Used' : dead ? `Expired ${new Date(p.expiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : `${days} day${days === 1 ? '' : 's'} left`}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

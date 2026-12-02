@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { DinerPhoto, listPhotos } from '../../utils/photoStore';
-import { PhotoGrid } from './PhotoGrid';
+import { PhotoGrid, GridPhoto } from './PhotoGrid';
 import { publicDinerName } from '../../utils/dinerProfile';
 
 /** Opens when a diner is tapped on the leaderboard: shows only the photos they made public. */
-export const DinerPhotosSheet: React.FC<{ diner: { id: string; name: string; visits: number; places: number } | null; onClose: () => void }> = ({ diner, onClose }) => {
-  const [photos, setPhotos] = useState<DinerPhoto[]>([]);
-  useEffect(() => { if (diner) listPhotos(diner.id, true).then(setPhotos); else setPhotos([]); }, [diner?.id]);
+export const DinerPhotosSheet: React.FC<{ diner: { id: string; name: string; visits: number; places: number } | null; onClose: () => void; samplePhotos?: GridPhoto[] }> = ({ diner, onClose, samplePhotos }) => {
+  const [photos, setPhotos] = useState<GridPhoto[]>([]);
+  useEffect(() => { if (!diner) setPhotos([]); else if (samplePhotos?.length) setPhotos(samplePhotos); else listPhotos(diner.id, true).then(setPhotos); }, [diner?.id]);
   if (!diner) return null;
   return (
     <div className="fixed inset-0 z-[70] glass-scrim flex items-end justify-center" onClick={onClose} role="dialog" aria-label={`${publicDinerName(diner.name)}'s photos`}>

@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Globe, Lock, Trash2, X } from 'lucide-react';
-import { DinerPhoto, deletePhoto, setPhotoPublic } from '../../utils/photoStore';
+import { deletePhoto, setPhotoPublic } from '../../utils/photoStore';
+
+export interface GridPhoto { id: string; restaurantName: string; createdAt: number; isPublic: boolean; blob?: Blob; url?: string }
 
 /** Instagram-style grid: three squares-ish per row with thin gaps; tap a photo to see it big. */
-export const PhotoGrid: React.FC<{ photos: DinerPhoto[]; editable?: boolean; onChanged?: () => void; emptyText: string }> = ({ photos, editable, onChanged, emptyText }) => {
-  const urls = useMemo(() => photos.map((p) => URL.createObjectURL(p.blob)), [photos]);
-  useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+export const PhotoGrid: React.FC<{ photos: GridPhoto[]; editable?: boolean; onChanged?: () => void; emptyText: string }> = ({ photos, editable, onChanged, emptyText }) => {
+  const urls = useMemo(() => photos.map((p) => p.url || URL.createObjectURL(p.blob as Blob)), [photos]);
+  useEffect(() => () => urls.forEach((u, i) => { if (!photos[i]?.url) URL.revokeObjectURL(u); }), [urls, photos]);
   const [open, setOpen] = useState<number | null>(null);
   const cur = open !== null ? photos[open] : null;
 
