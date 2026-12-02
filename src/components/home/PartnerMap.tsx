@@ -22,6 +22,8 @@ interface Props {
   onDeselect?: () => void;
   /** Change this number to fly the map back to the opening view. */
   recenterKey?: number;
+  /** The diner's own position, shown as a blue dot. */
+  userLocation?: { lat: number; lng: number } | null;
   /** Called once the map tiles have loaded, so the page can drop its loading screen. */
   onReady?: () => void;
 }
@@ -128,7 +130,7 @@ function pinElement(partner: MapPartner, selected: boolean): HTMLDivElement {
   return el;
 }
 
-export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSelect, onDeselect, recenterKey, onReady }) => {
+export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSelect, onDeselect, recenterKey, userLocation, onReady }) => {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<mapboxgl.Marker[]>([]);
@@ -269,10 +271,39 @@ export const PartnerMap: React.FC<Props> = ({ token, partners, selectedId, onSel
     map.fitBounds(b, { padding: { top: 50, bottom: 300, left: 70, right: 70 }, maxZoom: 14.5, duration: 600 });
   }, [partners]);
 
-  // Recentre button: fly back to the opening view.
+  // Blue dot: where the diner is, like Google / Apple Maps.
+  const userMarker = useRef<mapboxgl.Marker | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!recenterKey || !map || partners.length === 0) return;
+    if (!map) return;
+    if (!userLocation) {
+      userMarker.current?.remove();
+      userMarker.current = null;
+      return;
+    }
+    if (!userMarker.current) {
+      const el = document.createElement('div');
+      el.setAttribute('aria-label', 'Your location');
+      el.setAttribute('role', 'img');
+      el.className = 'mz-user-dot';
+      el.style.pointerEvents = 'none';
+      el.innerHTML = '<span class="mz-user-pulse"></span><span class="mz-user-core"></span>';
+      userMarker.current = new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat([userLocation.lng, userLocation.lat]).addTo(map);
+      userMarker.current.getElement().style.zIndex = '4';
+    } else {
+      userMarker.current.setLngLat([userLocation.lng, userLocation.lat]);
+    }
+  }, [userLocation?.lat, userLocation?.lng]);
+
+  // Recentre button: fly to the diner when their location is known, otherwise back to the opening view.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!recenterKey || !map) return;
+    if (userLocation) {
+      map.easeTo({ center: [userLocation.lng, userLocation.lat], zoom: Math.max(map.getZoom(), 14), offset: [0, -90], duration: 700 });
+      return;
+    }
+    if (partners.length === 0) return;
     const padding = { top: 40, bottom: 310, left: 28, right: 28 };
     if (partners.length > 4) {
       map.fitBounds([[73.832, 18.508], [73.902, 18.560]], { padding, maxZoom: 13.2, duration: 700 });

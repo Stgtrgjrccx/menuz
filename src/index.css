@@ -178,3 +178,9 @@
   :root { --mz-top: calc(env(safe-area-inset-top, 0px) + 18px); }
 }
 .home-header { padding-top: calc(var(--mz-top) + 12px); }
+
+/* The diner's blue location dot on the map */
+.mz-user-dot { position: relative; width: 22px; height: 22px; }
+.mz-user-core { position: absolute; inset: 3px; border-radius: 50%; background: #1A73E8; border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.45); }
+.mz-user-pulse { position: absolute; inset: -14px; border-radius: 50%; background: rgba(26,115,232,.28); animation: mzUserPulse 2s ease-out infinite; }
+@keyframes mzUserPulse { 0% { transform: scale(.35); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }

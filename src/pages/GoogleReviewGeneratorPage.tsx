@@ -145,6 +145,9 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 3000);
 
+    // Remember that this diner has reviewed today: the Win button then unlocks the prize wheel.
+    try { localStorage.setItem(`menuz_reviewed:${activeVenue.id}`, new Date().toISOString().slice(0, 10)); } catch {}
+
     // Record verified review in internal system store
     addReview({
       id: `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

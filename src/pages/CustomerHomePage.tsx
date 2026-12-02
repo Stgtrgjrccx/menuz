@@ -59,6 +59,7 @@ export const CustomerHomePage: React.FC = () => {
   const [view, setView] = useState<'map' | 'list'>('map');
   const [tab, setTab] = useState<'map' | 'leaderboard'>('map');
   const [recenterKey, setRecenterKey] = useState(0);
+  const [userLoc, setUserLoc] = useState<{ lat: number; lng: number } | null>(null);
   const [sheetH, setSheetH] = useState(0);
   const sheetRef = React.useRef<HTMLElement | null>(null);
   const [filter, setFilter] = useState('all');
@@ -86,6 +87,17 @@ export const CustomerHomePage: React.FC = () => {
       html.style.height = prev.h;
       document.body.style.overflow = prev.b;
     };
+  }, []);
+
+  // Where the diner is (the blue dot). The phone asks permission once; if it is refused, nothing breaks.
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return;
+    const id = navigator.geolocation.watchPosition(
+      (p) => setUserLoc({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 }
+    );
+    return () => navigator.geolocation.clearWatch(id);
   }, []);
 
   // Global events: other parts of the app can ask for the scanner or the AI concierge.
@@ -269,7 +281,7 @@ export const CustomerHomePage: React.FC = () => {
           <LeaderboardPanel venues={allVenues} onOpenVenue={openMenu} />
         ) : showMap ? (
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center text-sm" style={{ color: C.grey }}>Loading map…</div>}>
-            <PartnerMap token={MAPBOX_TOKEN} partners={mapPartners} selectedId={selected?.id ?? null} onSelect={onSelect} onDeselect={onDeselect} recenterKey={recenterKey} onReady={onMapReady} />
+            <PartnerMap token={MAPBOX_TOKEN} partners={mapPartners} selectedId={selected?.id ?? null} onSelect={onSelect} onDeselect={onDeselect} recenterKey={recenterKey} userLocation={userLoc} onReady={onMapReady} />
           </Suspense>
         ) : (
           <div className="absolute inset-0 overflow-y-auto p-4 pb-28 space-y-3 [&>*]:max-w-[560px] [&>*]:mx-auto [&>*]:block">
@@ -356,7 +368,12 @@ export const CustomerHomePage: React.FC = () => {
       {showMap && (
         <button
           type="button"
-          onClick={() => setRecenterKey((k) => k + 1)}
+          onClick={() => {
+            if (!userLoc && typeof navigator !== 'undefined' && navigator.geolocation) {
+              navigator.geolocation.getCurrentPosition((p) => setUserLoc({ lat: p.coords.latitude, lng: p.coords.longitude }), () => {});
+            }
+            setRecenterKey((k) => k + 1);
+          }}
           aria-label="Recentre map"
           title="Recentre map"
           className="absolute z-30 w-10 h-10 rounded-full bg-white flex items-center justify-center border"
