@@ -1,23 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  Camera,
-  X,
-  QrCode,
-  Sparkles,
-  UtensilsCrossed,
-  ArrowRight,
-  Upload,
-  CheckCircle2,
-  RefreshCw,
-  Search,
-  ExternalLink,
-  Flame,
-  Info
-} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import jsQR from 'jsqr';
+import { ArrowRight, Keyboard, X } from 'lucide-react';
 import { useRestaurantStore } from '../store/restaurantStore';
-import { PUNE_RESTAURANT_DIRECTORY, PuneRestaurantEntry } from '../data/puneRestaurantDirectory';
 
 interface QrScannerModalProps {
   isOpen: boolean;
@@ -25,340 +11,119 @@ interface QrScannerModalProps {
   defaultRestaurantSlug?: string;
 }
 
-export const QrScannerModal: React.FC<QrScannerModalProps> = ({
-  isOpen,
-  onClose,
-  defaultRestaurantSlug
-}) => {
+/** Scan a table QR code. Camera fills the screen; one square frame, one line of text, one quiet link. */
+export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose, defaultRestaurantSlug }) => {
   const navigate = useNavigate();
-  const restaurants = useRestaurantStore((state) => state.restaurants);
-  const addRestaurant = useRestaurantStore((state) => state.addRestaurant);
-  const tables = useRestaurantStore((state) => state.tables);
-
-  const [activeTab, setActiveTab] = useState<'camera' | 'manual'>('camera');
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const [manualCode, setManualCode] = useState('');
-  const [isScanning, setIsScanning] = useState(true);
-  const [scannedResult, setScannedResult] = useState<string | null>(null);
-
+  const restaurants = useRestaurantStore((s) => s.restaurants);
+  const tables = useRestaurantStore((s) => s.tables);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const done = useRef(false);
+  const [camOk, setCamOk] = useState<boolean | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [code, setCode] = useState('');
+  const [msg, setMsg] = useState('');
+  const [found, setFound] = useState(false);
 
-
-  // Initialize camera when camera tab is active
-  useEffect(() => {
-    if (!isOpen || activeTab !== 'camera') {
-      stopCamera();
-      return;
+  const open = useCallback((raw: string): boolean => {
+    let slug = defaultRestaurantSlug || '';
+    let token = raw.trim();
+    const m = raw.match(/\/r\/([^/]+)\/menu/);
+    if (m) slug = m[1];
+    const t = raw.match(/[?&]t=([^&#\s]+)/);
+    if (t) token = t[1];
+    if (!slug) {
+      const tb = tables.find((x) => x.public_token === token);
+      const r = tb && restaurants.find((x) => x.id === tb.restaurant_id);
+      if (r) slug = r.slug;
     }
-
-    let isMounted = true;
-
-    async function startCamera() {
-      setCameraError(null);
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error('Camera not supported in this browser.');
-        }
-
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' }
-        });
-
-        if (!isMounted) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      } catch (err: any) {
-        if (isMounted) {
-          setCameraError(
-            err.message || 'Unable to access camera. Please pick a table below or enter a code.'
-          );
-        }
-      }
-    }
-
-    startCamera();
-
-    return () => {
-      isMounted = false;
-      stopCamera();
-    };
-  }, [isOpen, activeTab]);
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-  };
-
-  const handleLaunchTable = (slug: string, token: string) => {
-    // Check if restaurant is in store; if not, create it
-    const existing = restaurants.find((r) => r.slug === slug);
-    if (!existing) {
-      const dirEntry = PUNE_RESTAURANT_DIRECTORY.find(
-        (p) => p.name.toLowerCase().replace(/[^a-z0-9]/g, '-') === slug || p.name.toLowerCase().includes(slug)
-      );
-
-      const name = dirEntry?.name || slug.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
-      addRestaurant({
-        id: `rest-${slug}-custom`,
-        slug: slug,
-        name: name,
-        cuisine: dirEntry?.cuisine || 'Multi-Cuisine Dining',
-        logo_url: dirEntry?.imageUrl || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=200&auto=format&fit=crop',
-        brand_colors: {
-          primary: '#E85D04',
-          background: '#FDFBF7',
-          text: '#1C1917',
-          accent: '#C84B00'
-        },
-        currency: 'INR',
-        tax_rate_percent: 5.0
-      });
-    }
-
+    if (!slug || !token) return false;
     onClose();
-    navigate(`/r/${slug}/menu?t=${token}`);
-  };
+    navigate(`/r/${slug}/menu?t=${encodeURIComponent(token)}`);
+    return true;
+  }, [defaultRestaurantSlug, navigate, onClose, restaurants, tables]);
 
-  const handleManualSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!manualCode.trim()) return;
+  // Camera + QR decoding
+  useEffect(() => {
+    if (!isOpen) return;
+    done.current = false; setFound(false); setMsg(''); setTyping(false); setCode(''); setCamOk(null);
+    let stopped = false; let raf = 0; let last = 0;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-    let targetSlug = defaultRestaurantSlug || '';
-    let targetToken = manualCode.trim();
-
-    // Check if full URL was pasted: e.g. /#/r/your-restaurant/menu?t=your-table-code
-    if (manualCode.includes('/r/')) {
-      const parts = manualCode.split('/r/')[1].split('/menu');
-      if (parts[0]) targetSlug = parts[0];
-      if (manualCode.includes('?t=')) {
-        targetToken = manualCode.split('?t=')[1].split('&')[0];
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      const v = videoRef.current;
+      if (!v || done.current || !ctx || v.readyState < 2 || t - last < 120) return;
+      last = t;
+      const w = 480; const h = Math.round((v.videoHeight / v.videoWidth) * w) || 360;
+      canvas.width = w; canvas.height = h;
+      ctx.drawImage(v, 0, 0, w, h);
+      const res = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+      if (res?.data) {
+        done.current = true; setFound(true);
+        window.setTimeout(() => { if (!open(res.data)) { done.current = false; setFound(false); setMsg('That QR code is not a Menuz table.'); } }, 350);
       }
-    }
+    };
 
-    if (!targetSlug) {
-      const t = tables.find((tb) => tb.public_token === targetToken);
-      const r = t && restaurants.find((x) => x.id === t.restaurant_id);
-      if (r) targetSlug = r.slug;
-    }
-    if (!targetSlug) {
-      setScannedResult('That table code was not recognised. Please check it and try again.');
-      return;
-    }
-    handleLaunchTable(targetSlug, targetToken);
-  };
+    (async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera');
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        if (stopped) { s.getTracks().forEach((x) => x.stop()); return; }
+        streamRef.current = s;
+        if (videoRef.current) { videoRef.current.srcObject = s; await videoRef.current.play().catch(() => {}); }
+        setCamOk(true);
+        raf = requestAnimationFrame(tick);
+      } catch { if (!stopped) { setCamOk(false); setTyping(true); } }
+    })();
 
-  // Simulate instant QR scan detection
-  const handleSimulateScan = (slug: string, token: string, label: string) => {
-    setScannedResult(`Found: ${label}`);
-    setIsScanning(false);
-    setTimeout(() => {
-      handleLaunchTable(slug, token);
-    }, 700);
-  };
+    return () => { stopped = true; cancelAnimationFrame(raf); streamRef.current?.getTracks().forEach((x) => x.stop()); streamRef.current = null; };
+  }, [isOpen, open]);
 
   if (!isOpen) return null;
 
+  const corner = (pos: string) => (
+    <span className={`absolute w-9 h-9 ${pos}`} style={{ borderColor: found ? '#6CF0B8' : '#fff', borderStyle: 'solid', borderWidth: 0, transition: 'border-color .2s' }} />
+  );
+
   return createPortal(
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 99999
-      }}
-      data-mz-overlay
-      className="bg-[#FFFFFF]/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
-    >
-      <div className="bg-[#F5F1E8] rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-black/[0.06] flex flex-col relative animate-in fade-in zoom-in-95 duration-200">
-        {/* Modal Header */}
-        <div className="bg-gradient-to-r from-[#FFFFFF] via-[#F5F1E8] to-[#FFFFFF] text-[#141414] p-4.5 px-5 flex items-center justify-between">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#F4511E]/20 text-[#2D4A3E] flex items-center justify-center border border-[#F4511E]/30">
-              <QrCode className="w-4.5 h-4.5" />
-            </div>
-            <div>
-              <h3 className="font-serif font-bold text-base text-[#141414]">Scan Table QR</h3>
-              <p className="text-[11px] text-[#6E6E6E]">Unlock your digital menu &amp; instant rewards</p>
-            </div>
-          </div>
+    <div data-mz-overlay role="dialog" aria-label="Scan table QR code" className="fixed inset-0 z-[99999] bg-black text-white overflow-hidden">
+      <video ref={videoRef} playsInline muted className="absolute inset-0 w-full h-full object-cover" style={{ opacity: camOk ? 1 : 0, transition: 'opacity .3s' }} />
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 46%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 150px, rgba(0,0,0,.55) 260px)' }} aria-hidden />
 
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[#F5F1E8] hover:bg-black/[0.04] text-[#6E6E6E] hover:text-[#141414] flex items-center justify-center transition-colors"
-          >
-            <X className="w-4 h-4" />
+      <button type="button" onClick={onClose} aria-label="Close" className="glass-dark absolute left-4 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer" style={{ top: 'calc(var(--mz-top) + 12px)' }}>
+        <X className="w-5 h-5" />
+      </button>
+
+      {/* the frame */}
+      <div className="absolute left-1/2 -translate-x-1/2" style={{ top: '46%', width: 'min(66vw, 280px)', aspectRatio: '1', transform: 'translate(-50%, -50%)' }} aria-hidden>
+        <span className="absolute top-0 left-0 w-9 h-9 rounded-tl-[18px]" style={{ borderTop: `3px solid ${found ? '#6CF0B8' : '#fff'}`, borderLeft: `3px solid ${found ? '#6CF0B8' : '#fff'}` }} />
+        <span className="absolute top-0 right-0 w-9 h-9 rounded-tr-[18px]" style={{ borderTop: `3px solid ${found ? '#6CF0B8' : '#fff'}`, borderRight: `3px solid ${found ? '#6CF0B8' : '#fff'}` }} />
+        <span className="absolute bottom-0 left-0 w-9 h-9 rounded-bl-[18px]" style={{ borderBottom: `3px solid ${found ? '#6CF0B8' : '#fff'}`, borderLeft: `3px solid ${found ? '#6CF0B8' : '#fff'}` }} />
+        <span className="absolute bottom-0 right-0 w-9 h-9 rounded-br-[18px]" style={{ borderBottom: `3px solid ${found ? '#6CF0B8' : '#fff'}`, borderRight: `3px solid ${found ? '#6CF0B8' : '#fff'}` }} />
+      </div>
+
+      <div className="absolute left-0 right-0 text-center px-8" style={{ top: 'calc(46% + min(33vw, 140px) + 28px)' }}>
+        <p className="text-[19px] font-semibold">{found ? 'Got it' : camOk === false ? 'Camera is off' : 'Scan the QR on your table'}</p>
+        {(msg || camOk === false) && <p className="mt-1.5 text-[15px]" style={{ color: 'rgba(255,255,255,.75)' }} role="status">{msg || 'Allow the camera, or type your table code.'}</p>}
+      </div>
+
+      <div className="absolute left-0 right-0 flex justify-center px-6" style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 16px) + 18px)' }}>
+        {!typing ? (
+          <button type="button" onClick={() => setTyping(true)} className="glass-dark h-12 px-5 rounded-full flex items-center gap-2 text-[16px] font-semibold cursor-pointer">
+            <Keyboard className="w-5 h-5" /> Type table code instead
           </button>
-        </div>
-
-        {/* Navigation Tabs */}
-        <div className="flex border-b border-black/[0.08] bg-[#FFFFFF]/[0.03]/60 p-1.5 gap-1.5 text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setActiveTab('camera')}
-            className={`flex-1 py-2 rounded-xl flex items-center justify-center space-x-1.5 transition-all ${
-              activeTab === 'camera'
-                ? 'bg-white text-[#2D4A3E] shadow-sm font-bold border border-black/[0.08]'
-                : 'text-[#6E6E6E] hover:text-[#141414]'
-            }`}
-          >
-            <Camera className="w-3.5 h-3.5" />
-            <span>Camera Scanner</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('manual')}
-            className={`flex-1 py-2 rounded-xl flex items-center justify-center space-x-1.5 transition-all ${
-              activeTab === 'manual'
-                ? 'bg-white text-[#2D4A3E] shadow-sm font-bold border border-black/[0.08]'
-                : 'text-[#6E6E6E] hover:text-[#141414]'
-            }`}
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span>Enter Code</span>
-          </button>
-        </div>
-
-        {/* Content Body */}
-        <div className="p-5">
-          {/* TAB 1: CAMERA SCANNER */}
-          {activeTab === 'camera' && (
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="relative w-full aspect-square max-w-[280px] bg-[#FFFFFF] rounded-3xl overflow-hidden shadow-inner border-2 border-black/[0.08] flex items-center justify-center">
-                {/* Live video feed if available */}
-                <video
-                  ref={videoRef}
-                  playsInline
-                  autoPlay
-                  muted
-                  className={`w-full h-full object-cover ${cameraError ? 'hidden' : 'block'}`}
-                />
-
-                {/* Laser scan animation overlay */}
-                <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-6">
-                  {/* Viewfinder Target corners */}
-                  <div className="w-full h-full border-2 border-dashed border-[#F4511E]/60 rounded-2xl relative">
-                    <div className="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-[#F4511E] rounded-tl-xl" />
-                    <div className="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-[#F4511E] rounded-tr-xl" />
-                    <div className="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-[#F4511E] rounded-bl-xl" />
-                    <div className="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-[#F4511E] rounded-br-xl" />
-
-                    {/* Animated scanning laser */}
-                    <div className="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#F4511E] to-transparent shadow-[0_0_15px_#F59E0B] animate-bounce" />
-                  </div>
-                </div>
-
-                {/* Fallback if camera permission is not granted */}
-                {cameraError && (
-                  <div className="absolute inset-0 bg-[#FFFFFF]/90 p-5 flex flex-col items-center justify-center text-[#141414] space-y-2.5">
-                    <div className="w-12 h-12 rounded-2xl bg-[#F4511E]/20 text-[#2D4A3E] flex items-center justify-center">
-                      <Camera className="w-6 h-6" />
-                    </div>
-                    <p className="text-xs font-semibold text-[#2D4A3E]">Point Camera at Table QR</p>
-                    <p className="text-[11px] text-[#7A7A7A] max-w-[200px] leading-relaxed">
-                      Camera isn't available. Enter the table code instead.
-                    </p>
-                  </div>
-                )}
-
-                {/* Success feedback */}
-                {scannedResult && (
-                  <div className="absolute inset-0 bg-[#E6F1EA] text-[#141414] flex flex-col items-center justify-center space-y-2 p-4 animate-in fade-in">
-                    <CheckCircle2 className="w-10 h-10 text-[#2F7A4F] animate-bounce" />
-                    <p className="text-sm font-bold">{scannedResult}</p>
-                    <p className="text-xs text-[#2F7A4F]">Opening Digital Menu...</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-[#3A3A3A]">
-                  Align the table QR sticker within the square
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: MANUAL CODE ENTRY */}
-          {activeTab === 'manual' && (
-            <form onSubmit={handleManualSubmit} className="space-y-4">
-              <div className="space-y-1.5 text-left">
-                <label className="text-xs font-bold text-[#3A3A3A]">
-                  Table Token or Menuz URL:
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={manualCode}
-                    onChange={(e) => setManualCode(e.target.value)}
-                    placeholder="Paste the table code or menu link"
-                    className="w-full py-2.5 px-3.5 pl-9 rounded-xl border border-black/[0.08] text-xs focus:outline-none focus:border-[#F4511E] bg-[#FFFFFF]/[0.03] text-[#141414]"
-                  />
-                  <QrCode className="w-4 h-4 text-[#7A7A7A] absolute left-3 top-3" />
-                </div>
-                <p className="text-[10px] text-[#7A7A7A]">
-                  You can paste a direct table token or full menu URL from your printed QR card.
-                </p>
-              </div>
-
-              <button
-                type="submit"
-                disabled={!manualCode.trim()}
-                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#F4511E] to-[#F4511E] hover:brightness-105 active:scale-95 text-white font-serif text-xs font-bold  transition-all disabled:opacity-50"
-              >
-                Open Table Menu ↗
-              </button>
-
-              <div className="pt-2 border-t border-black/[0.08]">
-                <p className="text-[11px] text-[#6E6E6E] text-center mb-2">Popular quick tokens:</p>
-                <div className="flex flex-wrap gap-1.5 justify-center">
-                  {['token-malaka-spice-04'].map((tok) => (
-                    <button
-                      key={tok}
-                      type="button"
-                      onClick={() => setManualCode(tok)}
-                      className="text-[10px] font-mono bg-[#FFFFFF]/[0.04] hover:bg-[#F4511E]/10 border border-black/[0.08] text-[#6E6E6E] px-2 py-1 rounded-lg transition-colors"
-                    >
-                      {tok}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </form>
-          )}
-        </div>
-
-        {/* Modal Footer */}
-        <div className="bg-black/[0.04] border-t border-black/[0.08] p-3 px-5 flex items-center justify-between text-[11px] text-[#6E6E6E]">
-          <div className="flex items-center space-x-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Scan the table QR to see the menu</span>
-          </div>
-
-          <button
-            onClick={() => {
-              onClose();
-              navigate('/');
-            }}
-            className="text-[#2D4A3E] hover:underline font-semibold"
-          >
-            Explore all restaurants →
-          </button>
-        </div>
+        ) : (
+          <form className="w-full max-w-sm flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!code.trim()) return; if (!open(code)) setMsg('That table code was not recognised. Please check it.'); }}>
+            <input autoFocus value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); }} placeholder="Table code" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="flex-1 min-w-0 h-14 rounded-2xl px-4 text-[17px] text-[#141414] bg-white outline-none" />
+            <button type="submit" aria-label="Open table" className="w-14 h-14 rounded-2xl flex items-center justify-center text-white cursor-pointer" style={{ background: '#F4511E' }}><ArrowRight className="w-6 h-6" /></button>
+          </form>
+        )}
       </div>
     </div>,
     document.body
   );
 };
+
+export default QrScannerModal;

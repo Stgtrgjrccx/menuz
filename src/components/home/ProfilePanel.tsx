@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Cake, Check, Gift, MapPin, Pencil, Grid3x3, Lock, Star, Trophy } from 'lucide-react';
+import { Cake, Check, Gift, MapPin, Pencil, Utensils, Grid3x3, Lock, Star, Trophy } from 'lucide-react';
 import { useRestaurantStore } from '../../store/restaurantStore';
 import { getDinerProfile, publicDinerName, signOutDiner, DinerProfile } from '../../utils/dinerProfile';
 import { DinerPhoto, listPhotos } from '../../utils/photoStore';
@@ -7,13 +7,14 @@ import { getPrizes, Prize } from '../../utils/prizeState';
 import { TIERS, getActivity, nextTier, tierFor } from '../../utils/tiers';
 import { TierBadge } from '../TierBadge';
 import { AuthCard } from './AuthCard';
+import { VisitsPanel } from './VisitsPanel';
 import { EditProfileSheet } from './EditProfileSheet';
 import { ProfileExtras, getExtras, saveExtras } from '../../utils/profileExtras';
 import { PhotoGrid } from './PhotoGrid';
 import { buildDinerBoard } from './LeaderboardPanel';
 
 const C = { ink: '#141414', grey: '#6E6E6E', orange: '#F4511E', green: '#2D4A3E' };
-type Section = 'photos' | 'prizes' | 'badges' | 'activity';
+type Section = 'photos' | 'visits' | 'prizes' | 'badges' | 'activity';
 
 export const ProfilePanel: React.FC = () => {
   const orders = useRestaurantStore((s) => s.orders);
@@ -46,7 +47,7 @@ export const ProfilePanel: React.FC = () => {
     </div>
   );
 
-  const sections: Array<[Section, string, React.ElementType]> = [['photos', 'Photos', Grid3x3], ['prizes', 'Prizes', Gift], ['badges', 'Badges', Trophy], ['activity', 'Activity', Star]];
+  const sections: Array<[Section, string, React.ElementType]> = [['photos', 'Photos', Grid3x3], ['visits', 'Visits', Utensils], ['prizes', 'Prizes', Gift], ['badges', 'Badges', Trophy], ['activity', 'Activity', Star]];
 
   return (
     <div className="mz-scroll-root absolute inset-0 overflow-y-auto overscroll-contain pb-32" data-testid="profile">
@@ -94,10 +95,10 @@ export const ProfilePanel: React.FC = () => {
           <AuthCard title="Create your profile" onChange={(p) => setProfile(p)} />
         )}
 
-        <div className="glass rounded-[22px] p-1 mt-5 mb-3 grid grid-cols-4 gap-1" role="tablist" aria-label="Profile sections">
+        <div className="glass rounded-[22px] p-1 mt-5 mb-3 grid grid-cols-5 gap-0.5" role="tablist" aria-label="Profile sections">
           {sections.map(([id, label, Icon]) => (
             <button key={id} type="button" role="tab" aria-selected={section === id} onClick={() => setSection(id)}
-              className="h-[58px] rounded-[18px] text-[12px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer"
+              className="h-[58px] rounded-[18px] text-[11px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer"
               style={section === id ? { background: 'rgba(20,20,20,0.88)', color: '#fff', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.25)' } : { color: '#3A3A3A' }}>
               <Icon className="w-5 h-5" /> {label}
             </button>
@@ -111,6 +112,8 @@ export const ProfilePanel: React.FC = () => {
             {!profile && photos.length > 0 && <p className="text-[12px] text-center mt-1" style={{ color: C.grey }}>Sign up to keep these with your account.</p>}
           </>
         )}
+
+        {section === 'visits' && <VisitsPanel embedded onOpenSlug={(slug) => { try { sessionStorage.setItem('menuz_return_tab', 'profile'); } catch { /* ignore */ } window.location.hash = `#/r/${slug}/menu?t=token-${slug}-01`; }} />}
 
         {section === 'prizes' && (
           <div>

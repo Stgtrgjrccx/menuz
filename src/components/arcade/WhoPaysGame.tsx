@@ -1,31 +1,21 @@
 import React, { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 
-type Stakes = 'family' | 'friends' | 'bill';
-const STAKES: Array<[Stakes, string]> = [['family', 'Family'], ['friends', 'Friends'], ['bill', 'The bill']];
-const OUTCOMES: Record<Stakes, Array<{ tag: string; text: string }>> = {
-  family: [
-    { tag: 'Roar', text: 'Roars like a lion for five seconds.' },
-    { tag: 'Star turn', text: 'Sings the chorus of a favourite cartoon song.' },
-    { tag: 'Compliments', text: 'Gives everyone at the table a compliment.' },
-    { tag: 'Funny face', text: 'Pulls the funniest face for the group photo.' },
-    { tag: 'Treat', text: 'Lucky one. Picks the dessert for the table.' }
-  ],
-  friends: [
-    { tag: 'Photographer', text: 'Takes and posts the table selfie.' },
-    { tag: 'Drinks round', text: 'Buys the next round of drinks.' },
-    { tag: 'Accent', text: 'Speaks in a fancy accent until the food arrives.' },
-    { tag: 'Share the fries', text: 'Shares half their starter with everyone.' },
-    { tag: 'Immunity', text: 'Free pass. Safe from every forfeit today.' }
-  ],
-  bill: [
-    { tag: 'Pays the bill', text: 'Pays the entire bill for the table.' },
-    { tag: 'Desserts', text: 'Pays for all desserts and coffees.' },
-    { tag: 'Drinks tab', text: 'Covers the whole drinks tab.' },
-    { tag: 'The tip', text: 'Covers the tip and service charge.' },
-    { tag: 'Next dinner', text: 'Hosts everyone at the next dinner.' }
-  ]
-};
+const OUTCOMES: Array<{ tag: string; text: string }> = [
+  { tag: 'Pays the bill', text: 'Pays the entire bill for the table.' },
+  { tag: 'Desserts', text: 'Pays for all desserts and coffees.' },
+  { tag: 'Drinks tab', text: 'Covers the whole drinks tab.' },
+  { tag: 'The tip', text: 'Covers the tip and service charge.' },
+  { tag: 'Next dinner', text: 'Hosts everyone at the next dinner.' },
+  { tag: 'Drinks round', text: 'Buys the next round of drinks.' },
+  { tag: 'Photographer', text: 'Takes and posts the table selfie.' },
+  { tag: 'Share the fries', text: 'Shares half their starter with everyone.' },
+  { tag: 'Accent', text: 'Speaks in a fancy accent until the food arrives.' },
+  { tag: 'Roar', text: 'Roars like a lion for five seconds.' },
+  { tag: 'Star turn', text: 'Sings the chorus of a favourite song.' },
+  { tag: 'Compliments', text: 'Gives everyone at the table a compliment.' },
+  { tag: 'Immunity', text: 'Free pass. Safe from every forfeit today.' }
+];
 const SEG = [
   { bg: '#2D4A3E', fg: '#FFFFFF' }, { bg: '#F4511E', fg: '#FFFFFF' }, { bg: '#F5F1E8', fg: '#141414' }, { bg: '#141414', fg: '#FFFFFF' },
   { bg: '#4E7566', fg: '#FFFFFF' }, { bg: '#FF8A5B', fg: '#141414' }, { bg: '#E8DCC8', fg: '#141414' }, { bg: '#3A3A3A', fg: '#FFFFFF' }
@@ -34,7 +24,6 @@ const SEG = [
 export const WhoPaysGame: React.FC = () => {
   const [names, setNames] = useState<string[]>(['Guest 1', 'Guest 2', 'Guest 3', 'Guest 4']);
   const [input, setInput] = useState('');
-  const [stakes, setStakes] = useState<Stakes>('bill');
   const [rot, setRot] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<{ name: string; tag: string; text: string } | null>(null);
@@ -53,7 +42,7 @@ export const WhoPaysGame: React.FC = () => {
     setRot(target);
     window.setTimeout(() => {
       setSpinning(false);
-      const o = OUTCOMES[stakes][Math.floor(Math.random() * OUTCOMES[stakes].length)];
+      const o = OUTCOMES[Math.floor(Math.random() * OUTCOMES.length)];
       setResult({ name: names[win], ...o });
     }, 4300);
   };
@@ -62,12 +51,6 @@ export const WhoPaysGame: React.FC = () => {
 
   return (
     <div className="w-full">
-      <div className="glass rounded-full p-1 flex gap-1 mb-4" role="radiogroup" aria-label="Stakes">
-        {STAKES.map(([id, label]) => (
-          <button key={id} type="button" role="radio" aria-checked={stakes === id} onClick={() => { setStakes(id); setResult(null); }} className="flex-1 h-10 rounded-full text-[14px] font-semibold cursor-pointer" style={stakes === id ? { background: '#F4511E', color: '#fff' } : { color: '#3A3A3A' }}>{label}</button>
-        ))}
-      </div>
-
       <div className="relative mx-auto" style={{ width: 'min(78vw, 320px)', aspectRatio: '1' }}>
         <div className="absolute left-1/2 -top-1 -translate-x-1/2 z-10" style={{ width: 0, height: 0, borderLeft: '12px solid transparent', borderRight: '12px solid transparent', borderTop: '22px solid #141414', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.3))' }} aria-hidden />
         <div className="w-full h-full rounded-full" style={{ background: `conic-gradient(from 0deg, ${gradient})`, transform: `rotate(${rot}deg)`, transition: spinning ? 'transform 4.2s cubic-bezier(.12,.72,.12,1)' : 'none', boxShadow: '0 0 0 5px #fff, 0 12px 32px rgba(20,20,20,.22)' }}>

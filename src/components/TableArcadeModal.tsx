@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronLeft, Dices, Spade, X } from 'lucide-react';
+import { ChevronLeft, Dices, Grid2x2, Spade, Type, X, Hash } from 'lucide-react';
 import { SolitaireGame } from './arcade/SolitaireGame';
 import { WhoPaysGame } from './arcade/WhoPaysGame';
 import { TriviaGame } from './arcade/TriviaGame';
+import { MemoryGame } from './arcade/MemoryGame';
+import { WordScramble } from './arcade/WordScramble';
+import { TicTacToe } from './arcade/TicTacToe';
 import type { TriviaDifficulty } from './arcade/triviaData';
 
 export interface TableArcadeModalProps {
@@ -14,19 +17,21 @@ export interface TableArcadeModalProps {
   mode?: 'arcade' | 'trivia';
   /** Chosen by the restaurant when it publishes a live trivia. Diners cannot change it. */
   triviaDifficulty?: TriviaDifficulty;
+  /** Dish photos of this restaurant, used by the memory game. */
+  photos?: string[];
 }
 
-type Game = 'home' | 'whopays' | 'solitaire';
+type Game = 'home' | 'whopays' | 'solitaire' | 'memory' | 'words' | 'tictactoe';
 const AURORA = 'radial-gradient(120% 55% at 10% 0%, rgba(244,81,30,0.16), transparent 60%), radial-gradient(110% 55% at 100% 30%, rgba(45,74,62,0.22), transparent 62%), #F5F1E8';
 
 /** Full-screen, opaque. Nothing of the menu shows behind it and the menu cannot be scrolled while it is open. */
-export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({ isOpen, onClose, tableLabel = 'Table 1', restaurantName = 'Menuz', mode = 'arcade', triviaDifficulty = 'medium' }) => {
+export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({ isOpen, onClose, tableLabel = 'Table 1', restaurantName = 'Menuz', mode = 'arcade', triviaDifficulty = 'medium', photos = [] }) => {
   const [game, setGame] = useState<Game>('home');
   const [draw3, setDraw3] = useState(true);
   useEffect(() => { if (isOpen) setGame('home'); }, [isOpen]);
   if (!isOpen) return null;
 
-  const title = mode === 'trivia' ? 'LIVE TRIVIA' : game === 'whopays' ? 'WHO PAYS?' : game === 'solitaire' ? 'SOLITAIRE' : 'TABLE ARCADE';
+  const title = mode === 'trivia' ? 'LIVE TRIVIA' : game === 'whopays' ? 'WHO PAYS?' : game === 'solitaire' ? 'SOLITAIRE' : game === 'memory' ? 'MEMORY' : game === 'words' ? 'WORDS' : game === 'tictactoe' ? 'TIC TAC TOE' : 'TABLE ARCADE';
   const inGame = mode === 'arcade' && game !== 'home';
 
   return (
@@ -56,16 +61,27 @@ export const TableArcadeModal: React.FC<TableArcadeModalProps> = ({ isOpen, onCl
                 <Dices className="absolute -right-3 -bottom-3 w-36 h-36 opacity-20 rotate-12" aria-hidden />
               </button>
 
-              <button type="button" onClick={() => setGame('solitaire')} className="glass-strong w-full text-left rounded-[26px] p-5 flex items-center gap-4 cursor-pointer active:scale-[0.99] transition-transform">
-                <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-white shrink-0" style={{ background: '#2D4A3E' }}><Spade className="w-7 h-7" /></span>
-                <span className="min-w-0"><span className="block text-[19px] font-semibold">Solitaire</span><span className="block text-[14px]" style={{ color: '#6E6E6E' }}>Classic cards. Drag to move.</span></span>
-              </button>
+              <div className="grid grid-cols-2 gap-3.5">
+                {([
+                  ['solitaire', 'Solitaire', 'Drag the cards', Spade, '#2D4A3E'],
+                  ['memory', 'Memory match', 'Find the dish pairs', Grid2x2, '#F4511E'],
+                  ['words', 'Word scramble', 'Unscramble the food', Type, '#141414'],
+                  ['tictactoe', 'Tic tac toe', 'You vs phone, or two', Hash, '#4E7566']
+                ] as const).map(([id, name, sub, Icon, bg]) => (
+                  <button key={id} type="button" onClick={() => setGame(id as Game)} className="glass-strong text-left rounded-[26px] p-4 flex flex-col gap-3 min-h-[148px] cursor-pointer active:scale-[0.98] transition-transform">
+                    <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-white" style={{ background: bg, boxShadow: 'inset 0 1px 0 rgba(255,255,255,.3)' }}><Icon className="w-6 h-6" /></span>
+                    <span className="mt-auto"><span className="block text-[18px] font-semibold leading-tight">{name}</span><span className="block text-[13px] mt-0.5" style={{ color: '#6E6E6E' }}>{sub}</span></span>
+                  </button>
+                ))}
+              </div>
 
-              <p className="text-[13px] text-center pt-2" style={{ color: '#6E6E6E' }}>More table games are coming.</p>
             </div>
           )}
 
           {mode === 'arcade' && game === 'whopays' && <WhoPaysGame />}
+          {mode === 'arcade' && game === 'memory' && <MemoryGame photos={photos} />}
+          {mode === 'arcade' && game === 'words' && <WordScramble />}
+          {mode === 'arcade' && game === 'tictactoe' && <TicTacToe />}
 
           {mode === 'arcade' && game === 'solitaire' && (
             <>

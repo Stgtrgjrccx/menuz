@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useSwipeBack } from '../utils/useSwipeBack';
 import { TRIVIA_ALWAYS_ON, hasSaraAi, hasTableOrder } from '../config/features';
+import { AboutBlurb, StorySection } from '../components/menu/RestaurantAbout';
 import { togglePlace, toggleDish, useSaved } from '../utils/saved';
 import { MenuFab } from '../components/menu/MenuFab';
 import { WinSheet } from '../components/menu/WinSheet';
@@ -921,6 +922,8 @@ export const DinerMenu: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════ */}
       <main className="max-w-xl mx-auto px-4 md:px-0" style={{ paddingTop: 'calc(var(--mz-top) + 64px)' }}>
         {/* Sticky Category Pill Rail */}
+        <AboutBlurb slug={targetRestaurant.slug} />
+
         <section style={{ top: 'calc(var(--mz-top) + 63px)' }} className="glass-strong glass-bar sticky z-20 py-2.5 -mx-4 px-4 overflow-x-auto no-scrollbar flex items-center space-x-2">
           <button
             type="button"
@@ -1305,6 +1308,7 @@ export const DinerMenu: React.FC = () => {
             </button>
           </div>
         </div>
+        <StorySection slug={targetRestaurant.slug} name={targetRestaurant.name || 'Restaurant'} photos={menuItems.filter((m: any) => m.restaurant_id === targetRestaurant.id).map((m: any) => m.image_url).filter(Boolean)} />
       </main>
 
       {/* Sticky Bottom Contextual Order Tray */}
@@ -1449,6 +1453,7 @@ export const DinerMenu: React.FC = () => {
 
       {/* Table Arcade Modal (Solitaire, Crossword, Table Trivia & Who Pays The Bill) */}
       <TableArcadeModal
+        photos={menuItems.filter((m: any) => m.restaurant_id === targetRestaurant.id).map((m: any) => m.image_url).filter(Boolean)}
         isOpen={isTableArcadeOpen}
         onClose={() => setIsTableArcadeOpen(false)}
         tableLabel={activeTable?.label || 'Table 1'}

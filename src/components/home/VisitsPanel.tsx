@@ -8,7 +8,7 @@ const C = { ink: '#141414', grey: '#6E6E6E', orange: '#F4511E', green: '#2D4A3E'
 type Sub = 'visits' | 'places' | 'dishes';
 
 /** My visits: where the diner has eaten, plus the places and dishes they saved. */
-export const VisitsPanel: React.FC<{ onOpenSlug: (slug: string) => void }> = ({ onOpenSlug }) => {
+export const VisitsPanel: React.FC<{ onOpenSlug: (slug: string) => void; embedded?: boolean }> = ({ onOpenSlug, embedded }) => {
   const orders = useRestaurantStore((s) => s.orders);
   const restaurants = useRestaurantStore((s) => s.restaurants);
   const profile = getDinerProfile();
@@ -43,12 +43,14 @@ export const VisitsPanel: React.FC<{ onOpenSlug: (slug: string) => void }> = ({ 
   const empty = (t: string) => <p className="text-center text-[15px] py-12 px-6" style={{ color: C.grey }}>{t}</p>;
 
   return (
-    <div className="mz-scroll-root absolute inset-0 overflow-y-auto overscroll-contain pb-36" data-testid="visits">
-      <div className="max-w-[560px] mx-auto px-4 pt-3">
-        <div className="flex items-center gap-2 mb-3">
-          <Utensils className="w-5 h-5" style={{ color: C.orange }} aria-hidden />
-          <h2 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 28, letterSpacing: 0.5 }}>MY VISITS</h2>
-        </div>
+    <div className={embedded ? '' : 'mz-scroll-root absolute inset-0 overflow-y-auto overscroll-contain pb-36'} data-testid="visits">
+      <div className={embedded ? '' : 'max-w-[560px] mx-auto px-4 pt-3'}>
+        {!embedded && (
+          <div className="flex items-center gap-2 mb-3">
+            <Utensils className="w-5 h-5" style={{ color: C.orange }} aria-hidden />
+            <h2 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 28, letterSpacing: 0.5 }}>MY VISITS</h2>
+          </div>
+        )}
         <div className="glass rounded-[20px] p-1 grid grid-cols-3 gap-1 mb-3" role="tablist">
           {tabs.map(([id, label, n]) => (
             <button key={id} type="button" role="tab" aria-selected={sub === id} onClick={() => setSub(id)}
