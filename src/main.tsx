@@ -2,6 +2,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
+import { installOverlayScrollLock } from './utils/overlayScrollLock'
+
+installOverlayScrollLock()
 
 // Prevent legacy PWA shortcuts or stale bookmarks from hijacking the customer site into Admin HQ
 if (typeof window !== 'undefined' && !window.location.pathname.includes('/hq')) {

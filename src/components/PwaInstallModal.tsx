@@ -136,7 +136,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
 
       {/* ── Interactive Installation Walkthrough Modal ── */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+        <div data-mz-overlay className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
           <div className="bg-[#F5F1E8] border border-[#F4511E]/30 rounded-3xl max-w-md w-full p-6 text-[#141414] shadow-2xl relative space-y-5 animate-in zoom-in-95 duration-200">
             <button
               type="button"

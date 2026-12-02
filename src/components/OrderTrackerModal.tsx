@@ -24,7 +24,7 @@ export const OrderTrackerModal: React.FC<OrderTrackerModalProps> = ({ orderId, o
   const currentIdx = STATUS_STEPS.findIndex((s) => s.key === order.status);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={onClose}>
+    <div data-mz-overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onClick={onClose}>
       <div
         className="bg-[#FFFFFF] text-[#141414] rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-black/10 text-center animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}

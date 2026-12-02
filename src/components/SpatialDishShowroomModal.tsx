@@ -257,7 +257,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
     <AnimatePresence>
       <div 
         ref={scrollContainerRef}
-        className="fixed inset-0 z-50 overflow-y-auto bg-[#FFFFFF]/95 backdrop-blur-xl flex flex-col items-center justify-start select-none"
+        data-mz-overlay className="fixed inset-0 z-50 overflow-y-auto bg-[#FFFFFF]/95 backdrop-blur-xl flex flex-col items-center justify-start select-none"
         style={{
           transform: isClosing
             ? 'translateY(100vh) scale(0.92)'

@@ -325,7 +325,7 @@ export const CustomerHomePage: React.FC = () => {
             <PartnerMap token={MAPBOX_TOKEN} partners={mapPartners} selectedId={selected?.id ?? null} onSelect={onSelect} onDeselect={onDeselect} recenterKey={recenterKey} userLocation={userLoc} onReady={onMapReady} />
           </Suspense>
         ) : (
-          <div className="absolute inset-0 overflow-y-auto p-4 pb-28 space-y-3 [&>*]:max-w-[560px] [&>*]:mx-auto [&>*]:block" style={{ paddingTop: topH + 8 }}>
+          <div className="mz-scroll-root absolute inset-0 overflow-y-auto p-4 pb-28 space-y-3 [&>*]:max-w-[560px] [&>*]:mx-auto [&>*]:block" style={{ paddingTop: topH + 8 }}>
             {visible.length === 0 && (
               <p className="text-center text-sm pt-10" style={{ color: C.grey }}>
                 No partner restaurants match this filter yet.
@@ -462,15 +462,19 @@ export const CustomerHomePage: React.FC = () => {
             className="relative flex items-center justify-center rounded-full"
             style={{
               color: '#fff',
-              width: 68,
-              height: 68,
-              marginTop: -26,
-              background: 'rgba(244,81,30,0.9)',
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55), 0 8px 22px rgba(244,81,30,.45), 0 0 0 4px rgba(255,255,255,.7)'
+              // Big and floating normally; the same size as the other buttons while a restaurant card is open.
+              width: selected ? 44 : 68,
+              height: selected ? 44 : 68,
+              marginTop: selected ? 2 : -26,
+              background: 'rgba(244,81,30,0.92)',
+              boxShadow: selected
+                ? 'inset 0 1px 0 rgba(255,255,255,.5), 0 3px 8px rgba(244,81,30,.3), 0 0 0 0px rgba(255,255,255,.7)'
+                : 'inset 0 1px 0 rgba(255,255,255,.55), 0 8px 22px rgba(244,81,30,.45), 0 0 0 4px rgba(255,255,255,.7)',
+              transition: 'width .38s cubic-bezier(.16,1,.3,1), height .38s cubic-bezier(.16,1,.3,1), margin-top .38s cubic-bezier(.16,1,.3,1), box-shadow .38s ease'
             }}
           >
-            <span className="absolute inset-0 rounded-full animate-ping" style={{ background: C.orange, opacity: 0.18 }} aria-hidden />
-            <QrCode className="w-7 h-7 relative" />
+            {!selected && <span className="absolute inset-0 rounded-full animate-ping" style={{ background: C.orange, opacity: 0.18 }} aria-hidden />}
+            <QrCode className="relative" style={{ width: selected ? 22 : 30, height: selected ? 22 : 30, transition: 'width .38s cubic-bezier(.16,1,.3,1), height .38s cubic-bezier(.16,1,.3,1)' }} />
           </button>
           <span className="text-[10px] font-semibold mt-1" style={{ color: C.orange }}>
             Scan

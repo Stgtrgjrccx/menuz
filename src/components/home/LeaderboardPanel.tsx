@@ -191,7 +191,7 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
   );
 
   return (
-    <div className="absolute inset-0 overflow-y-auto px-4 pt-3 pb-32 [&>*]:max-w-[560px] [&>*]:mx-auto" style={{ background: 'transparent' }} data-testid="leaderboard">
+    <div className="mz-scroll-root absolute inset-0 overflow-y-auto px-4 pt-3 pb-32 [&>*]:max-w-[560px] [&>*]:mx-auto" style={{ background: 'transparent' }} data-testid="leaderboard">
       <div className="flex items-center gap-2 mb-1">
         <Trophy className="w-5 h-5" style={{ color: C.orange }} aria-hidden />
         <h2 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 28, letterSpacing: 0.5 }}>LEADERBOARD</h2>

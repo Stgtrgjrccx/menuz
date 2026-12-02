@@ -2,7 +2,7 @@ import { Logo } from '../components/Logo';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useSwipeBack } from '../utils/useSwipeBack';
-import { TRIVIA_ALWAYS_ON, hasSaraAi } from '../config/features';
+import { TRIVIA_ALWAYS_ON, hasSaraAi, hasTableOrder } from '../config/features';
 import { togglePlace, toggleDish, useSaved } from '../utils/saved';
 import { MenuFab } from '../components/menu/MenuFab';
 import { WinSheet } from '../components/menu/WinSheet';
@@ -809,7 +809,7 @@ export const DinerMenu: React.FC = () => {
   }
 
   return (
-    <div ref={mainRef} {...swipe.handlers} style={swipe.style} className="fixed inset-0 w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-[#FFFFFF] text-[#141414] pb-36 font-sans selection:bg-[#F4511E]/30 selection:text-[#141414]">
+    <div ref={mainRef} {...swipe.handlers} style={swipe.style} className="mz-scroll-root fixed inset-0 w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-[#FFFFFF] text-[#141414] pb-36 font-sans selection:bg-[#F4511E]/30 selection:text-[#141414]">
       {/* ═══════════════════════════════════════════════════════════ */}
       {/* LIVE TOAST: WAITER CALLED NOTIFICATION                     */}
       {/* ═══════════════════════════════════════════════════════════ */}
@@ -982,6 +982,23 @@ export const DinerMenu: React.FC = () => {
               Reset All
             </button>
           </div>
+        )}
+
+        {hasSaraAi(targetRestaurant.slug) && (
+          <button
+            type="button"
+            onClick={() => setIsAiOpen(true)}
+            className="glass-strong w-full mt-5 rounded-[24px] p-4 flex items-center gap-3.5 text-left cursor-pointer active:scale-[0.99] transition-transform"
+          >
+            <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style={{ background: 'linear-gradient(145deg,#3C6354,#24402F)' }}>
+              <span className="material-symbols-outlined text-[26px]">auto_awesome</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[17px] font-semibold">Ask Saरा AI</span>
+              <span className="block text-[14px] text-[#6E6E6E]">Not sure what to order? Tell Saरा what you feel like.</span>
+            </span>
+            <span className="material-symbols-outlined text-[#6E6E6E]">chevron_right</span>
+          </button>
         )}
 
         {/* Section Header & View Mode Switcher */}
@@ -1276,7 +1293,7 @@ export const DinerMenu: React.FC = () => {
               className="px-3 py-1.5 rounded-full bg-[#EFE9DD] hover:bg-[#EFE9DD] text-[#141414] text-xs border border-black/10 active:scale-95 transition-transform flex items-center gap-1 cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm text-[#2D4A3E]">auto_awesome</span>
-              <span>Chef AI</span>
+              <span>Saरा AI</span>
             </button>}
             <button
               type="button"
@@ -1377,6 +1394,7 @@ export const DinerMenu: React.FC = () => {
           </span>
           <span className="text-[10px] sm:text-[11px] font-bold mt-0.5">Menu</span>
         </button>
+        {hasTableOrder(targetRestaurant.slug) && (
         <button
           type="button"
           onClick={() => setIsCartOpen(true)}
@@ -1390,6 +1408,7 @@ export const DinerMenu: React.FC = () => {
             </span>
           )}
         </button>
+        )}
         <button
           type="button"
           onClick={handleCallWaiter}

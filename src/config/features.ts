@@ -10,3 +10,13 @@ export const SARA_AI_RESTAURANTS = ['le-plaisir', 'paasha-jw-marriott', 'chitale
 export const TRIVIA_ALWAYS_ON = ['le-plaisir', 'paasha-jw-marriott', 'chitale-bandhu-mithaiwale'];
 
 export const hasSaraAi = (slug?: string) => !!slug && SARA_AI_RESTAURANTS.includes(slug);
+
+/**
+ * Table Order (ordering from the table) is a paid feature. For now it is open to every restaurant.
+ * Later, list only the restaurants that sign up for it, for example ['le-plaisir'].
+ */
+export const TABLE_ORDER_RESTAURANTS = 'all' as 'all' | string[];
+export const hasTableOrder = (slug?: string): boolean => {
+  const list = TABLE_ORDER_RESTAURANTS;
+  return list === 'all' || (!!slug && list.includes(slug));
+};

@@ -293,7 +293,7 @@ export const WinChallengeModal: React.FC<WinChallengeModalProps> = ({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200">
+    <div data-mz-overlay className="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200">
       <div className="bg-[#F5F1E8] border border-[#F4511E]/30 rounded-3xl max-w-lg w-full text-[#141414] shadow-2xl overflow-hidden relative my-auto">
         
         {/* Header */}

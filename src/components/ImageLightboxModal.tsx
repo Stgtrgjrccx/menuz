@@ -145,7 +145,7 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col justify-between select-none touch-none overflow-hidden"
+        data-mz-overlay className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col justify-between select-none touch-none overflow-hidden"
         onClick={onClose}
       >
         {/* Top Floating Control Header */}

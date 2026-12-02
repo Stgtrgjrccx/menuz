@@ -49,7 +49,7 @@ export const ProfilePanel: React.FC = () => {
   const sections: Array<[Section, string, React.ElementType]> = [['photos', 'Photos', Grid3x3], ['prizes', 'Prizes', Gift], ['badges', 'Badges', Trophy], ['activity', 'Activity', Star]];
 
   return (
-    <div className="absolute inset-0 overflow-y-auto overscroll-contain pb-32" data-testid="profile">
+    <div className="mz-scroll-root absolute inset-0 overflow-y-auto overscroll-contain pb-32" data-testid="profile">
       <div className="max-w-[560px] mx-auto px-4 pt-3">
         {profile ? (
           <div className="glass-strong rounded-[28px] p-5">

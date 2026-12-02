@@ -2,6 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../index.css';
 import CustomerApp from './CustomerApp';
+import { installOverlayScrollLock } from '../../utils/overlayScrollLock';
+
+installOverlayScrollLock();
 
 // Unregister any stale Service Worker & clear cache to guarantee instant freshness across mobile devices
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
