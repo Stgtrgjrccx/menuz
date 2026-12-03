@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import jsQR from 'jsqr';
-import { ArrowRight, Keyboard, X } from 'lucide-react';
+import { Nfc, RefreshCw, X } from 'lucide-react';
 import { useRestaurantStore } from '../store/restaurantStore';
 
 interface QrScannerModalProps {
@@ -20,8 +20,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose,
   const streamRef = useRef<MediaStream | null>(null);
   const done = useRef(false);
   const [camOk, setCamOk] = useState<boolean | null>(null);
-  const [typing, setTyping] = useState(false);
-  const [code, setCode] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [msg, setMsg] = useState('');
   const [found, setFound] = useState(false);
 
@@ -46,7 +45,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose,
   // Camera + QR decoding
   useEffect(() => {
     if (!isOpen) return;
-    done.current = false; setFound(false); setMsg(''); setTyping(false); setCode(''); setCamOk(null);
+    done.current = false; setFound(false); setMsg(''); setCamOk(null);
     let stopped = false; let raf = 0; let last = 0;
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -75,11 +74,11 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose,
         if (videoRef.current) { videoRef.current.srcObject = s; await videoRef.current.play().catch(() => {}); }
         setCamOk(true);
         raf = requestAnimationFrame(tick);
-      } catch { if (!stopped) { setCamOk(false); setTyping(true); } }
+      } catch { if (!stopped) setCamOk(false); }
     })();
 
     return () => { stopped = true; cancelAnimationFrame(raf); streamRef.current?.getTracks().forEach((x) => x.stop()); streamRef.current = null; };
-  }, [isOpen, open]);
+  }, [isOpen, open, attempt]);
 
   if (!isOpen) return null;
 
@@ -106,20 +105,16 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose,
 
       <div className="absolute left-0 right-0 text-center px-8" style={{ top: 'calc(46% + min(33vw, 140px) + 28px)' }}>
         <p className="text-[19px] font-semibold">{found ? 'Got it' : camOk === false ? 'Camera is off' : 'Scan the QR on your table'}</p>
-        {(msg || camOk === false) && <p className="mt-1.5 text-[15px]" style={{ color: 'rgba(255,255,255,.75)' }} role="status">{msg || 'Allow the camera, or type your table code.'}</p>}
+        {(msg || camOk === false) && <p className="mt-1.5 text-[15px]" style={{ color: 'rgba(255,255,255,.75)' }} role="status">{msg || 'Allow the camera in your browser settings, then try again.'}</p>}
       </div>
 
-      <div className="absolute left-0 right-0 flex justify-center px-6" style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 16px) + 18px)' }}>
-        {!typing ? (
-          <button type="button" onClick={() => setTyping(true)} className="glass-dark h-12 px-5 rounded-full flex items-center gap-2 text-[16px] font-semibold cursor-pointer">
-            <Keyboard className="w-5 h-5" /> Type table code instead
+      <div className="absolute left-0 right-0 flex flex-col items-center gap-3 px-6" style={{ bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 16px) + 18px)' }}>
+        {camOk === false && (
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="glass-dark h-12 px-5 rounded-full flex items-center gap-2 text-[16px] font-semibold cursor-pointer">
+            <RefreshCw className="w-5 h-5" /> Try again
           </button>
-        ) : (
-          <form className="w-full max-w-sm flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!code.trim()) return; if (!open(code)) setMsg('That table code was not recognised. Please check it.'); }}>
-            <input autoFocus value={code} onChange={(e) => { setCode(e.target.value); setMsg(''); }} placeholder="Table code" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="flex-1 min-w-0 h-14 rounded-2xl px-4 text-[17px] text-[#141414] bg-white outline-none" />
-            <button type="submit" aria-label="Open table" className="w-14 h-14 rounded-2xl flex items-center justify-center text-white cursor-pointer" style={{ background: '#F4511E' }}><ArrowRight className="w-6 h-6" /></button>
-          </form>
         )}
+        <p className="flex items-center gap-2 text-[14px]" style={{ color: 'rgba(255,255,255,.7)' }}><Nfc className="w-4 h-4" /> Or tap your phone on the table&rsquo;s NFC tag</p>
       </div>
     </div>,
     document.body

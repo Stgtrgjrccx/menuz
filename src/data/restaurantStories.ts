@@ -8,7 +8,8 @@ export interface RestaurantStory {
   about: string;
   /** Longer story paragraphs shown at the bottom of the menu. */
   story: string[];
-  people: Array<{ role: string; name: string; note?: string }>;
+  /** `photo` is filled in by the restaurant at sign-up. Until then an illustrated portrait is shown. */
+  people: Array<{ role: string; name: string; note?: string; photo?: string }>;
   facts: Array<{ label: string; value: string }>;
 }
 
