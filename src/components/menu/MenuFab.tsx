@@ -14,7 +14,9 @@ export const MenuFab: React.FC<{
   /** The restaurant has started a live trivia game: show its entry above Win. */
   triviaLive?: boolean;
   onTrivia?: () => void;
-}> = ({ onWin, onShare, winUnlocked, raised, triviaLive, onTrivia }) => {
+  /** Win needs a scanned table (prizes are for diners who are actually there). */
+  showWin?: boolean;
+}> = ({ onWin, onShare, winUnlocked, raised, triviaLive, onTrivia, showWin = true }) => {
   // The two buttons draw the eye with a small hop.
   const [nudge, setNudge] = useState(false);
   useEffect(() => {
@@ -49,7 +51,7 @@ export const MenuFab: React.FC<{
           Live trivia
         </button>
       )}
-      {items.map((it) => (
+      {items.filter((it) => showWin || it.key !== 'win').map((it) => (
         <div key={it.key} className="flex flex-col items-center gap-1 pointer-events-auto">
           <button
             type="button"

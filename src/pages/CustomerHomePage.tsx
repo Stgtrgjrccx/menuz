@@ -176,7 +176,8 @@ export const CustomerHomePage: React.FC = () => {
 
   const openMenu = (v: Venue) => {
     try { sessionStorage.setItem('menuz_return_tab', tab); } catch { /* ignore */ }
-    navigate(`/r/${v.slug}/menu?${v.token ? `t=${v.token}` : 'table=1'}`);
+    // From the home screen a menu is for browsing only. Ordering needs a scanned table.
+    navigate(`/r/${v.slug}/menu?browse=1`);
   };
 
   const soon = (what: string) => {

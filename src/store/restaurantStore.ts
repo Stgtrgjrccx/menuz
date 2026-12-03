@@ -1225,6 +1225,8 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
       setActiveOrderId: (orderId) => set({ activeOrderId: orderId }),
 
       addItemToCart: (newItem) => {
+        // Ordering needs a table that was scanned (QR or NFC). Browsing from the home screen has no table.
+        if (!get().activeTable) return;
         set((state) => {
           const existingIndex = state.cart.findIndex(
             (c) =>
@@ -1265,6 +1267,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
       placeOrder: (notes = '', source = 'menuz') => {
         const state = get();
         if (state.cart.length === 0) return null;
+        if (source === 'menuz' && !state.activeTable) return null;
 
         const currentRest = state.restaurant;
         const currentTable = state.activeTable;

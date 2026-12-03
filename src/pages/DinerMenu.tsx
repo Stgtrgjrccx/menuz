@@ -373,50 +373,32 @@ export const DinerMenu: React.FC = () => {
   };
   const swipe = useSwipeBack(goBack);
 
-  // Table Token Verification
   useEffect(() => {
-    const restTables = tables.filter(
-      (t) =>
-        t.restaurant_id === targetRestaurant.id ||
-        (targetRestaurant.slug && t.restaurant_id.toLowerCase().includes(targetRestaurant.slug.toLowerCase()))
-    );
-    const cleanToken = tableToken.toLowerCase().trim();
-    const matchedTable =
-      (cleanToken
-        ? restTables.find(
-            (t) =>
-              (t.public_token === tableToken ||
-                t.id.toLowerCase() === cleanToken ||
-                t.label.toLowerCase() === cleanToken ||
-                t.label.toLowerCase() === `table ${cleanToken}` ||
-                t.label.toLowerCase() === `table ${cleanToken.replace(/[^0-9]/g, '')}`) &&
-              t.is_active
-          ) ||
-          tables.find(
-            (t) =>
-              (t.public_token === tableToken ||
-                t.id.toLowerCase() === cleanToken ||
-                t.label.toLowerCase() === cleanToken ||
-                t.label.toLowerCase() === `table ${cleanToken}` ||
-                t.label.toLowerCase() === `table ${cleanToken.replace(/[^0-9]/g, '')}`) &&
-              t.is_active
-          )
-        : null) ||
-      restTables[0] ||
-      tables[0] || {
-        id: 'tbl-01',
-        restaurant_id: targetRestaurant?.id || '',
-        label: 'Table 1',
-        public_token: `table-token-01-${targetRestaurant?.slug || 'restaurant'}`,
-        is_active: true
-      };
+    const open = () => setIsQrScannerOpen(true);
+    window.addEventListener('open-qr-scanner', open);
+    return () => window.removeEventListener('open-qr-scanner', open);
+  }, []);
 
-    if (!activeTable || activeTable.id !== matchedTable.id || activeTable.restaurant_id !== matchedTable.restaurant_id) {
-      setActiveTable(matchedTable);
+  // A table is real only when the code in the link (from a QR code or NFC tag) matches one of this restaurant's tables.
+  // Menus opened from the home screen have no table: browsing only.
+  const scannedTable = useMemo(() => {
+    const clean = tableToken.toLowerCase().trim();
+    if (!clean) return null;
+    return tables.find((t) => t.restaurant_id === targetRestaurant.id && t.is_active && (t.public_token || '').toLowerCase() === clean) || null;
+  }, [tableToken, tables, targetRestaurant.id]);
+  const browsing = !scannedTable;
+  const fromHome = searchParams.get('browse') === '1';
+
+  useEffect(() => {
+    if (scannedTable) {
+      if (!activeTable || activeTable.id !== scannedTable.id || activeTable.restaurant_id !== scannedTable.restaurant_id) setActiveTable(scannedTable);
+    } else if (activeTable) {
+      setActiveTable(null);
     }
     setErrorMsg(null);
+    // A menu link without a scanned table only works when it was opened from the home screen.
+    if (!scannedTable && !fromHome && !showHub) navigate('/', { replace: true });
 
-    // Ensure session ID safely
     try {
       if (typeof window !== 'undefined' && 'sessionStorage' in window && window.sessionStorage) {
         if (!window.sessionStorage.getItem('menuz_session_id')) {
@@ -428,7 +410,7 @@ export const DinerMenu: React.FC = () => {
         }
       }
     } catch (e) {}
-  }, [tableToken, tables, setActiveTable, targetRestaurant, activeTable?.id, activeTable?.restaurant_id]);
+  }, [scannedTable?.id, fromHome, setActiveTable, activeTable?.id]);
 
   // Reset selected category, search query, and active dish whenever the venue or route slug changes
   useEffect(() => {
@@ -851,7 +833,7 @@ export const DinerMenu: React.FC = () => {
             </h1>
             <p className="text-[11px] text-[#2D4A3E] flex items-center gap-1.5 font-medium truncate">
               <span className="w-1.5 h-1.5 rounded-full bg-[#88d982] inline-block animate-pulse shrink-0"></span>
-              <span className="truncate">{activeTable ? activeTable.label : 'Table 04'} · {activeTable?.capacity || 2} Guests</span>
+              <span className="truncate">{browsing ? 'Browsing the menu' : `${activeTable?.label || scannedTable?.label} · ${activeTable?.capacity || scannedTable?.capacity || 2} Guests`}</span>
             </p>
           </div>
         </div>
@@ -1230,6 +1212,7 @@ export const DinerMenu: React.FC = () => {
                         <span>Sourcing & Nutrition</span>
                       </button>
 
+                      {browsing ? null : (<>
                       {/* Cart Stepper or Add Button */}
                       {itemQuantity > 0 ? (
                         <div className="flex items-center bg-[#F5F1E8] rounded-full p-0.5 border border-black/10">
@@ -1270,6 +1253,7 @@ export const DinerMenu: React.FC = () => {
                           <span>Add to Order</span>
                         </button>
                       )}
+                      </>)}
                     </div>
                   </div>
                 </article>
@@ -1298,6 +1282,7 @@ export const DinerMenu: React.FC = () => {
               <span className="material-symbols-outlined text-sm text-[#2D4A3E]">auto_awesome</span>
               <span>Saरा AI</span>
             </button>}
+            {!browsing && (
             <button
               type="button"
               onClick={handleCallWaiter}
@@ -1306,6 +1291,7 @@ export const DinerMenu: React.FC = () => {
             >
               {waiterCalled ? 'Alerted' : 'Call Captain'}
             </button>
+            )}
           </div>
         </div>
         <StorySection slug={targetRestaurant.slug} name={targetRestaurant.name || 'Restaurant'} photos={menuItems.filter((m: any) => m.restaurant_id === targetRestaurant.id).map((m: any) => m.image_url).filter(Boolean)} />
@@ -1345,7 +1331,7 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
-      <MenuFab raised={totalCartCount > 0} triviaLive={!!(targetRestaurant as any).trivia_live || TRIVIA_ALWAYS_ON.includes(targetRestaurant.slug)} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
+      <MenuFab showWin={!browsing} raised={totalCartCount > 0} triviaLive={!!(targetRestaurant as any).trivia_live || TRIVIA_ALWAYS_ON.includes(targetRestaurant.slug)} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
       <WinSheet
         isOpen={isWinOpen}
         onClose={() => setIsWinOpen(false)}
@@ -1398,7 +1384,7 @@ export const DinerMenu: React.FC = () => {
           </span>
           <span className="text-[10px] sm:text-[11px] font-bold mt-0.5">Menu</span>
         </button>
-        {hasTableOrder(targetRestaurant.slug) && (
+        {hasTableOrder(targetRestaurant.slug) && !browsing && (
         <button
           type="button"
           onClick={() => setIsCartOpen(true)}
@@ -1413,6 +1399,18 @@ export const DinerMenu: React.FC = () => {
           )}
         </button>
         )}
+        {browsing ? (
+        <button
+          type="button"
+          onClick={() => setIsQrScannerOpen(true)}
+          aria-label="Scan your table to order"
+          className="flex flex-col items-center justify-center px-2 transition-transform active:scale-95 cursor-pointer"
+          style={{ marginTop: -20 }}
+        >
+          <span className="glass-brand w-[58px] h-[58px] rounded-full flex items-center justify-center text-white" style={{ boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55), 0 8px 22px rgba(244,81,30,.45), 0 0 0 4px rgba(255,255,255,.7)' }}><QrCode className="w-7 h-7" strokeWidth={2.2} /></span>
+          <span className="text-[11px] font-semibold mt-1 whitespace-nowrap" style={{ color: '#F4511E' }}>Scan to order</span>
+        </button>
+        ) : (
         <button
           type="button"
           onClick={handleCallWaiter}
@@ -1430,6 +1428,7 @@ export const DinerMenu: React.FC = () => {
           </span>
           <span className="text-[11px] font-semibold mt-1 whitespace-nowrap" style={{ color: waiterCalled ? '#2F7A4F' : '#F4511E' }}>{waiterCalled ? 'On the way' : 'Call waiter'}</span>
         </button>
+        )}
         <button
           type="button"
           onClick={() => setIsTableArcadeOpen(true)}
@@ -1451,7 +1450,9 @@ export const DinerMenu: React.FC = () => {
         challenge={selectedChallenge}
       />
 
-      {/* Table Arcade Modal (Solitaire, Crossword, Table Trivia & Who Pays The Bill) */}
+      {isQrScannerOpen && <QrScannerModal isOpen onClose={() => setIsQrScannerOpen(false)} />}
+
+      {/* Table Arcade Modal */}
       <TableArcadeModal
         photos={menuItems.filter((m: any) => m.restaurant_id === targetRestaurant.id).map((m: any) => m.image_url).filter(Boolean)}
         isOpen={isTableArcadeOpen}
