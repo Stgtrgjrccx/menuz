@@ -114,7 +114,13 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose,
             <RefreshCw className="w-5 h-5" /> Try again
           </button>
         )}
-        <p className="flex items-center gap-2 text-[14px]" style={{ color: 'rgba(255,255,255,.7)' }}><Nfc className="w-4 h-4" /> Or tap your phone on the table&rsquo;s NFC tag</p>
+        <div className="glass-dark rounded-full pl-3 pr-5 h-14 flex items-center gap-3" style={{ background: 'rgba(255,255,255,.16)', borderColor: 'rgba(255,255,255,.35)' }}>
+          <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: '#F4511E' }}>
+            <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(244,81,30,.5)', animationDuration: '2.2s' }} aria-hidden />
+            <Nfc className="relative w-5 h-5" />
+          </span>
+          <span className="text-[16px] font-semibold leading-tight">Or tap your phone on the table&rsquo;s NFC tag</span>
+        </div>
       </div>
     </div>,
     document.body

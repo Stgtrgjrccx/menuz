@@ -1,5 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { Heart } from 'lucide-react';
+import { ScanToOrderNote } from './menu/ScanToOrder';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { X, Flame, Sparkles, ShoppingBag, Plus, Minus, Maximize2, ArrowLeft } from 'lucide-react';
@@ -32,6 +33,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
   const [quantity, setQuantity] = useState(1);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, SelectedOptionSnapshot>>({});
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const canOrder = !!useRestaurantStore((state) => state.activeTable);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const carouselRef = useRef<HTMLDivElement>(null);
   const addItemToCart = useRestaurantStore((state) => state.addItemToCart);
@@ -552,7 +554,9 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
 
           {/* Bottom Actions Bar */}
           <div className="p-4 bg-[#F5F1E8] border-t border-black/10 space-y-2.5">
-            {dish.is_available ? (
+            {!canOrder ? (
+              <ScanToOrderNote compact />
+            ) : dish.is_available ? (
               <div className="flex items-center space-x-3">
                 {/* Quantity Selector */}
                 <div className="flex items-center bg-[#F5F1E8] rounded-xl border border-black/10 p-1 shadow-xs">

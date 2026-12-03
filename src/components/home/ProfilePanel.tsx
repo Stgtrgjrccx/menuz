@@ -113,7 +113,7 @@ export const ProfilePanel: React.FC = () => {
           </>
         )}
 
-        {section === 'visits' && <VisitsPanel embedded onOpenSlug={(slug) => { try { sessionStorage.setItem('menuz_return_tab', 'profile'); } catch { /* ignore */ } window.location.hash = `#/r/${slug}/menu?t=token-${slug}-01`; }} />}
+        {section === 'visits' && <VisitsPanel embedded onOpenSlug={(slug) => { try { sessionStorage.setItem('menuz_return_tab', 'profile'); } catch { /* ignore */ } window.location.hash = `#/r/${slug}/menu?browse=1`; }} />}
 
         {section === 'prizes' && (
           <div>

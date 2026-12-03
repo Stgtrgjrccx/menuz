@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Heart } from 'lucide-react';
+import { ScanToOrderNote } from './menu/ScanToOrder';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -46,6 +47,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
   const selectedLanguage = useRestaurantStore((state) => state.selectedLanguage);
   const t = TRANSLATIONS[selectedLanguage] || TRANSLATIONS.en;
   const addItemToCart = useRestaurantStore((state) => state.addItemToCart);
+  const canOrder = !!useRestaurantStore((state) => state.activeTable);
 
   const [quantity, setQuantity] = useState(1);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, SelectedOptionSnapshot>>({});
@@ -652,6 +654,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
 
             {/* Bottom Actions Row: Quantity Stepper, Add to Tray, Ask AI */}
             <div className="mt-6 pt-4 border-t border-black/10 space-y-3">
+              {canOrder ? (
               <div className="flex items-center gap-3">
                 {/* Quantity Stepper */}
                 <div className="flex items-center bg-[#F5F1E8] border border-black/10 rounded-xl p-1">
@@ -698,6 +701,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
                   </span>
                 </button>
               </div>
+              ) : <ScanToOrderNote compact />}
 
               {/* Quick AI Sommelier Question Chip */}
               {onAskAi && <button
