@@ -1,0 +1,22 @@
+/* Restaurant app: warm ground with soft orange and green light, so the glass has something to refract. */
+.rs-bg {
+  min-height: 100dvh;
+  color: #141414;
+  background:
+    radial-gradient(60% 38% at 12% -4%, rgba(244,81,30,.20), transparent 62%),
+    radial-gradient(52% 40% at 104% 14%, rgba(37,70,56,.22), transparent 62%),
+    radial-gradient(70% 40% at 50% 112%, rgba(244,81,30,.12), transparent 60%),
+    #FAF7F2;
+}
+.rs-num { font-variant-numeric: tabular-nums; }
+.rs-bg ::selection { background: rgba(244,81,30,.25); }
+.rs-bg :focus-visible { outline: 2px solid #F4511E; outline-offset: 2px; border-radius: 14px; }
+@keyframes rsPulse { 0% { box-shadow: 0 0 0 0 rgba(244,81,30,.55); } 100% { box-shadow: 0 0 0 18px rgba(244,81,30,0); } }
+.rs-calling { animation: rsPulse 1.6s ease-out infinite; }
+@keyframes rsRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.rs-sheet { animation: rsRise .28s cubic-bezier(.16,1,.3,1); }
+@media (prefers-reduced-motion: reduce) { .rs-calling, .rs-sheet { animation: none; } }
+.rs-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.rs-btn { min-height: 48px; border-radius: 16px; font-weight: 600; transition: transform .12s ease, opacity .12s ease; }
+.rs-btn:active { transform: scale(.97); }
+.rs-btn:disabled { opacity: .5; }
