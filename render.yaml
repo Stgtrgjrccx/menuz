@@ -46,18 +46,21 @@ services:
         name: X-Content-Type-Options
         value: nosniff
 
-  # 🧑‍🍳 SITE 3: RESTAURANT OWNER & PARTNER OPERATIONS PORTAL
-  # Generic partner hub for all restaurant owners, live floor ops, KDS, review shield
-  # Completely independent, not locked to any specific restaurant, zero consumer/HQ links
+  # 🧑‍🍳 SITE 3: MENUZ RESTAURANT APP (the backend of the Menuz customer app)
+  # A separate site with its own address. Restaurants sign in here to run the live floor and control
+  # everything their diners see in the customer app. It contains NO customer routes.
   - type: web
-    name: menuz-owner
+    name: menuz-restaurant
     runtime: static
-    buildCommand: npm install && npm run build:owner
-    staticPublishPath: ./dist-owner
-    pullRequestPreviewsEnabled: true
+    buildCommand: npm install && npm run build:restaurant
+    staticPublishPath: ./dist-restaurant
+    pullRequestPreviewsEnabled: false
     envVars:
-      - key: VITE_SYNC_API_URL
-        value: https://menuz-api.onrender.com
+      - key: VITE_SUPABASE_URL
+        value: https://rlrgyouynsydtwvwtvxb.supabase.co
+      # Public by design (the database's security rules protect the data). NEVER put a secret key here.
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_2aB1qcry4Mck1ItWmBT01A_ZJGFOGcr
     routes:
       - type: rewrite
         source: /*
