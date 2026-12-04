@@ -3,7 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import type { DiningTable, FloorOrder } from './server';
 import { money } from './server';
 import { stateOf, URGENT, URGENT_RANK, STATE_WORD, TState, minutesSince, ago, seatingOrders } from './floorLogic';
-import { Tile, STATE_ICON, BILL_BG } from './Tile';
+import { TableCluster, STATE_ICON, BILL_BG, STATE_DOT } from './Tile';
 
 export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, loading }: {
   tables: DiningTable[]; orders: FloorOrder[]; now: number; loading: boolean;
@@ -67,15 +67,22 @@ export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, lo
         <p className="rs-num text-[14px] text-[#555]">{busy} of {rows.length} tables in use · {money(sales)} today · {todayOrders.length} orders</p>
       </div>
 
-      <div className="mt-3 space-y-4">
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 px-1" aria-label="What the colours mean">
+        {(['calling', 'ready', 'bill', 'cooking', 'seated', 'free'] as TState[]).map((k) => (
+          <li key={k} className="flex items-center gap-1.5 text-[12px] text-[#555]"><span className="w-2.5 h-2.5 rounded-full" style={{ background: STATE_DOT[k] }} />{STATE_WORD[k]}</li>
+        ))}
+      </ul>
+
+      <div className="mt-3 grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {zones.map(([zone, zr]) => (
-          <section key={zone} aria-label={zone} className="glass rounded-[28px] p-4">
+          <section key={zone} aria-label={zone} className="glass rounded-[30px] p-4 sm:p-5"
+            style={{ backgroundImage: 'radial-gradient(rgba(20,20,20,.07) 1px, transparent 1.2px)', backgroundSize: '18px 18px' }}>
             <div className="flex items-baseline justify-between px-1 pb-3">
-              <h3 className="text-[16px] font-bold">{zone}</h3>
+              <h3 className="text-[17px] font-bold tracking-tight">{zone}</h3>
               <span className="rs-num text-[13px] text-[#666]">{zr.filter((r) => r.s !== 'free').length} of {zr.length} in use</span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-              {zr.map(({ t, s }) => <Tile key={t.id} t={t} state={s as TState} orders={orders} now={now} onOpen={() => onOpen(t)} />)}
+            <div className="flex flex-wrap justify-center gap-x-3 gap-y-5 pb-1">
+              {zr.map(({ t, s }) => <TableCluster key={t.id} t={t} state={s as TState} orders={orders} now={now} onOpen={() => onOpen(t)} />)}
             </div>
           </section>
         ))}
