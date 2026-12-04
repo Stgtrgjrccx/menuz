@@ -3,6 +3,15 @@
 -- 1) the table check also returns the seat count
 -- 2) the three launch restaurants get Saरा AI; every restaurant has Table Order for now
 -- ============================================================================
+-- Only HQ may change paid features. The SQL Editor (you, as database owner) is allowed too; signed-in restaurants are not.
+create or replace function public._guard_features() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.features is distinct from old.features and auth.uid() is not null and not public.is_admin() then
+    raise exception 'Only Menuz HQ can change paid features';
+  end if;
+  return new;
+end $$;
+
 create or replace function public.open_table(p_slug text, p_token text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare t public.dining_tables;
