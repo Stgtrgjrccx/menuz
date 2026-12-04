@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGrid, ClipboardList, QrCode, UtensilsCrossed, Store, Gamepad2, Star, BarChart3, Settings, MoreHorizontal, X, LogOut, Volume2, VolumeX, ChevronDown, Loader2, WifiOff } from 'lucide-react';
+import { LayoutGrid, ClipboardList, QrCode, UtensilsCrossed, Store, Gamepad2, Star, BarChart3, Settings, LogOut, Volume2, VolumeX, ChevronDown, Loader2, WifiOff } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { sb, MyRestaurant, DiningTable, FloorOrder, OrderStatus } from './server';
 import { SignIn } from './SignIn';
@@ -9,7 +9,7 @@ import { FloorView } from './FloorView';
 import { OrdersView } from './OrdersView';
 import { TableSheet } from './TableSheet';
 import { MenuScreen } from './MenuScreen';
-import { TablesScreen } from './TablesScreen';
+import { TablesScreen, EditSheet, CodeSheet } from './TablesScreen';
 import { SoonScreen, SoonInfo } from './SoonScreen';
 
 type Tab = 'floor' | 'orders' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team';
@@ -95,7 +95,7 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
   const [sound, setSound] = useState(() => localStorage.getItem('menuz_restaurant_sound') !== 'off');
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState('');
-  const [more, setMore] = useState(false);
+  const [tableUi, setTableUi] = useState<{ kind: 'add'; zone?: string } | { kind: 'edit' | 'code'; id: string } | null>(null);
 
   const rows = useMemo(() => f.tables.map((t) => ({ t, s: stateOf(t, f.orders) })), [f.tables, f.orders]);
   const calling = rows.filter((r) => r.s === 'calling').length;
@@ -144,26 +144,24 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
     { key: 'menu', label: 'Menu', Icon: UtensilsCrossed, badge: 0 },
     ...(['page', 'play', 'reviews', 'numbers', 'team'] as Tab[]).map((k) => ({ key: k, label: SOON[k].label, Icon: SOON[k].Icon, badge: 0, soon: true })),
   ];
-  const dock = nav.slice(0, 3);
-  const moreActive = nav.slice(3).some((n) => n.key === tab);
-  const go = (k: Tab) => { setTab(k); setMore(false); window.scrollTo({ top: 0 }); };
+  const go = (k: Tab) => { setTab(k); window.scrollTo({ top: 0 }); };
 
   return (
     <div className="rs-bg">
       {/* tablet / desktop rail */}
-      <nav aria-label="Main" className="hidden md:flex fixed left-3 top-3 bottom-3 w-[88px] glass-strong rounded-[30px] flex-col items-center py-5 gap-1.5 z-30 overflow-y-auto">
-        <img src="./brand/menuz-mark.png" alt="Menuz" className="w-9 h-9 mb-3" />
+      <nav aria-label="Main" className="flex fixed left-1.5 top-1.5 bottom-1.5 w-[66px] md:left-3 md:top-3 md:bottom-3 md:w-[88px] glass-strong rounded-[24px] md:rounded-[30px] flex-col items-center py-3 md:py-5 gap-1 md:gap-1.5 z-30 overflow-y-auto">
+        <img src="./brand/menuz-mark.png" alt="Menuz" className="w-8 h-8 md:w-9 md:h-9 mb-2 md:mb-3 shrink-0" />
         {nav.map(({ key, label, Icon, badge, soon }) => (
           <button key={key} onClick={() => go(key)} aria-current={tab === key ? 'page' : undefined}
-            className={`relative w-[72px] py-2 shrink-0 rounded-[20px] flex flex-col items-center gap-1 text-[11.5px] leading-tight text-center font-semibold ${tab === key ? 'glass-lens text-[#B33A12]' : soon ? 'text-[#666]' : 'text-[#333]'}`}>
+            className={`relative w-[58px] md:w-[72px] py-2 shrink-0 rounded-[20px] flex flex-col items-center gap-1 text-[10.5px] md:text-[11.5px] leading-tight text-center font-semibold ${tab === key ? 'glass-lens text-[#B33A12]' : soon ? 'text-[#666]' : 'text-[#333]'}`}>
             <Icon className="w-[22px] h-[22px]" />{label}
             {badge > 0 && <span className="absolute top-1 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] flex items-center justify-center rs-num">{badge}</span>}
           </button>
         ))}
       </nav>
 
-      <div className="md:pl-[112px]">
-        <header className="sticky top-0 z-20 px-4 md:px-8 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-3">
+      <div className="pl-[72px] md:pl-[112px]">
+        <header className="sticky top-0 z-20 px-2 md:px-8 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-3">
           <div className="glass-strong rounded-[24px] px-4 py-2.5 flex items-center gap-3 max-w-[1280px] mx-auto">
             <div className="relative min-w-0 flex-1">
               <button onClick={() => restaurants.length > 1 && setMenuOpen((v) => !v)} className="flex items-center gap-2.5 min-w-0 text-left min-h-[44px]" aria-haspopup={restaurants.length > 1 ? 'listbox' : undefined}>
@@ -191,9 +189,9 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
           </div>
         </header>
 
-        <main className="px-4 md:px-8 pb-36 md:pb-10 max-w-[1280px] mx-auto">
+        <main className="px-2 md:px-8 pb-16 md:pb-10 max-w-[1280px] mx-auto">
           {f.error && <p role="alert" className="mb-3 rounded-2xl bg-[#FDECEA] text-[#8C1D18] text-[14px] px-4 py-3">Couldn’t reach the server: {f.error}</p>}
-          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} />}
+          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} onAddTable={(zone) => setTableUi({ kind: 'add', zone })} />}
           {tab === 'orders' && <OrdersView orders={f.orders} now={f.now} onMove={(o, s) => f.moveOrder(o, s)} />}
           {tab === 'tables' && <TablesScreen slug={current.slug} name={current.name} tables={f.tables} actions={{ addTable: f.addTable, saveTable: f.saveTable, deleteTable: f.deleteTable, rotateCode: f.rotateCode }} />}
           {tab === 'menu' && <MenuScreen slug={current.slug} />}
@@ -201,39 +199,16 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
         </main>
       </div>
 
-      {/* phone dock */}
-      <nav aria-label="Main" className="md:hidden fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] z-30 glass-dock p-1.5 flex gap-1 w-[min(92vw,380px)]">
-        {dock.map(({ key, label, Icon, badge }) => (
-          <button key={key} onClick={() => go(key)} aria-current={tab === key ? 'page' : undefined}
-            className={`relative flex-1 min-h-[56px] rounded-[26px] flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${tab === key ? 'glass-lens text-[#B33A12]' : 'text-[#333]'}`}>
-            <Icon className="w-[22px] h-[22px]" />{label}
-            {badge > 0 && <span className="absolute top-1.5 right-4 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] flex items-center justify-center rs-num">{badge}</span>}
-          </button>
-        ))}
-        <button onClick={() => setMore(true)} aria-haspopup="dialog" aria-current={moreActive ? 'page' : undefined}
-          className={`flex-1 min-h-[56px] rounded-[26px] flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${moreActive ? 'glass-lens text-[#B33A12]' : 'text-[#333]'}`}>
-          <MoreHorizontal className="w-[22px] h-[22px]" />More
-        </button>
-      </nav>
-
-      {more && (
-        <div data-mz-overlay className="md:hidden fixed inset-0 z-50 flex items-end">
-          <div className="absolute inset-0 glass-scrim" onClick={() => setMore(false)} />
-          <div role="dialog" aria-modal="true" aria-label="More sections" className="rs-sheet glass-sheet relative w-full rounded-t-[30px] p-5 pb-[calc(env(safe-area-inset-bottom,0px)+20px)]">
-            <div className="flex items-center justify-between"><h2 className="text-[20px] font-bold">More</h2>
-              <button onClick={() => setMore(false)} aria-label="Close" className="w-11 h-11 -mr-2 rounded-full glass flex items-center justify-center"><X className="w-5 h-5" /></button></div>
-            <ul className="mt-3 grid grid-cols-2 gap-3">
-              {nav.slice(3).map(({ key, label, Icon }) => (
-                <li key={key}><button onClick={() => go(key)} className="w-full min-h-[72px] glass rounded-2xl px-4 flex items-center gap-3 text-left text-[15px] font-semibold"><Icon className="w-5 h-5 shrink-0 text-[#B33A12]" />{label}</button></li>
-              ))}
-            </ul>
-            <button onClick={() => { setMore(false); sb.auth.signOut(); }} className="rs-btn glass w-full mt-4 text-[15px]">Sign out</button>
-          </div>
-        </div>
-      )}
-
-      {openTable && <TableSheet t={openTable} state={stateOf(openTable, f.orders)} orders={f.orders} now={f.now} onClose={() => setOpenId(null)} actions={actions} />}
-      {toast && <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+104px)] md:bottom-8 z-[60] glass-dark rounded-full px-5 py-3 text-[14px] font-medium max-w-[90vw]">{toast}</div>}
+      {openTable && <TableSheet t={openTable} state={stateOf(openTable, f.orders)} orders={f.orders} now={f.now} onClose={() => setOpenId(null)} onSettings={() => { setTableUi({ kind: 'code', id: openTable.id }); setOpenId(null); }} actions={actions} />}
+      {tableUi && (() => {
+        const zones = [...new Set(f.tables.map((x) => x.section))];
+        const T = tableUi.kind === 'add' ? null : f.tables.find((x) => x.id === tableUi.id) || null;
+        if (tableUi.kind === 'add') return <EditSheet title="Add a table" initial={{ label: `Table ${f.tables.length + 1}`, section: tableUi.zone || zones[0] || 'Indoor Dining', capacity: 4 }} zones={zones} onSave={f.addTable} onClose={() => setTableUi(null)} />;
+        if (!T) return null;
+        if (tableUi.kind === 'edit') return <EditSheet title={`Edit ${T.label}`} initial={{ label: T.label, section: T.section, capacity: T.capacity }} zones={zones} onSave={(d) => f.saveTable(T.id, d)} onClose={() => setTableUi(null)} />;
+        return <CodeSheet slug={current.slug} name={current.name} t={T} onClose={() => setTableUi(null)} onRotate={() => f.rotateCode(T.id)} onDelete={() => f.deleteTable(T.id)} onEdit={() => setTableUi({ kind: 'edit', id: T.id })} />;
+      })()}
+      {toast && <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+104px)] bottom-6 md:bottom-8 z-[60] glass-dark rounded-full px-5 py-3 text-[14px] font-medium max-w-[90vw]">{toast}</div>}
     </div>
   );
 }

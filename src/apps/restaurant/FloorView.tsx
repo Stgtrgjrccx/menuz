@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Plus } from 'lucide-react';
 import type { DiningTable, FloorOrder } from './server';
 import { money } from './server';
 import { stateOf, URGENT, URGENT_RANK, STATE_WORD, TState, minutesSince, ago, seatingOrders } from './floorLogic';
 import { TableCluster, STATE_ICON, BILL_BG, STATE_DOT } from './Tile';
 
-export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, loading }: {
+export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, onAddTable, loading }: {
   tables: DiningTable[]; orders: FloorOrder[]; now: number; loading: boolean;
-  onOpen: (t: DiningTable) => void; onAck: (t: DiningTable) => void; onServeReady: (t: DiningTable) => void;
+  onOpen: (t: DiningTable) => void; onAck: (t: DiningTable) => void; onServeReady: (t: DiningTable) => void; onAddTable: (zone?: string) => void;
 }) {
   const rows = useMemo(() => tables.map((t) => ({ t, s: stateOf(t, orders) })), [tables, orders]);
   const urgent = rows
@@ -27,7 +27,8 @@ export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, lo
   if (!tables.length) return (
     <div className="glass rounded-[26px] p-8 text-center mt-6">
       <h2 className="text-[20px] font-bold">No tables yet</h2>
-      <p className="mt-2 text-[15px] text-[#555]">Tables are added in the next update of this app. Until then, Menuz can add them for you.</p>
+      <p className="mt-2 text-[15px] text-[#555]">Add your first table. You can give it a name, a zone and the number of seats.</p>
+      <button onClick={() => onAddTable()} className="rs-btn glass-brand px-6 mt-5 text-[16px] inline-flex items-center gap-2"><Plus className="w-5 h-5" /> Add a table</button>
     </div>
   );
 
@@ -50,12 +51,12 @@ export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, lo
                   <span className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/25 flex items-center justify-center shrink-0"><Icon className="w-5 h-5" /></span>
                   <span className="min-w-0">
                     <span className="block text-[17px] md:text-[18px] font-bold leading-tight">{t.label}</span>
-                    <span className="block text-[13px] md:text-[14px] opacity-90 rs-num">{STATE_WORD[s]} · {ago(minutesSince(since, now))}</span>
+                    <span className="block text-[12px] md:text-[14px] opacity-90 rs-num whitespace-nowrap">{STATE_WORD[s]} · {ago(minutesSince(since, now))}</span>
                   </span>
                 </button>
-                {s === 'calling' && <button onClick={() => onAck(t)} className="rs-btn bg-white text-[#B33A12] px-4 md:px-5 text-[14px] md:text-[15px] shrink-0">On my way</button>}
-                {s === 'ready' && <button onClick={() => onServeReady(t)} className="rs-btn bg-white text-[#254638] px-4 md:px-5 text-[14px] md:text-[15px] shrink-0 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" />Served</button>}
-                {s === 'bill' && <button onClick={() => onOpen(t)} className="rs-btn bg-white text-[#3d2a00] px-4 md:px-5 text-[14px] md:text-[15px] shrink-0">Open bill</button>}
+                {s === 'calling' && <button onClick={() => onAck(t)} className="rs-btn bg-white text-[#B33A12] px-3 md:px-5 text-[13px] md:text-[15px] shrink-0">On my way</button>}
+                {s === 'ready' && <button onClick={() => onServeReady(t)} className="rs-btn bg-white text-[#254638] px-3 md:px-5 text-[13px] md:text-[15px] shrink-0 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" />Served</button>}
+                {s === 'bill' && <button onClick={() => onOpen(t)} className="rs-btn bg-white text-[#3d2a00] px-3 md:px-5 text-[13px] md:text-[15px] shrink-0">Open bill</button>}
               </li>
             );
           })}
@@ -65,6 +66,7 @@ export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, lo
       <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-3 px-1">
         <h2 className="text-[20px] font-bold tracking-tight">Floor</h2>
         <p className="rs-num text-[13px] md:text-[14px] text-[#555]">{busy} of {rows.length} tables in use · {money(sales)} today · {todayOrders.length} orders</p>
+        <button onClick={() => onAddTable()} className="rs-btn glass-brand px-4 text-[14px] inline-flex items-center gap-1.5 basis-full sm:basis-auto mt-2 sm:mt-0 justify-center"><Plus className="w-4 h-4" /> Add table or zone</button>
       </div>
 
       <ul className="mt-3 flex gap-x-4 gap-y-1.5 px-1 overflow-x-auto md:flex-wrap md:overflow-visible whitespace-nowrap -mx-1" aria-label="What the colours mean">
@@ -83,6 +85,7 @@ export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, lo
             </div>
             <div className="flex flex-wrap justify-center gap-y-5 sm:gap-x-3 pb-1">
               {zr.map(({ t, s }) => <div key={t.id} className="w-1/3 sm:w-auto flex justify-center"><TableCluster t={t} state={s as TState} orders={orders} now={now} onOpen={() => onOpen(t)} /></div>)}
+              <div className="w-1/3 sm:w-auto flex justify-center self-start"><button onClick={() => onAddTable(zone)} aria-label={`Add a table to ${zone}`} className="w-[66px] h-[66px] mt-[17px] rounded-[20px] border border-dashed border-black/30 text-[#666] flex flex-col items-center justify-center text-[11px] font-semibold gap-0.5"><Plus className="w-5 h-5" />Add</button></div>
             </div>
           </section>
         ))}

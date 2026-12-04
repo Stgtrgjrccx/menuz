@@ -14,8 +14,8 @@ const PILL: Record<OrderStatus, string> = {
   received: 'New', preparing: 'Cooking', ready: 'Ready', served: 'Served', cancelled: 'Cancelled',
 };
 
-export function TableSheet({ t, state, orders, now, onClose, actions }: {
-  t: DiningTable; state: TState; orders: FloorOrder[]; now: number; onClose: () => void;
+export function TableSheet({ t, state, orders, now, onClose, onSettings, actions }: {
+  t: DiningTable; state: TState; orders: FloorOrder[]; now: number; onClose: () => void; onSettings: () => void;
   actions: {
     ackWaiter: (t: DiningTable) => void; seat: (t: DiningTable) => void; askBill: (t: DiningTable) => void;
     freeTable: (t: DiningTable) => Promise<void>; moveOrder: (o: FloorOrder, s: OrderStatus) => void;
@@ -114,7 +114,8 @@ export function TableSheet({ t, state, orders, now, onClose, actions }: {
             </div>
           )}
 
-          <div className="mt-7 pt-4 border-t border-black/10">
+          <button onClick={onSettings} className="rs-btn glass-strong w-full mt-6 text-[15px]">Edit table, QR code or delete</button>
+          <div className="mt-5 pt-4 border-t border-black/10">
             <p className="text-[12px] text-[#666] flex items-center gap-1.5 mb-2"><FlaskConical className="w-3.5 h-3.5" /> Preview: act as a guest at this table</p>
             <div className="grid grid-cols-2 gap-2">
               <button onClick={() => actions.testCall(t)} className="rs-btn glass text-[14px]" style={{ minHeight: 44 }}>Guest calls waiter</button>
