@@ -1,3 +1,5 @@
+import { serverFeatures } from '../lib/serverSync';
+
 /**
  * Which restaurants have which paid features switched on.
  * When the restaurant app and server exist, these come from each restaurant's plan instead of this list.
@@ -9,7 +11,12 @@ export const SARA_AI_RESTAURANTS = ['le-plaisir', 'paasha-jw-marriott', 'chitale
 /** Live trivia is shown all the time for these while the restaurant app is built (to show owners how it looks). Remove when owners can start trivia themselves. */
 export const TRIVIA_ALWAYS_ON = ['le-plaisir', 'paasha-jw-marriott', 'chitale-bandhu-mithaiwale'];
 
-export const hasSaraAi = (slug?: string) => !!slug && SARA_AI_RESTAURANTS.includes(slug);
+// The server (set by Menuz HQ) decides once it has answered; the lists below are only the fallback until then.
+export const hasSaraAi = (slug?: string) => {
+  const f = serverFeatures(slug);
+  if (f) return !!f.sara_ai;
+  return !!slug && SARA_AI_RESTAURANTS.includes(slug);
+};
 
 /**
  * Table Order (ordering from the table) is a paid feature. For now it is open to every restaurant.
@@ -17,6 +24,8 @@ export const hasSaraAi = (slug?: string) => !!slug && SARA_AI_RESTAURANTS.includ
  */
 export const TABLE_ORDER_RESTAURANTS = 'all' as 'all' | string[];
 export const hasTableOrder = (slug?: string): boolean => {
+  const f = serverFeatures(slug);
+  if (f && typeof f.table_order === 'boolean') return f.table_order;
   const list = TABLE_ORDER_RESTAURANTS;
   return list === 'all' || (!!slug && list.includes(slug));
 };
