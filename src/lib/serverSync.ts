@@ -41,8 +41,9 @@ export async function syncFromServer(): Promise<boolean> {
       const settings = row.settings || {};
       return { ...(row.data || {}), id: appId(row.slug), slug: row.slug, name: row.name, trivia_live: !!settings.trivia_live, trivia_difficulty: settings.trivia_difficulty || 'medium' } as Restaurant;
     });
-    const categories: MenuCategory[] = (c.data || []).map((row: any) => ({ ...(row.data || {}), id: row.id, restaurant_id: appId(row.restaurant_id), sort_order: row.sort_order, is_active: row.is_active } as MenuCategory));
-    const items: MenuItem[] = (i.data || []).map((row: any) => ({ ...(row.data || {}), id: row.id, restaurant_id: appId(row.restaurant_id), category_id: row.category_id, sort_order: row.sort_order, is_available: row.is_available, price: Number(row.price) } as MenuItem));
+    const categories: MenuCategory[] = (c.data || []).filter((row: any) => row.is_active !== false).map((row: any) => ({ ...(row.data || {}), id: row.id, restaurant_id: appId(row.restaurant_id), sort_order: row.sort_order, is_active: row.is_active } as MenuCategory));
+    const activeCats = new Set((c.data || []).filter((row: any) => row.is_active !== false).map((row: any) => row.id));
+    const items: MenuItem[] = (i.data || []).filter((row: any) => !row.data?.hidden && activeCats.has(row.category_id)).map((row: any) => ({ ...(row.data || {}), id: row.id, restaurant_id: appId(row.restaurant_id), category_id: row.category_id, sort_order: row.sort_order, is_available: row.is_available, price: Number(row.price) } as MenuItem));
     serverLoaded = true;
 
     const serverIds = new Set(restaurants.map((x) => x.id));
