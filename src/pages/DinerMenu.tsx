@@ -2,7 +2,7 @@ import { Logo } from '../components/Logo';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useSwipeBack } from '../utils/useSwipeBack';
-import { TRIVIA_ALWAYS_ON, hasSaraAi, hasTableOrder } from '../config/features';
+import { hasSaraAi, hasTableOrder } from '../config/features';
 import { AboutBlurb, StorySection } from '../components/menu/RestaurantAbout';
 import { togglePlace, toggleDish, useSaved } from '../utils/saved';
 import { MenuFab } from '../components/menu/MenuFab';
@@ -320,7 +320,6 @@ export const DinerMenu: React.FC = () => {
   const [isRatingOpen, setIsRatingOpen] = useState(false);
   const [isScratchOpen, setIsScratchOpen] = useState(false);
   const [isTableArcadeOpen, setIsTableArcadeOpen] = useState(false);
-  const [isTriviaOpen, setIsTriviaOpen] = useState(false);
   const [isQuizOpen, setIsQuizOpen] = useState(false);
   const quizOffer = useLiveQuizOffer(targetRestaurant?.slug);
   const [challengeModalMode, setChallengeModalMode] = useState<'review' | 'wheel'>('review');
@@ -1337,7 +1336,7 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
-      <MenuFab showWin raised={totalCartCount > 0} triviaLive={serverFeatures(targetRestaurant.slug) ? !!(targetRestaurant as any).trivia_live : (!!(targetRestaurant as any).trivia_live || TRIVIA_ALWAYS_ON.includes(targetRestaurant.slug))} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
+      <MenuFab showWin raised={totalCartCount > 0} triviaLive={!!quizOffer} onTrivia={() => setIsQuizOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
       <WinSheet
         isOpen={isWinOpen}
         onClose={() => setIsWinOpen(false)}
@@ -1468,15 +1467,6 @@ export const DinerMenu: React.FC = () => {
       />
 
       {isQuizOpen && <LiveQuizModal slug={targetRestaurant.slug} tableToken={tableToken || ''} restaurantName={targetRestaurant.name || 'Menuz'} onClose={() => setIsQuizOpen(false)} />}
-
-      <TableArcadeModal
-        mode="trivia"
-        triviaDifficulty={(targetRestaurant as any).trivia_difficulty || 'medium'}
-        isOpen={isTriviaOpen}
-        onClose={() => setIsTriviaOpen(false)}
-        tableLabel={activeTable?.label || 'Table 1'}
-        restaurantName={targetRestaurant.name || 'Menuz Diner'}
-      />
 
       {/* Spatial Dish Showroom Stage (LAST DEPT. Zoom Animation) */}
       {spatialDish && (

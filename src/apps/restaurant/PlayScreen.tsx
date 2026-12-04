@@ -6,7 +6,6 @@ import { PageTitle, Card, Toggle, Saved, inputCls, areaCls } from './ui';
 
 interface Offer { id: string; title: string; description: string; reward_type: string; reward_item_name: string; win_probability_percent: number; is_active: boolean; terms: string; redemption_code_prefix: string }
 const TYPES: [string, string][] = [['free_drink', 'Free drink'], ['free_dessert', 'Free dessert'], ['free_starter', 'Free starter'], ['free_food_item', 'Free dish'], ['discount', 'Discount']];
-const LEVELS: [string, string, string][] = [['easy', 'Easy', 'Everyone can answer'], ['medium', 'Medium', 'A little thinking'], ['hard', 'Hard', 'For food experts']];
 
 function OfferSheet({ initial, onSave, onDelete, onClose, slug }: { initial: Offer | null; onSave: (o: Offer) => void; onDelete?: () => void; onClose: () => void; slug: string }) {
   const [o, setO] = useState<Offer>(initial || { id: `ch-${slug}-${Date.now().toString(36)}`, title: '', description: '', reward_type: 'free_dessert', reward_item_name: '', win_probability_percent: 20, is_active: true, terms: 'Valid on dine-in. One per table.', redemption_code_prefix: slug.slice(0, 3).toUpperCase() });
@@ -40,7 +39,6 @@ export function PlayScreen({ slug }: { slug: string }) {
   useEffect(() => { if (p && !offers) setOffers(Array.isArray(p.settings.challenges) ? p.settings.challenges : []); }, [p, offers]);
   if (!p || !offers) return <div className="flex justify-center py-16" role="status"><Loader2 className="w-6 h-6 animate-spin text-[#F4511E]" /></div>;
   if (quiz) return <QuizScreen slug={slug} back={() => setQuiz(false)} />;
-  const live = !!p.settings.trivia_live; const level = p.settings.trivia_difficulty || 'medium';
   const saveOffers = (list: Offer[]) => { setOffers(list); save({ settings: { challenges: list } }); };
 
   return (
@@ -48,14 +46,6 @@ export function PlayScreen({ slug }: { slug: string }) {
       <PageTitle title="Play & rewards" intro="Games your diners play at the table, and the prizes they can win." />
       <Card title="Live quiz" hint="Run a timed quiz for your tables: pick topics, check the questions, open a lobby, start. Winners are announced on every phone.">
         <button onClick={() => setQuiz(true)} className="rs-btn glass-brand w-full text-[16px]">Open Live quiz</button>
-      </Card>
-      <Card title="Always-on trivia" hint="The practice quiz diners can play on your menu any time while this is on.">
-        <Toggle on={live} onChange={(v) => save({ settings: { trivia_live: v } })} label={live ? 'Trivia is on' : 'Trivia is off'} sub="Diners see the trivia button on your menu" />
-        <p className="text-[13px] font-semibold mt-3">How hard?</p>
-        <div className="mt-1.5 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Difficulty">
-          {LEVELS.map(([k, l, s]) => <button key={k} role="radio" aria-checked={level === k} onClick={() => save({ settings: { trivia_difficulty: k } })} className={`min-h-[64px] rounded-2xl border px-2 text-center ${level === k ? 'glass-lens border-[#F4511E] text-[#B33A12]' : 'bg-white/60 border-black/10'}`}><span className="block text-[15px] font-bold">{l}</span><span className="block text-[11px] leading-tight text-[#666]">{s}</span></button>)}
-        </div>
-        <Saved state={state} />
       </Card>
       <Card title="Prizes" hint="What diners can win when they play. Switch one off to pause it.">
         {!offers.length && <p className="text-[14px] text-[#555] mb-3">You haven’t added prizes yet, so diners see Menuz’s standard prizes. Add one to take over.</p>}
