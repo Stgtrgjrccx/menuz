@@ -5,9 +5,9 @@ import { money } from './server';
 import { stateOf, URGENT, URGENT_RANK, STATE_WORD, TState, minutesSince, ago, seatingOrders } from './floorLogic';
 import { TableCluster, STATE_ICON, BILL_BG, STATE_DOT } from './Tile';
 
-export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, onAddTable, loading }: {
+export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, onAddTable, onZone, loading }: {
   tables: DiningTable[]; orders: FloorOrder[]; now: number; loading: boolean;
-  onOpen: (t: DiningTable) => void; onAck: (t: DiningTable) => void; onServeReady: (t: DiningTable) => void; onAddTable: (zone?: string) => void;
+  onOpen: (t: DiningTable) => void; onAck: (t: DiningTable) => void; onServeReady: (t: DiningTable) => void; onAddTable: (zone?: string) => void; onZone: (zone: string) => void;
 }) {
   const rows = useMemo(() => tables.map((t) => ({ t, s: stateOf(t, orders) })), [tables, orders]);
   const urgent = rows
@@ -69,7 +69,7 @@ export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, on
         <button onClick={() => onAddTable()} className="rs-btn glass-brand px-4 text-[14px] inline-flex items-center gap-1.5 basis-full sm:basis-auto mt-2 sm:mt-0 justify-center"><Plus className="w-4 h-4" /> Add table or zone</button>
       </div>
 
-      <ul className="mt-3 flex gap-x-4 gap-y-1.5 px-1 overflow-x-auto md:flex-wrap md:overflow-visible whitespace-nowrap -mx-1" aria-label="What the colours mean">
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 px-1" aria-label="What the colours mean">
         {(['calling', 'ready', 'bill', 'cooking', 'seated', 'free'] as TState[]).map((k) => (
           <li key={k} className="flex items-center gap-1.5 text-[12px] text-[#555]"><span className="w-2.5 h-2.5 rounded-full" style={{ background: STATE_DOT[k] }} />{STATE_WORD[k]}</li>
         ))}
@@ -81,7 +81,8 @@ export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, on
             style={{ backgroundImage: 'radial-gradient(rgba(20,20,20,.07) 1px, transparent 1.2px)', backgroundSize: '18px 18px' }}>
             <div className="flex items-baseline justify-between px-1 pb-3">
               <h3 className="text-[17px] font-bold tracking-tight">{zone}</h3>
-              <span className="rs-num text-[13px] text-[#666]">{zr.filter((r) => r.s !== 'free').length} of {zr.length} in use</span>
+              <span className="flex items-center gap-2"><span className="rs-num text-[13px] text-[#666]">{zr.filter((r) => r.s !== 'free').length} of {zr.length} in use</span>
+                <button onClick={() => onZone(zone)} aria-label={`Rename or remove ${zone}`} className="min-h-[36px] px-3 rounded-full glass-strong text-[12px] font-semibold">Edit zone</button></span>
             </div>
             <div className="flex flex-wrap justify-center gap-y-5 sm:gap-x-3 pb-1">
               {zr.map(({ t, s }) => <div key={t.id} className="w-1/3 sm:w-auto flex justify-center"><TableCluster t={t} state={s as TState} orders={orders} now={now} onOpen={() => onOpen(t)} /></div>)}

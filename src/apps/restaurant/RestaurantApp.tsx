@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGrid, ClipboardList, QrCode, UtensilsCrossed, Store, Gamepad2, Star, BarChart3, Settings, LogOut, Volume2, VolumeX, ChevronDown, Loader2, WifiOff } from 'lucide-react';
+import { LayoutGrid, ClipboardList, QrCode, UtensilsCrossed, Store, Gamepad2, Star, BarChart3, Settings, UserRound, ChevronRight, LogOut, Volume2, VolumeX, ChevronDown, Loader2, WifiOff } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { sb, MyRestaurant, DiningTable, FloorOrder, OrderStatus } from './server';
 import { SignIn } from './SignIn';
@@ -10,18 +10,26 @@ import { OrdersView } from './OrdersView';
 import { TableSheet } from './TableSheet';
 import { MenuScreen } from './MenuScreen';
 import { TablesScreen, EditSheet, CodeSheet } from './TablesScreen';
-import { SoonScreen, SoonInfo } from './SoonScreen';
+import { PageScreen } from './PageScreen';
+import { PlayScreen } from './PlayScreen';
+import { ReviewsScreen } from './ReviewsScreen';
+import { NumbersScreen } from './NumbersScreen';
+import { TeamScreen } from './TeamScreen';
+import { ZoneSheet } from './ZoneSheet';
 
-type Tab = 'floor' | 'orders' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team';
+type Tab = 'floor' | 'orders' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team' | 'profile';
 
-const SOON: Record<string, SoonInfo & { Icon: any; label: string }> = {
-  menu: { label: 'Menu', Icon: UtensilsCrossed, title: 'Menu', intro: '', items: [] },
-  page: { label: 'My page', Icon: Store, title: 'My restaurant page', intro: 'The page diners see when they open your restaurant.', items: ['Logo, cover photo and About text', 'Owner and head chef names and photos', 'Your story, opening hours and Google review link'] },
-  play: { label: 'Play & rewards', Icon: Gamepad2, title: 'Play & rewards', intro: 'Trivia, the prize wheel and offers for your diners.', items: ['Turn Live Trivia on or off and choose Easy, Medium or Hard', 'Choose the prizes and offers diners can win', 'Daily limits per diner', 'Redeem a prize: enter the code a diner shows you'] },
-  reviews: { label: 'Reviews', Icon: Star, title: 'Reviews', intro: 'What diners say about you.', items: ['All ratings and comments in one list', 'Average rating over time', 'Reply to a review'] },
-  numbers: { label: 'Numbers', Icon: BarChart3, title: 'Numbers', intro: 'How your restaurant is doing.', items: ['Orders and sales by day and week', 'Busiest hours and best-selling dishes', 'Scans, plays and prizes won'] },
-  team: { label: 'Team & settings', Icon: Settings, title: 'Team & settings', intro: 'Who can sign in and how the app behaves.', items: ['Add or remove staff logins and choose what each can do', 'Opening hours and notification sounds', 'Your paid features and their status'] },
+const META: Record<string, { label: string; Icon: any; blurb?: string }> = {
+  menu: { label: 'Menu', Icon: UtensilsCrossed },
+  page: { label: 'My page', Icon: Store, blurb: 'Logo, story, people, details' },
+  play: { label: 'Play & rewards', Icon: Gamepad2 },
+  reviews: { label: 'Reviews', Icon: Star, blurb: 'What diners say about you' },
+  numbers: { label: 'Numbers', Icon: BarChart3, blurb: 'Sales, orders, best sellers' },
+  team: { label: 'Team & settings', Icon: Settings, blurb: 'Logins, plan, alerts' },
 };
+/** Phone bottom bar: four sections. Each holds related screens. */
+const GROUP: Record<Tab, 'floor' | 'menu' | 'play' | 'profile'> = { floor: 'floor', orders: 'floor', tables: 'floor', menu: 'menu', play: 'play', page: 'profile', reviews: 'profile', numbers: 'profile', team: 'profile', profile: 'profile' };
+const PROFILE_ITEMS: Tab[] = ['page', 'reviews', 'numbers', 'team'];
 
 function chime() {
   try {
@@ -95,7 +103,7 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
   const [sound, setSound] = useState(() => localStorage.getItem('menuz_restaurant_sound') !== 'off');
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState('');
-  const [tableUi, setTableUi] = useState<{ kind: 'add'; zone?: string } | { kind: 'edit' | 'code'; id: string } | null>(null);
+  const [tableUi, setTableUi] = useState<{ kind: 'add'; zone?: string } | { kind: 'edit' | 'code'; id: string } | { kind: 'zone'; zone: string } | null>(null);
 
   const rows = useMemo(() => f.tables.map((t) => ({ t, s: stateOf(t, f.orders) })), [f.tables, f.orders]);
   const calling = rows.filter((r) => r.s === 'calling').length;
@@ -137,31 +145,38 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
 
   const actions = { ackWaiter: f.ackWaiter, seat: f.seat, askBill: f.askBill, freeTable: f.freeTable, moveOrder: (o: FloorOrder, s: OrderStatus) => { f.moveOrder(o, s); }, testCall, testOrder };
 
-  const nav: { key: Tab; label: string; Icon: any; badge: number; soon?: boolean }[] = [
+  const nav: { key: Tab; label: string; Icon: any; badge: number }[] = [
     { key: 'floor', label: 'Floor', Icon: LayoutGrid, badge: urgentCount },
     { key: 'orders', label: 'Orders', Icon: ClipboardList, badge: newOrders },
     { key: 'tables', label: 'Tables', Icon: QrCode, badge: 0 },
-    { key: 'menu', label: 'Menu', Icon: UtensilsCrossed, badge: 0 },
-    ...(['page', 'play', 'reviews', 'numbers', 'team'] as Tab[]).map((k) => ({ key: k, label: SOON[k].label, Icon: SOON[k].Icon, badge: 0, soon: true })),
+    ...(['menu', 'page', 'play', 'reviews', 'numbers', 'team'] as Tab[]).map((k) => ({ key: k, label: META[k].label, Icon: META[k].Icon, badge: 0 })),
+  ];
+  const group = GROUP[tab];
+  const toProfile = () => go('profile');
+  const bar: { g: 'floor' | 'menu' | 'play' | 'profile'; label: string; Icon: any; badge: number; to: Tab }[] = [
+    { g: 'floor', label: 'Floor', Icon: LayoutGrid, badge: urgentCount + newOrders, to: 'floor' },
+    { g: 'menu', label: 'Menu', Icon: UtensilsCrossed, badge: 0, to: 'menu' },
+    { g: 'play', label: 'Play', Icon: Gamepad2, badge: 0, to: 'play' },
+    { g: 'profile', label: 'Profile', Icon: UserRound, badge: 0, to: 'profile' },
   ];
   const go = (k: Tab) => { setTab(k); window.scrollTo({ top: 0 }); };
 
   return (
-    <div className="rs-bg">
+    <div className="rs-bg overflow-x-hidden">
       {/* tablet / desktop rail */}
-      <nav aria-label="Main" className="flex fixed left-1.5 top-1.5 bottom-1.5 w-[66px] md:left-3 md:top-3 md:bottom-3 md:w-[88px] glass-strong rounded-[24px] md:rounded-[30px] flex-col items-center py-3 md:py-5 gap-1 md:gap-1.5 z-30 overflow-y-auto">
+      <nav aria-label="Main" className="hidden md:flex fixed left-3 top-3 bottom-3 w-[88px] glass-strong rounded-[30px] flex-col items-center py-5 gap-1.5 z-30 overflow-y-auto">
         <img src="./brand/menuz-mark.png" alt="Menuz" className="w-8 h-8 md:w-9 md:h-9 mb-2 md:mb-3 shrink-0" />
-        {nav.map(({ key, label, Icon, badge, soon }) => (
+        {nav.map(({ key, label, Icon, badge }) => (
           <button key={key} onClick={() => go(key)} aria-current={tab === key ? 'page' : undefined}
-            className={`relative w-[58px] md:w-[72px] py-2 shrink-0 rounded-[20px] flex flex-col items-center gap-1 text-[10.5px] md:text-[11.5px] leading-tight text-center font-semibold ${tab === key ? 'glass-lens text-[#B33A12]' : soon ? 'text-[#666]' : 'text-[#333]'}`}>
+            className={`relative w-[58px] md:w-[72px] py-2 shrink-0 rounded-[20px] flex flex-col items-center gap-1 text-[10.5px] md:text-[11.5px] leading-tight text-center font-semibold ${tab === key ? 'glass-lens text-[#B33A12]' : 'text-[#333]'}`}>
             <Icon className="w-[22px] h-[22px]" />{label}
             {badge > 0 && <span className="absolute top-1 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] flex items-center justify-center rs-num">{badge}</span>}
           </button>
         ))}
       </nav>
 
-      <div className="pl-[72px] md:pl-[112px]">
-        <header className="sticky top-0 z-20 px-2 md:px-8 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-3">
+      <div className="md:pl-[112px]">
+        <header className="sticky top-0 z-20 px-3 md:px-8 pt-[calc(env(safe-area-inset-top,0px)+12px)] pb-3">
           <div className="glass-strong rounded-[24px] px-4 py-2.5 flex items-center gap-3 max-w-[1280px] mx-auto">
             <div className="relative min-w-0 flex-1">
               <button onClick={() => restaurants.length > 1 && setMenuOpen((v) => !v)} className="flex items-center gap-2.5 min-w-0 text-left min-h-[44px]" aria-haspopup={restaurants.length > 1 ? 'listbox' : undefined}>
@@ -189,20 +204,53 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
           </div>
         </header>
 
-        <main className="px-2 md:px-8 pb-16 md:pb-10 max-w-[1280px] mx-auto">
+        <main className="px-4 md:px-8 pb-36 md:pb-10 min-w-0 max-w-[1280px] mx-auto">
           {f.error && <p role="alert" className="mb-3 rounded-2xl bg-[#FDECEA] text-[#8C1D18] text-[14px] px-4 py-3">Couldn’t reach the server: {f.error}</p>}
-          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} onAddTable={(zone) => setTableUi({ kind: 'add', zone })} />}
+          {GROUP[tab] === 'floor' && (
+            <div role="tablist" aria-label="Floor sections" className="md:hidden mt-1 mb-3 glass rounded-full p-1 grid grid-cols-3 gap-1">
+              {(['floor', 'orders', 'tables'] as Tab[]).map((k) => { const n = nav.find((x) => x.key === k)!; return (
+                <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)} className={`relative min-h-[44px] rounded-full text-[14px] font-semibold ${tab === k ? 'glass-brand' : 'text-[#333]'}`}>{n.label}
+                  {n.badge > 0 && <span className="ml-1.5 inline-flex min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] items-center justify-center rs-num align-middle">{n.badge}</span>}</button>); })}
+            </div>)}
+          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} onAddTable={(zone) => setTableUi({ kind: 'add', zone })} onZone={(zone) => setTableUi({ kind: 'zone', zone })} />}
           {tab === 'orders' && <OrdersView orders={f.orders} now={f.now} onMove={(o, s) => f.moveOrder(o, s)} />}
           {tab === 'tables' && <TablesScreen slug={current.slug} name={current.name} tables={f.tables} actions={{ addTable: f.addTable, saveTable: f.saveTable, deleteTable: f.deleteTable, rotateCode: f.rotateCode }} />}
           {tab === 'menu' && <MenuScreen slug={current.slug} />}
-          {SOON[tab] && tab !== 'menu' && <SoonScreen info={SOON[tab]} />}
+          {tab === 'play' && <PlayScreen slug={current.slug} />}
+          {tab === 'page' && <PageScreen slug={current.slug} back={toProfile} />}
+          {tab === 'reviews' && <ReviewsScreen slug={current.slug} back={toProfile} />}
+          {tab === 'numbers' && <NumbersScreen slug={current.slug} back={toProfile} />}
+          {tab === 'team' && <TeamScreen me={current} sound={sound} setSound={(v) => { setSound(v); localStorage.setItem('menuz_restaurant_sound', v ? 'on' : 'off'); if (v) chime(); }} back={toProfile} />}
+          {tab === 'profile' && (
+            <div className="mt-2">
+              <h2 className="text-[22px] font-bold tracking-tight">Profile</h2>
+              <p className="text-[14px] text-[#555] mt-1">{current.name}</p>
+              <ul className="mt-4 space-y-3">
+                {PROFILE_ITEMS.map((k) => { const M = META[k]; return (
+                  <li key={k}><button onClick={() => go(k)} className="w-full min-h-[68px] glass rounded-[22px] px-4 flex items-center gap-3 text-left"><span className="w-11 h-11 rounded-2xl glass-strong flex items-center justify-center shrink-0"><M.Icon className="w-5 h-5 text-[#B33A12]" /></span><span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold">{M.label}</span><span className="block text-[13px] text-[#666]">{M.blurb}</span></span><ChevronRight className="w-5 h-5 text-[#999] shrink-0" /></button></li>); })}
+              </ul>
+              <button onClick={() => sb.auth.signOut()} className="rs-btn glass w-full mt-5 text-[15px] flex items-center justify-center gap-2"><LogOut className="w-4 h-4" /> Sign out</button>
+            </div>
+          )}
         </main>
       </div>
+
+      {/* phone bottom bar: four sections */}
+      <nav aria-label="Main" className="md:hidden fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] z-30 glass-dock p-1.5 flex gap-1 w-[min(92vw,380px)]">
+        {bar.map(({ g, label, Icon, badge, to }) => (
+          <button key={g} onClick={() => go(to)} aria-current={group === g ? 'page' : undefined}
+            className={`relative flex-1 min-h-[56px] rounded-[26px] flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${group === g ? 'glass-lens text-[#B33A12]' : 'text-[#333]'}`}>
+            <Icon className="w-[22px] h-[22px]" />{label}
+            {badge > 0 && <span className="absolute top-1.5 right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] flex items-center justify-center rs-num">{badge}</span>}
+          </button>
+        ))}
+      </nav>
 
       {openTable && <TableSheet t={openTable} state={stateOf(openTable, f.orders)} orders={f.orders} now={f.now} onClose={() => setOpenId(null)} onSettings={() => { setTableUi({ kind: 'code', id: openTable.id }); setOpenId(null); }} actions={actions} />}
       {tableUi && (() => {
         const zones = [...new Set(f.tables.map((x) => x.section))];
-        const T = tableUi.kind === 'add' ? null : f.tables.find((x) => x.id === tableUi.id) || null;
+        const T = tableUi.kind === 'add' || tableUi.kind === 'zone' ? null : f.tables.find((x) => x.id === tableUi.id) || null;
+        if (tableUi.kind === 'zone') { const z = tableUi.zone; return <ZoneSheet zone={z} count={f.tables.filter((x) => x.section === z).length} onRename={(n) => f.renameZone(z, n)} onDelete={() => f.deleteZone(z)} onClose={() => setTableUi(null)} />; }
         if (tableUi.kind === 'add') return <EditSheet title="Add a table" initial={{ label: `Table ${f.tables.length + 1}`, section: tableUi.zone || zones[0] || 'Indoor Dining', capacity: 4 }} zones={zones} onSave={f.addTable} onClose={() => setTableUi(null)} />;
         if (!T) return null;
         if (tableUi.kind === 'edit') return <EditSheet title={`Edit ${T.label}`} initial={{ label: T.label, section: T.section, capacity: T.capacity }} zones={zones} onSave={(d) => f.saveTable(T.id, d)} onClose={() => setTableUi(null)} />;

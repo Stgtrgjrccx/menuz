@@ -1,9 +1,9 @@
 import React from 'react';
-import { RESTAURANT_STORIES } from '../../data/restaurantStories';
+import { getStory } from '../../data/restaurantStories';
 
 /** Two-to-three lines about the restaurant, at the top of the menu, with a link that jumps to the full story at the bottom. */
 export const AboutBlurb: React.FC<{ slug: string }> = ({ slug }) => {
-  const s = RESTAURANT_STORIES[slug];
+  const s = getStory(slug);
   if (!s) return null;
   return (
     <section className="mt-4 mb-1" aria-label="About the restaurant">
@@ -55,7 +55,7 @@ const isOwner = (r: string) => /owner|founder|family/i.test(r);
 
 /** The full story after the menu: the people, the history and facts. */
 export const StorySection: React.FC<{ slug: string; name: string; photos?: string[] }> = ({ slug, name }) => {
-  const s = RESTAURANT_STORIES[slug];
+  const s = getStory(slug);
   if (!s) return null;
   const tiles: Array<{ role: string; name?: string; note?: string; photo?: string; chef: boolean }> = s.people.map((p) => ({ role: p.role, name: p.name, note: p.note, photo: p.photo, chef: isChef(p.role) && !isOwner(p.role) }));
   if (!s.people.some((p) => isOwner(p.role))) tiles.unshift({ role: 'Owner', chef: false });

@@ -5,6 +5,7 @@
  *  - Orders, waiter calls and bill requests are sent to the server, where the restaurant app shows them.
  * The URL and the publishable key are public by design: the database's own rules decide what anyone may do.
  */
+import { SERVER_STORIES } from '../data/restaurantStories';
 import { createClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { useRestaurantStore } from '../store/restaurantStore';
@@ -37,6 +38,8 @@ export async function syncFromServer(): Promise<boolean> {
     const slugs = new Set<string>();
     const restaurants: Restaurant[] = r.data.map((row: any) => {
       slugs.add(row.slug);
+      const st = row.data?.story;
+      if (st && (st.about || (st.story && st.story.length))) SERVER_STORIES[row.slug] = { about: st.about || '', story: st.story || [], people: st.people || [], facts: st.facts || [] }; else delete SERVER_STORIES[row.slug];
       featuresBySlug[row.slug] = row.features || {};
       const settings = row.settings || {};
       return { ...(row.data || {}), id: appId(row.slug), slug: row.slug, name: row.name, trivia_live: !!settings.trivia_live, trivia_difficulty: settings.trivia_difficulty || 'medium' } as Restaurant;
@@ -45,6 +48,13 @@ export async function syncFromServer(): Promise<boolean> {
     const activeCats = new Set((c.data || []).filter((row: any) => row.is_active !== false).map((row: any) => row.id));
     const items: MenuItem[] = (i.data || []).filter((row: any) => !row.data?.hidden && activeCats.has(row.category_id)).map((row: any) => ({ ...(row.data || {}), id: row.id, restaurant_id: appId(row.restaurant_id), category_id: row.category_id, sort_order: row.sort_order, is_available: row.is_available, price: Number(row.price) } as MenuItem));
     serverLoaded = true;
+    // Offers/prizes the restaurant set in its app (only for restaurants that have set some)
+    const serverChallenges: any[] = [];
+    r.data.forEach((row: any) => {
+      const list = row.settings?.challenges;
+      if (Array.isArray(list)) list.forEach((c: any) => serverChallenges.push({ ...c, restaurant_id: appId(row.slug) }));
+    });
+    const challengeOwners = new Set(r.data.filter((row: any) => Array.isArray(row.settings?.challenges)).map((row: any) => appId(row.slug)));
 
     const serverIds = new Set(restaurants.map((x) => x.id));
     useRestaurantStore.setState((s) => {
@@ -56,6 +66,7 @@ export async function syncFromServer(): Promise<boolean> {
         restaurant: cur || s.restaurant,
         categories: [...s.categories.filter((x) => !serverIds.has(x.restaurant_id)), ...categories],
         menuItems: [...s.menuItems.filter((x) => !serverIds.has(x.restaurant_id)), ...items],
+        challenges: challengeOwners.size ? [...s.challenges.filter((x) => !challengeOwners.has(x.restaurant_id)), ...serverChallenges] : s.challenges,
       } as any;
     });
     return true;
@@ -68,6 +79,7 @@ let started = false;
 export function startServerSync() {
   if (started || typeof window === 'undefined') return;
   started = true;
+  (window as any).__menuzReviewHook = sendReviewToServer;
   syncFromServer();
   let t: number | undefined;
   const soon = () => { window.clearTimeout(t); t = window.setTimeout(syncFromServer, 400); };
@@ -135,4 +147,10 @@ export async function sendOrderToServer(slug: string, token: string, lines: Arra
     if (error || !data) throw new Error('x');
     return true;
   } catch { fail('Your order could not reach the kitchen. Please call the waiter.'); return false; }
+}
+
+/** Send a diner's star rating to the restaurant. Quiet if the server is unreachable. */
+export function sendReviewToServer(r: { restaurant_id: string; rating: number; review_text?: string; customer_name?: string }) {
+  const slug = r.restaurant_id.replace(/^rest-/, '');
+  sbc.rpc('submit_review', { p_slug: slug, p_rating: r.rating, p_comment: r.review_text || '', p_name: r.customer_name || 'Diner' }).then(() => {}, () => {});
 }
