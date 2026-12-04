@@ -1327,6 +1327,14 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
           notifications: [notification, ...s.notifications]
         }));
 
+        // Tell the server, so the restaurant's app shows the order (prices come from the server's menu, not the phone).
+        if (source === 'menuz' && currentTable?.public_token) {
+          const lines = newOrder.items.map((it) => ({ id: it.menu_item_id, qty: it.quantity }));
+          const slug = currentRest.slug;
+          const token = currentTable.public_token;
+          import('../lib/serverSync').then((m) => m.sendOrderToServer(slug, token, lines, notes || state.customerNotes));
+        }
+
         return newOrder;
       },
 
