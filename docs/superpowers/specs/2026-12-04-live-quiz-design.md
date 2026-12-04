@@ -11,6 +11,14 @@ Restaurants run a live quiz 2–4 times a day to bring diners in. Owner setup mu
 - Winner announcement to nearby diners.
 - "Run again" repeats the last round's setup with fresh questions.
 
+## Round rules (owner decisions, 2026-12-04)
+- 10 questions by default; the owner sets how many.
+- 10 seconds per question; an unanswered question moves on by itself.
+- Everyone plays the same question at the same time (server clock). When the last question ends, the round ends by itself and every phone playing shows the Top 3 (name and table number). No End button needed; the owner can still stop a round early.
+- Questions: one short, simple line each (max ~15 words); language difficulty follows Easy/Medium/Hard.
+- Diners join with a name (pre-filled from their Menuz profile), so Top 3 shows name and table number. The nearby banner outside the restaurant shows table number only.
+- Start: owner taps Go live, a short lobby countdown (default 2 minutes, can start sooner) lets diners join; late joiners score nothing for missed questions.
+
 ## Non-goals (this build)
 - The "2 in 12 tables" odds for scratch card and Win review (separate next step).
 - Phone push notifications outside the app (later; needs opt-in and, on iPhone, home-screen install).
@@ -38,10 +46,10 @@ Customer app: quiz button on live restaurants; one player per phone; table group
 
 ## My calls (owner can change)
 - Announcement: in-app banner (option A), table number only.
-- Round defaults: 8 questions, ends when owner taps End or after 20 minutes, 1 winning table.
+- Round defaults: 10 questions, 1 winning table, 2-minute lobby.
 - Setup defaults come from the last round.
 - Prize is picked from the restaurant's prize list or typed in.
-- Winners are decided when the round ends.
+- Winners are decided automatically when the last question ends.
 
 ## Build order
 1. SQL part 5 + restaurant Quiz setup/preview/edit/go-live/end/history with built-in questions (works end to end without AI).
