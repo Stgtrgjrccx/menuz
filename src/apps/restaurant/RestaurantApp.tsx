@@ -8,13 +8,14 @@ import { stateOf } from './floorLogic';
 import { FloorView } from './FloorView';
 import { OrdersView } from './OrdersView';
 import { TableSheet } from './TableSheet';
+import { MenuScreen } from './MenuScreen';
 import { TablesScreen } from './TablesScreen';
 import { SoonScreen, SoonInfo } from './SoonScreen';
 
 type Tab = 'floor' | 'orders' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team';
 
 const SOON: Record<string, SoonInfo & { Icon: any; label: string }> = {
-  menu: { label: 'Menu', Icon: UtensilsCrossed, title: 'Menu', intro: 'Everything a diner sees on your menu is controlled here.', items: ['Add, edit and remove dishes and categories', 'Photos, prices, veg / non-veg, spice level', 'Mark a dish sold out or hide it in one tap', 'Reorder dishes by dragging', 'A Publish step so half-finished edits never reach diners'] },
+  menu: { label: 'Menu', Icon: UtensilsCrossed, title: 'Menu', intro: '', items: [] },
   page: { label: 'My page', Icon: Store, title: 'My restaurant page', intro: 'The page diners see when they open your restaurant.', items: ['Logo, cover photo and About text', 'Owner and head chef names and photos', 'Your story, opening hours and Google review link'] },
   play: { label: 'Play & rewards', Icon: Gamepad2, title: 'Play & rewards', intro: 'Trivia, the prize wheel and offers for your diners.', items: ['Turn Live Trivia on or off and choose Easy, Medium or Hard', 'Choose the prizes and offers diners can win', 'Daily limits per diner', 'Redeem a prize: enter the code a diner shows you'] },
   reviews: { label: 'Reviews', Icon: Star, title: 'Reviews', intro: 'What diners say about you.', items: ['All ratings and comments in one list', 'Average rating over time', 'Reply to a review'] },
@@ -140,7 +141,8 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
     { key: 'floor', label: 'Floor', Icon: LayoutGrid, badge: urgentCount },
     { key: 'orders', label: 'Orders', Icon: ClipboardList, badge: newOrders },
     { key: 'tables', label: 'Tables', Icon: QrCode, badge: 0 },
-    ...(['menu', 'page', 'play', 'reviews', 'numbers', 'team'] as Tab[]).map((k) => ({ key: k, label: SOON[k].label, Icon: SOON[k].Icon, badge: 0, soon: true })),
+    { key: 'menu', label: 'Menu', Icon: UtensilsCrossed, badge: 0 },
+    ...(['page', 'play', 'reviews', 'numbers', 'team'] as Tab[]).map((k) => ({ key: k, label: SOON[k].label, Icon: SOON[k].Icon, badge: 0, soon: true })),
   ];
   const dock = nav.slice(0, 3);
   const moreActive = nav.slice(3).some((n) => n.key === tab);
@@ -194,7 +196,8 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
           {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} />}
           {tab === 'orders' && <OrdersView orders={f.orders} now={f.now} onMove={(o, s) => f.moveOrder(o, s)} />}
           {tab === 'tables' && <TablesScreen slug={current.slug} name={current.name} tables={f.tables} actions={{ addTable: f.addTable, saveTable: f.saveTable, deleteTable: f.deleteTable, rotateCode: f.rotateCode }} />}
-          {SOON[tab] && <SoonScreen info={SOON[tab]} />}
+          {tab === 'menu' && <MenuScreen slug={current.slug} />}
+          {SOON[tab] && tab !== 'menu' && <SoonScreen info={SOON[tab]} />}
         </main>
       </div>
 
