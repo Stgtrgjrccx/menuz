@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, Loader2 } from 'lucide-react';
 import { useProfile } from './useProfile';
+import { QuizScreen } from './QuizScreen';
 import { PageTitle, Card, Toggle, Saved, inputCls, areaCls } from './ui';
 
 interface Offer { id: string; title: string; description: string; reward_type: string; reward_item_name: string; win_probability_percent: number; is_active: boolean; terms: string; redemption_code_prefix: string }
@@ -35,15 +36,20 @@ export function PlayScreen({ slug }: { slug: string }) {
   const { p, state, save } = useProfile(slug);
   const [offers, setOffers] = useState<Offer[] | null>(null);
   const [sheet, setSheet] = useState<Offer | 'new' | null>(null);
+  const [quiz, setQuiz] = useState(false);
   useEffect(() => { if (p && !offers) setOffers(Array.isArray(p.settings.challenges) ? p.settings.challenges : []); }, [p, offers]);
   if (!p || !offers) return <div className="flex justify-center py-16" role="status"><Loader2 className="w-6 h-6 animate-spin text-[#F4511E]" /></div>;
+  if (quiz) return <QuizScreen slug={slug} back={() => setQuiz(false)} />;
   const live = !!p.settings.trivia_live; const level = p.settings.trivia_difficulty || 'medium';
   const saveOffers = (list: Offer[]) => { setOffers(list); save({ settings: { challenges: list } }); };
 
   return (
     <div>
       <PageTitle title="Play & rewards" intro="Games your diners play at the table, and the prizes they can win." />
-      <Card title="Live Trivia" hint="A quiz diners see on your menu while it is on.">
+      <Card title="Live quiz" hint="Run a timed quiz for your tables: pick topics, check the questions, open a lobby, start. Winners are announced on every phone.">
+        <button onClick={() => setQuiz(true)} className="rs-btn glass-brand w-full text-[16px]">Open Live quiz</button>
+      </Card>
+      <Card title="Always-on trivia" hint="The practice quiz diners can play on your menu any time while this is on.">
         <Toggle on={live} onChange={(v) => save({ settings: { trivia_live: v } })} label={live ? 'Trivia is on' : 'Trivia is off'} sub="Diners see the trivia button on your menu" />
         <p className="text-[13px] font-semibold mt-3">How hard?</p>
         <div className="mt-1.5 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Difficulty">

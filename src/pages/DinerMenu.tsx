@@ -46,6 +46,7 @@ import {
 } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
 import { MenuItem, ReviewChallenge, Restaurant, RestaurantTable } from '../types';
+import { LiveQuizBanner, LiveQuizModal, useLiveQuizOffer } from '../components/arcade/LiveQuiz';
 import { useTableCheck, callWaiterOnServer, serverFeatures } from '../lib/serverSync';
 import { SEED_RESTAURANTS } from '../data/seedData';
 import { motion } from 'framer-motion';
@@ -320,6 +321,8 @@ export const DinerMenu: React.FC = () => {
   const [isScratchOpen, setIsScratchOpen] = useState(false);
   const [isTableArcadeOpen, setIsTableArcadeOpen] = useState(false);
   const [isTriviaOpen, setIsTriviaOpen] = useState(false);
+  const [isQuizOpen, setIsQuizOpen] = useState(false);
+  const quizOffer = useLiveQuizOffer(targetRestaurant?.slug);
   const [challengeModalMode, setChallengeModalMode] = useState<'review' | 'wheel'>('review');
   const [selectedChallenge, setSelectedChallenge] = useState<ReviewChallenge | null>(null);
 
@@ -907,6 +910,7 @@ export const DinerMenu: React.FC = () => {
       <main className="max-w-xl mx-auto px-4 md:px-0" style={{ paddingTop: 'calc(var(--mz-top) + 64px)' }}>
         {/* Sticky Category Pill Rail */}
         <AboutBlurb slug={targetRestaurant.slug} />
+        {quizOffer && <div className="mb-3"><LiveQuizBanner offer={quizOffer} onOpen={() => setIsQuizOpen(true)} /></div>}
 
         <section style={{ top: 'calc(var(--mz-top) + 63px)' }} className="glass-strong glass-bar sticky z-20 py-2.5 -mx-4 px-4 overflow-x-auto no-scrollbar flex items-center space-x-2">
           <button
@@ -1462,6 +1466,8 @@ export const DinerMenu: React.FC = () => {
         tableLabel={activeTable?.label || 'Table 1'}
         restaurantName={targetRestaurant.name || 'Menuz Diner'}
       />
+
+      {isQuizOpen && <LiveQuizModal slug={targetRestaurant.slug} tableToken={tableToken || ''} restaurantName={targetRestaurant.name || 'Menuz'} onClose={() => setIsQuizOpen(false)} />}
 
       <TableArcadeModal
         mode="trivia"
