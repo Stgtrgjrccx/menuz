@@ -8,6 +8,7 @@ import { PwaInstallModal } from '../../components/PwaInstallModal';
 import { CustomerNavbar } from './CustomerNavbar';
 import { ScrollToTop } from '../../components/ScrollToTop';
 import { cloudSyncManager } from '../../lib/cloudSyncManager';
+import { startServerSync } from '../../lib/serverSync';
 
 const CustomerRouteSEOManager: React.FC = () => {
   const location = useLocation();
@@ -46,11 +47,21 @@ const ShellNavbar: React.FC = () => {
 export const CustomerApp: React.FC = () => {
   useEffect(() => {
     cloudSyncManager.init();
+    startServerSync();
+  }, []);
+
+  // Anything the guest did that could not reach the server (order, waiter call) is told plainly.
+  const [serverMsg, setServerMsg] = React.useState<string | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => { setServerMsg(String((e as CustomEvent).detail || '')); window.setTimeout(() => setServerMsg(null), 6000); };
+    window.addEventListener('menuz-server-error', on);
+    return () => window.removeEventListener('menuz-server-error', on);
   }, []);
 
   return (
     <HashRouter>
       <CustomerRouteSEOManager />
+      {serverMsg && <div role="alert" className="fixed left-1/2 -translate-x-1/2 top-[calc(env(safe-area-inset-top,0px)+14px)] z-[90] glass-dark rounded-2xl px-5 py-3 text-[14px] font-medium max-w-[92vw] text-center">{serverMsg}</div>}
       <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col bg-[#FFFFFF] text-[#141414] font-sans antialiased selection:bg-[#F4511E]/30 selection:text-[#141414]">
         <ShellNavbar />
         <ScrollToTop />

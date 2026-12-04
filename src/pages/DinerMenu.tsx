@@ -45,7 +45,8 @@ import {
   Gamepad2
 } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
-import { MenuItem, ReviewChallenge, Restaurant } from '../types';
+import { MenuItem, ReviewChallenge, Restaurant, RestaurantTable } from '../types';
+import { useTableCheck, callWaiterOnServer } from '../lib/serverSync';
 import { SEED_RESTAURANTS } from '../data/seedData';
 import { motion } from 'framer-motion';
 import { DishDetailModal } from '../components/DishDetailModal';
@@ -379,13 +380,11 @@ export const DinerMenu: React.FC = () => {
     return () => window.removeEventListener('open-qr-scanner', open);
   }, []);
 
-  // A table is real only when the code in the link (from a QR code or NFC tag) matches one of this restaurant's tables.
+  // A table is real only when the server confirms the secret code in the link (from a QR code or NFC tag).
   // Menus opened from the home screen have no table: browsing only.
-  const scannedTable = useMemo(() => {
-    const clean = tableToken.toLowerCase().trim();
-    if (!clean) return null;
-    return tables.find((t) => t.restaurant_id === targetRestaurant.id && t.is_active && (t.public_token || '').toLowerCase() === clean) || null;
-  }, [tableToken, tables, targetRestaurant.id]);
+  const [tableRetry, setTableRetry] = useState(0);
+  const tableCheck = useTableCheck(targetRestaurant.slug, tableToken, tableRetry);
+  const scannedTable = useMemo<RestaurantTable | null>(() => (tableCheck.status === 'ok' ? { ...tableCheck.table, restaurant_id: targetRestaurant.id } : null), [tableCheck, targetRestaurant.id]);
   const browsing = !scannedTable;
   const fromHome = searchParams.get('browse') === '1';
 
@@ -397,7 +396,8 @@ export const DinerMenu: React.FC = () => {
     }
     setErrorMsg(null);
     // A menu link without a scanned table only works when it was opened from the home screen.
-    if (!scannedTable && !fromHome && !showHub) navigate('/', { replace: true });
+    // (wait for the server's answer; a wrong code goes home, an unreachable server stays and says so)
+    if (!scannedTable && !fromHome && !showHub && tableCheck.status !== 'checking' && tableCheck.status !== 'offline') navigate('/', { replace: true });
 
     try {
       if (typeof window !== 'undefined' && 'sessionStorage' in window && window.sessionStorage) {
@@ -410,7 +410,7 @@ export const DinerMenu: React.FC = () => {
         }
       }
     } catch (e) {}
-  }, [scannedTable?.id, fromHome, setActiveTable, activeTable?.id]);
+  }, [scannedTable?.id, fromHome, setActiveTable, activeTable?.id, tableCheck.status]);
 
   // Reset selected category, search query, and active dish whenever the venue or route slug changes
   useEffect(() => {
@@ -544,6 +544,7 @@ export const DinerMenu: React.FC = () => {
     const tblId = activeTable?.id || 'tbl-01';
     const tblLabel = activeTable?.label || 'Table 1';
     callWaiter(restId, tblId, tblLabel);
+    if (activeTable?.public_token) callWaiterOnServer(targetRestaurant.slug, activeTable.public_token);
     setWaiterCalled(true);
     setWaiterToast(`🛎️ Waiter alerted for ${tblLabel}! A team member is heading to your table.`);
     setTimeout(() => setWaiterToast(null), 4500);
@@ -833,7 +834,8 @@ export const DinerMenu: React.FC = () => {
             </h1>
             <p className="text-[11px] text-[#2D4A3E] flex items-center gap-1.5 font-medium truncate">
               <span className="w-1.5 h-1.5 rounded-full bg-[#88d982] inline-block animate-pulse shrink-0"></span>
-              <span className="truncate">{browsing ? 'Browsing the menu' : `${activeTable?.label || scannedTable?.label} · ${activeTable?.capacity || scannedTable?.capacity || 2} Guests`}</span>
+              <span className="truncate">{tableCheck.status === 'checking' ? 'Checking your table…' : tableCheck.status === 'offline' ? 'Can’t reach Menuz right now' : browsing ? 'Browsing the menu' : `${activeTable?.label || scannedTable?.label} · ${activeTable?.capacity || scannedTable?.capacity || 2} Guests`}</span>
+              {tableCheck.status === 'offline' && <button type="button" onClick={() => setTableRetry((n) => n + 1)} className="ml-1 shrink-0 underline font-semibold text-[#F4511E]">Try again</button>}
             </p>
           </div>
         </div>
@@ -1463,6 +1465,7 @@ export const DinerMenu: React.FC = () => {
 
       <TableArcadeModal
         mode="trivia"
+        triviaDifficulty={(targetRestaurant as any).trivia_difficulty || 'medium'}
         isOpen={isTriviaOpen}
         onClose={() => setIsTriviaOpen(false)}
         tableLabel={activeTable?.label || 'Table 1'}
