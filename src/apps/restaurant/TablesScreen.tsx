@@ -12,9 +12,9 @@ function useQr(text: string, size = 480) {
   return src;
 }
 
-type Draft = { label: string; section: string; capacity: number };
+export type Draft = { label: string; section: string; capacity: number };
 
-function EditSheet({ title, initial, zones, onSave, onClose }: { title: string; initial: Draft; zones: string[]; onSave: (d: Draft) => Promise<boolean>; onClose: () => void }) {
+export function EditSheet({ title, initial, zones, onSave, onClose }: { title: string; initial: Draft; zones: string[]; onSave: (d: Draft) => Promise<boolean>; onClose: () => void }) {
   const [d, setD] = useState<Draft>(initial);
   const [busy, setBusy] = useState(false);
   const ok = d.label.trim().length > 0 && d.section.trim().length > 0;
@@ -43,7 +43,7 @@ function EditSheet({ title, initial, zones, onSave, onClose }: { title: string; 
   );
 }
 
-function CodeSheet({ slug, name, t, onClose, onRotate, onDelete, onEdit }: { slug: string; name: string; t: DiningTable; onClose: () => void; onRotate: () => Promise<string | null>; onDelete: () => Promise<boolean>; onEdit: () => void }) {
+export function CodeSheet({ slug, name, t, onClose, onRotate, onDelete, onEdit }: { slug: string; name: string; t: DiningTable; onClose: () => void; onRotate: () => Promise<string | null>; onDelete: () => Promise<boolean>; onEdit: () => void }) {
   const link = linkFor(slug, t);
   const qr = useQr(link);
   const [copied, setCopied] = useState(false);
