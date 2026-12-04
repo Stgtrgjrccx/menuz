@@ -46,7 +46,7 @@ import {
 } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
 import { MenuItem, ReviewChallenge, Restaurant, RestaurantTable } from '../types';
-import { useTableCheck, callWaiterOnServer } from '../lib/serverSync';
+import { useTableCheck, callWaiterOnServer, serverFeatures } from '../lib/serverSync';
 import { SEED_RESTAURANTS } from '../data/seedData';
 import { motion } from 'framer-motion';
 import { DishDetailModal } from '../components/DishDetailModal';
@@ -1333,7 +1333,7 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
-      <MenuFab showWin raised={totalCartCount > 0} triviaLive={!!(targetRestaurant as any).trivia_live || TRIVIA_ALWAYS_ON.includes(targetRestaurant.slug)} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
+      <MenuFab showWin raised={totalCartCount > 0} triviaLive={serverFeatures(targetRestaurant.slug) ? !!(targetRestaurant as any).trivia_live : (!!(targetRestaurant as any).trivia_live || TRIVIA_ALWAYS_ON.includes(targetRestaurant.slug))} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
       <WinSheet
         isOpen={isWinOpen}
         onClose={() => setIsWinOpen(false)}

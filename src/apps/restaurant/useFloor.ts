@@ -96,11 +96,21 @@ export function useFloor(slug: string | null) {
     if (e) { setError(e.message); return false; }
     await load(); return true;
   };
+  const renameZone = async (from: string, to: string) => {
+    const { error: e } = await sb.from('dining_tables').update({ section: to }).eq('restaurant_id', slug).eq('section', from);
+    if (e) { setError(e.message); return false; }
+    await load(); return true;
+  };
+  const deleteZone = async (zone: string) => {
+    const { error: e } = await sb.from('dining_tables').delete().eq('restaurant_id', slug).eq('section', zone);
+    if (e) { setError(e.message); return false; }
+    await load(); return true;
+  };
   const rotateCode = async (id: string) => {
     const { data, error: e } = await sb.rpc('rotate_table_token', { p_table_id: id });
     if (e || !data) { setError(e?.message || 'Could not replace the code'); return null; }
     await load(); return data as string;
   };
 
-  return { addTable, saveTable, deleteTable, rotateCode, tables, orders, loading, error, now, live, reload: load, ackWaiter, seat, askBill, freeTable, moveOrder, clearError: () => setError(null) };
+  return { renameZone, deleteZone, addTable, saveTable, deleteTable, rotateCode, tables, orders, loading, error, now, live, reload: load, ackWaiter, seat, askBill, freeTable, moveOrder, clearError: () => setError(null) };
 }

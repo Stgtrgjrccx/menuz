@@ -1024,6 +1024,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
         set((state) => ({
           reviews: [review, ...state.reviews]
         }));
+        try { (window as any).__menuzReviewHook?.(review); } catch { /* optional */ }
       },
 
       addChallenge: (challenge) => {
