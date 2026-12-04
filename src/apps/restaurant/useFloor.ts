@@ -79,5 +79,28 @@ export function useFloor(slug: string | null) {
     }
   };
 
-  return { tables, orders, loading, error, now, live, reload: load, ackWaiter, seat, askBill, freeTable, moveOrder, clearError: () => setError(null) };
+  // ---- tables and codes ----
+  const addTable = async (t: { label: string; section: string; capacity: number }) => {
+    const id = `tbl-${slug}-${Date.now().toString(36)}`;
+    const { error: e } = await sb.from('dining_tables').insert({ id, restaurant_id: slug, label: t.label, section: t.section, capacity: t.capacity, sort_order: tables.length + 1 });
+    if (e) { setError(e.message); return false; }
+    await load(); return true;
+  };
+  const saveTable = async (id: string, t: { label: string; section: string; capacity: number }) => {
+    const { error: e } = await sb.from('dining_tables').update(t).eq('id', id);
+    if (e) { setError(e.message); return false; }
+    await load(); return true;
+  };
+  const deleteTable = async (id: string) => {
+    const { error: e } = await sb.from('dining_tables').delete().eq('id', id);
+    if (e) { setError(e.message); return false; }
+    await load(); return true;
+  };
+  const rotateCode = async (id: string) => {
+    const { data, error: e } = await sb.rpc('rotate_table_token', { p_table_id: id });
+    if (e || !data) { setError(e?.message || 'Could not replace the code'); return null; }
+    await load(); return data as string;
+  };
+
+  return { addTable, saveTable, deleteTable, rotateCode, tables, orders, loading, error, now, live, reload: load, ackWaiter, seat, askBill, freeTable, moveOrder, clearError: () => setError(null) };
 }

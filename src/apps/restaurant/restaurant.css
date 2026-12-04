@@ -20,3 +20,10 @@
 .rs-btn { min-height: 48px; border-radius: 16px; font-weight: 600; transition: transform .12s ease, opacity .12s ease; }
 .rs-btn:active { transform: scale(.97); }
 .rs-btn:disabled { opacity: .5; }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .rs-print, .rs-print * { visibility: visible !important; }
+  .rs-print { position: absolute; inset: 0; background: #fff; padding: 12mm; }
+  .rs-print .rs-noprint { display: none !important; }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGrid, ClipboardList, LogOut, Volume2, VolumeX, ChevronDown, Loader2, WifiOff } from 'lucide-react';
+import { LayoutGrid, ClipboardList, QrCode, UtensilsCrossed, Store, Gamepad2, Star, BarChart3, Settings, MoreHorizontal, X, LogOut, Volume2, VolumeX, ChevronDown, Loader2, WifiOff } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { sb, MyRestaurant, DiningTable, FloorOrder, OrderStatus } from './server';
 import { SignIn } from './SignIn';
@@ -8,8 +8,19 @@ import { stateOf } from './floorLogic';
 import { FloorView } from './FloorView';
 import { OrdersView } from './OrdersView';
 import { TableSheet } from './TableSheet';
+import { TablesScreen } from './TablesScreen';
+import { SoonScreen, SoonInfo } from './SoonScreen';
 
-type Tab = 'floor' | 'orders';
+type Tab = 'floor' | 'orders' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team';
+
+const SOON: Record<string, SoonInfo & { Icon: any; label: string }> = {
+  menu: { label: 'Menu', Icon: UtensilsCrossed, title: 'Menu', intro: 'Everything a diner sees on your menu is controlled here.', items: ['Add, edit and remove dishes and categories', 'Photos, prices, veg / non-veg, spice level', 'Mark a dish sold out or hide it in one tap', 'Reorder dishes by dragging', 'A Publish step so half-finished edits never reach diners'] },
+  page: { label: 'My page', Icon: Store, title: 'My restaurant page', intro: 'The page diners see when they open your restaurant.', items: ['Logo, cover photo and About text', 'Owner and head chef names and photos', 'Your story, opening hours and Google review link'] },
+  play: { label: 'Play & rewards', Icon: Gamepad2, title: 'Play & rewards', intro: 'Trivia, the prize wheel and offers for your diners.', items: ['Turn Live Trivia on or off and choose Easy, Medium or Hard', 'Choose the prizes and offers diners can win', 'Daily limits per diner', 'Redeem a prize: enter the code a diner shows you'] },
+  reviews: { label: 'Reviews', Icon: Star, title: 'Reviews', intro: 'What diners say about you.', items: ['All ratings and comments in one list', 'Average rating over time', 'Reply to a review'] },
+  numbers: { label: 'Numbers', Icon: BarChart3, title: 'Numbers', intro: 'How your restaurant is doing.', items: ['Orders and sales by day and week', 'Busiest hours and best-selling dishes', 'Scans, plays and prizes won'] },
+  team: { label: 'Team & settings', Icon: Settings, title: 'Team & settings', intro: 'Who can sign in and how the app behaves.', items: ['Add or remove staff logins and choose what each can do', 'Opening hours and notification sounds', 'Your paid features and their status'] },
+};
 
 function chime() {
   try {
@@ -83,6 +94,7 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
   const [sound, setSound] = useState(() => localStorage.getItem('menuz_restaurant_sound') !== 'off');
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [more, setMore] = useState(false);
 
   const rows = useMemo(() => f.tables.map((t) => ({ t, s: stateOf(t, f.orders) })), [f.tables, f.orders]);
   const calling = rows.filter((r) => r.s === 'calling').length;
@@ -124,19 +136,24 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
 
   const actions = { ackWaiter: f.ackWaiter, seat: f.seat, askBill: f.askBill, freeTable: f.freeTable, moveOrder: (o: FloorOrder, s: OrderStatus) => { f.moveOrder(o, s); }, testCall, testOrder };
 
-  const nav = [
-    { key: 'floor' as Tab, label: 'Floor', Icon: LayoutGrid, badge: urgentCount },
-    { key: 'orders' as Tab, label: 'Orders', Icon: ClipboardList, badge: newOrders },
+  const nav: { key: Tab; label: string; Icon: any; badge: number; soon?: boolean }[] = [
+    { key: 'floor', label: 'Floor', Icon: LayoutGrid, badge: urgentCount },
+    { key: 'orders', label: 'Orders', Icon: ClipboardList, badge: newOrders },
+    { key: 'tables', label: 'Tables', Icon: QrCode, badge: 0 },
+    ...(['menu', 'page', 'play', 'reviews', 'numbers', 'team'] as Tab[]).map((k) => ({ key: k, label: SOON[k].label, Icon: SOON[k].Icon, badge: 0, soon: true })),
   ];
+  const dock = nav.slice(0, 3);
+  const moreActive = nav.slice(3).some((n) => n.key === tab);
+  const go = (k: Tab) => { setTab(k); setMore(false); window.scrollTo({ top: 0 }); };
 
   return (
     <div className="rs-bg">
       {/* tablet / desktop rail */}
-      <nav aria-label="Main" className="hidden md:flex fixed left-3 top-3 bottom-3 w-[88px] glass-strong rounded-[30px] flex-col items-center py-5 gap-2 z-30">
+      <nav aria-label="Main" className="hidden md:flex fixed left-3 top-3 bottom-3 w-[88px] glass-strong rounded-[30px] flex-col items-center py-5 gap-1.5 z-30 overflow-y-auto">
         <img src="./brand/menuz-mark.png" alt="Menuz" className="w-9 h-9 mb-3" />
-        {nav.map(({ key, label, Icon, badge }) => (
-          <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? 'page' : undefined}
-            className={`relative w-[68px] py-2.5 rounded-[20px] flex flex-col items-center gap-1 text-[12px] font-semibold ${tab === key ? 'glass-lens text-[#B33A12]' : 'text-[#444]'}`}>
+        {nav.map(({ key, label, Icon, badge, soon }) => (
+          <button key={key} onClick={() => go(key)} aria-current={tab === key ? 'page' : undefined}
+            className={`relative w-[72px] py-2 shrink-0 rounded-[20px] flex flex-col items-center gap-1 text-[11.5px] leading-tight text-center font-semibold ${tab === key ? 'glass-lens text-[#B33A12]' : soon ? 'text-[#666]' : 'text-[#333]'}`}>
             <Icon className="w-[22px] h-[22px]" />{label}
             {badge > 0 && <span className="absolute top-1 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] flex items-center justify-center rs-num">{badge}</span>}
           </button>
@@ -174,22 +191,43 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
 
         <main className="px-4 md:px-8 pb-36 md:pb-10 max-w-[1280px] mx-auto">
           {f.error && <p role="alert" className="mb-3 rounded-2xl bg-[#FDECEA] text-[#8C1D18] text-[14px] px-4 py-3">Couldn’t reach the server: {f.error}</p>}
-          {tab === 'floor'
-            ? <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} />
-            : <OrdersView orders={f.orders} now={f.now} onMove={(o, s) => f.moveOrder(o, s)} />}
+          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} />}
+          {tab === 'orders' && <OrdersView orders={f.orders} now={f.now} onMove={(o, s) => f.moveOrder(o, s)} />}
+          {tab === 'tables' && <TablesScreen slug={current.slug} name={current.name} tables={f.tables} actions={{ addTable: f.addTable, saveTable: f.saveTable, deleteTable: f.deleteTable, rotateCode: f.rotateCode }} />}
+          {SOON[tab] && <SoonScreen info={SOON[tab]} />}
         </main>
       </div>
 
       {/* phone dock */}
-      <nav aria-label="Main" className="md:hidden fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] z-30 glass-dock p-1.5 flex gap-1 w-[min(86vw,320px)]">
-        {nav.map(({ key, label, Icon, badge }) => (
-          <button key={key} onClick={() => setTab(key)} aria-current={tab === key ? 'page' : undefined}
+      <nav aria-label="Main" className="md:hidden fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+14px)] z-30 glass-dock p-1.5 flex gap-1 w-[min(92vw,380px)]">
+        {dock.map(({ key, label, Icon, badge }) => (
+          <button key={key} onClick={() => go(key)} aria-current={tab === key ? 'page' : undefined}
             className={`relative flex-1 min-h-[56px] rounded-[26px] flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${tab === key ? 'glass-lens text-[#B33A12]' : 'text-[#333]'}`}>
             <Icon className="w-[22px] h-[22px]" />{label}
-            {badge > 0 && <span className="absolute top-1.5 right-6 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] flex items-center justify-center rs-num">{badge}</span>}
+            {badge > 0 && <span className="absolute top-1.5 right-4 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] flex items-center justify-center rs-num">{badge}</span>}
           </button>
         ))}
+        <button onClick={() => setMore(true)} aria-haspopup="dialog" aria-current={moreActive ? 'page' : undefined}
+          className={`flex-1 min-h-[56px] rounded-[26px] flex flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${moreActive ? 'glass-lens text-[#B33A12]' : 'text-[#333]'}`}>
+          <MoreHorizontal className="w-[22px] h-[22px]" />More
+        </button>
       </nav>
+
+      {more && (
+        <div data-mz-overlay className="md:hidden fixed inset-0 z-50 flex items-end">
+          <div className="absolute inset-0 glass-scrim" onClick={() => setMore(false)} />
+          <div role="dialog" aria-modal="true" aria-label="More sections" className="rs-sheet glass-sheet relative w-full rounded-t-[30px] p-5 pb-[calc(env(safe-area-inset-bottom,0px)+20px)]">
+            <div className="flex items-center justify-between"><h2 className="text-[20px] font-bold">More</h2>
+              <button onClick={() => setMore(false)} aria-label="Close" className="w-11 h-11 -mr-2 rounded-full glass flex items-center justify-center"><X className="w-5 h-5" /></button></div>
+            <ul className="mt-3 grid grid-cols-2 gap-3">
+              {nav.slice(3).map(({ key, label, Icon }) => (
+                <li key={key}><button onClick={() => go(key)} className="w-full min-h-[72px] glass rounded-2xl px-4 flex items-center gap-3 text-left text-[15px] font-semibold"><Icon className="w-5 h-5 shrink-0 text-[#B33A12]" />{label}</button></li>
+              ))}
+            </ul>
+            <button onClick={() => { setMore(false); sb.auth.signOut(); }} className="rs-btn glass w-full mt-4 text-[15px]">Sign out</button>
+          </div>
+        </div>
+      )}
 
       {openTable && <TableSheet t={openTable} state={stateOf(openTable, f.orders)} orders={f.orders} now={f.now} onClose={() => setOpenId(null)} actions={actions} />}
       {toast && <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+104px)] md:bottom-8 z-[60] glass-dark rounded-full px-5 py-3 text-[14px] font-medium max-w-[90vw]">{toast}</div>}
