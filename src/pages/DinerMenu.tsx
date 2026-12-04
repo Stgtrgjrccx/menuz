@@ -1331,7 +1331,7 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* Fixed Bottom Navigation Bar */}
-      <MenuFab showWin={!browsing} raised={totalCartCount > 0} triviaLive={!!(targetRestaurant as any).trivia_live || TRIVIA_ALWAYS_ON.includes(targetRestaurant.slug)} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
+      <MenuFab showWin raised={totalCartCount > 0} triviaLive={!!(targetRestaurant as any).trivia_live || TRIVIA_ALWAYS_ON.includes(targetRestaurant.slug)} onTrivia={() => setIsTriviaOpen(true)} onWin={() => setIsWinOpen(true)} onShare={() => setIsShareOpen(true)} winUnlocked={reviewedToday && !flag.spun(targetRestaurant.id)} />
       <WinSheet
         isOpen={isWinOpen}
         onClose={() => setIsWinOpen(false)}
