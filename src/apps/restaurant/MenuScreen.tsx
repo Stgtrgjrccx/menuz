@@ -73,6 +73,14 @@ function CatSheet({ cat, m, onClose, onDeleted }: { cat: Cat | null; m: ReturnTy
     <Shell title={cat ? 'Edit category' : 'Add a category'} onClose={onClose}>
       <label htmlFor="c-name" className="block mt-4 text-[13px] font-semibold">Category name</label>
       <input id="c-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Starters" className={inputCls} />
+      {cat && (() => { const i = m.cats.findIndex((c) => c.id === cat.id); return (
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <button onClick={() => m.setCatActive(cat, !cat.is_active)} className="rs-btn glass-strong text-[14px] flex items-center justify-center gap-2">{cat.is_active ? <><EyeOff className="w-4 h-4" /> Hide from diners</> : <><Eye className="w-4 h-4" /> Show to diners</>}</button>
+          <div className="flex gap-2">
+            <button disabled={i <= 0} onClick={() => m.swapCat(cat, m.cats[i - 1])} className="rs-btn glass-strong flex-1 text-[14px] disabled:opacity-40">Move earlier</button>
+            <button disabled={i >= m.cats.length - 1} onClick={() => m.swapCat(cat, m.cats[i + 1])} className="rs-btn glass-strong flex-1 text-[14px] disabled:opacity-40">Move later</button>
+          </div>
+        </div>); })()}
       <button disabled={!name.trim()} onClick={async () => { const r = cat ? await m.renameCat(cat, name.trim()) : await m.addCat(name.trim()); if (r) onClose(); }} className="rs-btn glass-brand w-full mt-6 text-[16px]">Save</button>
       {cat && (confirmDel
         ? <><button onClick={async () => { if (await m.deleteCat(cat)) { onDeleted(); onClose(); } }} className="rs-btn glass-brand w-full mt-3 text-[15px]">Yes, delete category{count ? ` and ${count} dishes` : ''}</button><p role="alert" className="mt-2 text-[12.5px] text-[#8C1D18]">{count ? `The ${count} dishes in it will be deleted too. ` : ''}To keep them, use Hide on the category instead.</p></>
@@ -111,11 +119,8 @@ export function MenuScreen({ slug }: { slug: string }) {
 
       {cat && (
         <div className="mt-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => setCatSheet(cat)} className="rs-btn glass-strong px-4 text-[14px] flex items-center gap-2"><Pencil className="w-4 h-4" /> Edit category</button>
-            <button onClick={() => m.setCatActive(cat, !cat.is_active)} className="rs-btn glass-strong px-4 text-[14px] flex items-center gap-2">{cat.is_active ? <><EyeOff className="w-4 h-4" /> Hide category</> : <><Eye className="w-4 h-4" /> Show category</>}</button>
-            <button disabled={ci <= 0} onClick={() => m.swapCat(cat, cats[ci - 1])} aria-label="Move category earlier" className="w-11 h-11 rounded-full glass flex items-center justify-center disabled:opacity-40"><ChevronUp className="w-5 h-5 -rotate-90" /></button>
-            <button disabled={ci >= cats.length - 1} onClick={() => m.swapCat(cat, cats[ci + 1])} aria-label="Move category later" className="w-11 h-11 rounded-full glass flex items-center justify-center disabled:opacity-40"><ChevronDown className="w-5 h-5 -rotate-90" /></button>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setCatSheet(cat)} className="rs-btn glass-strong px-4 text-[14px] flex items-center gap-2"><Pencil className="w-4 h-4" /> Edit {cat.name.length > 14 ? 'category' : cat.name}</button>
             <button onClick={() => setDishSheet('new')} className="rs-btn glass-brand px-4 text-[14px] flex items-center gap-2 ml-auto"><Plus className="w-4 h-4" /> Add dish</button>
           </div>
 

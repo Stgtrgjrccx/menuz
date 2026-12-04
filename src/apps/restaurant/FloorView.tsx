@@ -44,30 +44,30 @@ export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, lo
             const since = s === 'calling' ? t.waiter_called_at : s === 'bill' ? t.bill_asked_at : seatingOrders(t, orders).find((o) => o.status === 'ready')?.created_at;
             const cls = s === 'calling' ? 'glass-brand rs-calling' : s === 'ready' ? 'glass-green' : '';
             return (
-              <li key={t.id} className={`rounded-[24px] p-4 flex items-center gap-3 ${cls}`}
+              <li key={t.id} className={`rounded-[22px] p-3 md:p-4 flex items-center gap-3 ${cls}`}
                 style={s === 'bill' ? { background: BILL_BG, border: '0.5px solid rgba(255,255,255,.6)', color: '#3d2a00' } : undefined}>
-                <button onClick={() => onOpen(t)} className="flex items-center gap-3 flex-1 min-w-0 text-left min-h-[56px]">
-                  <span className="w-11 h-11 rounded-full bg-white/25 flex items-center justify-center shrink-0"><Icon className="w-5 h-5" /></span>
+                <button onClick={() => onOpen(t)} className="flex items-center gap-3 flex-1 min-w-0 text-left min-h-[48px]">
+                  <span className="w-10 h-10 md:w-11 md:h-11 rounded-full bg-white/25 flex items-center justify-center shrink-0"><Icon className="w-5 h-5" /></span>
                   <span className="min-w-0">
-                    <span className="block text-[18px] font-bold leading-tight">{t.label}</span>
-                    <span className="block text-[14px] opacity-90 rs-num">{STATE_WORD[s]} · {ago(minutesSince(since, now))}</span>
+                    <span className="block text-[17px] md:text-[18px] font-bold leading-tight">{t.label}</span>
+                    <span className="block text-[13px] md:text-[14px] opacity-90 rs-num">{STATE_WORD[s]} · {ago(minutesSince(since, now))}</span>
                   </span>
                 </button>
-                {s === 'calling' && <button onClick={() => onAck(t)} className="rs-btn bg-white text-[#B33A12] px-5 text-[15px] shrink-0">On my way</button>}
-                {s === 'ready' && <button onClick={() => onServeReady(t)} className="rs-btn bg-white text-[#254638] px-5 text-[15px] shrink-0 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" />Served</button>}
-                {s === 'bill' && <button onClick={() => onOpen(t)} className="rs-btn bg-white text-[#3d2a00] px-5 text-[15px] shrink-0">Open bill</button>}
+                {s === 'calling' && <button onClick={() => onAck(t)} className="rs-btn bg-white text-[#B33A12] px-4 md:px-5 text-[14px] md:text-[15px] shrink-0">On my way</button>}
+                {s === 'ready' && <button onClick={() => onServeReady(t)} className="rs-btn bg-white text-[#254638] px-4 md:px-5 text-[14px] md:text-[15px] shrink-0 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" />Served</button>}
+                {s === 'bill' && <button onClick={() => onOpen(t)} className="rs-btn bg-white text-[#3d2a00] px-4 md:px-5 text-[14px] md:text-[15px] shrink-0">Open bill</button>}
               </li>
             );
           })}
         </ul>
       </section>
 
-      <div className="mt-6 flex items-baseline justify-between px-1">
+      <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-3 px-1">
         <h2 className="text-[20px] font-bold tracking-tight">Floor</h2>
-        <p className="rs-num text-[14px] text-[#555]">{busy} of {rows.length} tables in use · {money(sales)} today · {todayOrders.length} orders</p>
+        <p className="rs-num text-[13px] md:text-[14px] text-[#555]">{busy} of {rows.length} tables in use · {money(sales)} today · {todayOrders.length} orders</p>
       </div>
 
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 px-1" aria-label="What the colours mean">
+      <ul className="mt-3 flex gap-x-4 gap-y-1.5 px-1 overflow-x-auto md:flex-wrap md:overflow-visible whitespace-nowrap -mx-1" aria-label="What the colours mean">
         {(['calling', 'ready', 'bill', 'cooking', 'seated', 'free'] as TState[]).map((k) => (
           <li key={k} className="flex items-center gap-1.5 text-[12px] text-[#555]"><span className="w-2.5 h-2.5 rounded-full" style={{ background: STATE_DOT[k] }} />{STATE_WORD[k]}</li>
         ))}
@@ -75,14 +75,14 @@ export function FloorView({ tables, orders, now, onOpen, onAck, onServeReady, lo
 
       <div className="mt-3 grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {zones.map(([zone, zr]) => (
-          <section key={zone} aria-label={zone} className="glass rounded-[30px] p-4 sm:p-5"
+          <section key={zone} aria-label={zone} className="glass rounded-[28px] p-3 pt-4 sm:p-5"
             style={{ backgroundImage: 'radial-gradient(rgba(20,20,20,.07) 1px, transparent 1.2px)', backgroundSize: '18px 18px' }}>
             <div className="flex items-baseline justify-between px-1 pb-3">
               <h3 className="text-[17px] font-bold tracking-tight">{zone}</h3>
               <span className="rs-num text-[13px] text-[#666]">{zr.filter((r) => r.s !== 'free').length} of {zr.length} in use</span>
             </div>
-            <div className="flex flex-wrap justify-center gap-x-3 gap-y-5 pb-1">
-              {zr.map(({ t, s }) => <TableCluster key={t.id} t={t} state={s as TState} orders={orders} now={now} onOpen={() => onOpen(t)} />)}
+            <div className="flex flex-wrap justify-center gap-y-5 sm:gap-x-3 pb-1">
+              {zr.map(({ t, s }) => <div key={t.id} className="w-1/3 sm:w-auto flex justify-center"><TableCluster t={t} state={s as TState} orders={orders} now={now} onOpen={() => onOpen(t)} /></div>)}
             </div>
           </section>
         ))}
