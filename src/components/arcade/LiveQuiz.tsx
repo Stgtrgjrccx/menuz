@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Trophy, Users, Loader2, X } from 'lucide-react';
 import { sbc } from '../../lib/serverSync';
 import { getDinerProfile } from '../../utils/dinerProfile';
+import { useGuest } from '../../lib/guest';
+import { AuthCard } from '../home/AuthCard';
 
 interface Q { q: string; options: string[]; image?: string }
 interface Tbl { rank: number; table_id: string; table: string; avg: number; players: { name: string; points: number }[]; code: string; won: boolean }
@@ -49,6 +51,8 @@ export const LiveQuizModal: React.FC<{ slug: string; tableToken: string; restaur
   const [tick, setTick] = useState(Date.now());
   const [picked, setPicked] = useState<Record<number, { choice: number; correct?: boolean; answer?: number; points?: number }>>({});
   const player = useRef(pid());
+  const guest = useGuest();
+  const [claimed, setClaimed] = useState(false);
 
   const poll = useCallback(async (id: string) => {
     const t0 = Date.now();
@@ -96,6 +100,11 @@ export const LiveQuizModal: React.FC<{ slug: string; tableToken: string; restaur
   };
 
   const mine = st?.result?.tables.find((t) => t.players.some((p) => p.name === (name.trim() || 'Guest')) && t.table === table);
+  // a winner who was not signed in can sign in afterwards and the prize is added to their account
+  useEffect(() => {
+    if (!guest || !round || !mine?.won || claimed) return;
+    sbc.rpc('quiz_claim', { p_round: round, p_player: player.current }).then(({ data }) => { if (data?.ok) setClaimed(true); }, () => {});
+  }, [guest?.id, round, mine?.won, claimed]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = Object.values(picked).reduce((n, p) => n + (p.points || 0), 0);
 
   return (
@@ -178,7 +187,7 @@ export const LiveQuizModal: React.FC<{ slug: string; tableToken: string; restaur
                 </li>
               ))}
             </ol>
-            {mine?.won && <div className="mt-5 rounded-[22px] bg-white text-[#141414] p-4 text-center"><p className="text-[18px] font-bold">Your table won!</p><p className="mt-1 text-[15px]">{st.prize || 'A prize'}</p><p className="mt-2 text-[13px] text-[#555]">Show this screen to your server to claim it</p></div>}
+            {mine?.won && <div className="mt-5 rounded-[22px] bg-white text-[#141414] p-4 text-center"><p className="text-[18px] font-bold">Your table won!</p><p className="mt-1 text-[15px]">{st.prize || 'A prize'}</p><p className="mt-2 text-[13px] text-[#555]">Show this screen to your server to claim it</p>{guest ? (claimed ? <p className="mt-2 text-[13px] text-[#2E9B57] font-semibold">Saved to your account</p> : null) : <div className="mt-3 text-left"><p className="text-[13px] text-[#555] mb-2 text-center">Sign in to save this prize to your account.</p><AuthCard title="Sign in to claim" onChange={() => {}} /></div>}</div>}
             {mine && !mine.won && <p className="mt-5 text-center text-[15px] opacity-90">Your table finished {mine.rank}{['st', 'nd', 'rd'][mine.rank - 1] || 'th'}. Well played!</p>}
             <button onClick={onClose} className="w-full mt-6 h-14 rounded-full bg-white/15 text-[16px] font-semibold">Close</button>
           </div>
