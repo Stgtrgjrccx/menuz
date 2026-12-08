@@ -4,6 +4,8 @@ import type { DiningTable, FloorOrder, OrderStatus } from './server';
 import { money } from './server';
 import { TState, STATE_WORD, seatingOrders, minutesSince, ago } from './floorLogic';
 import { STATE_ICON } from './Tile';
+import { GuestCardView } from './GuestCardView';
+import type { GuestCard } from './useGuests';
 
 const NEXT: Record<string, { to: OrderStatus; label: string } | undefined> = {
   received: { to: 'preparing', label: 'Start cooking' },
@@ -14,7 +16,8 @@ const PILL: Record<OrderStatus, string> = {
   received: 'New', preparing: 'Cooking', ready: 'Ready', served: 'Served', cancelled: 'Cancelled',
 };
 
-export function TableSheet({ t, state, orders, now, onClose, onSettings, actions }: {
+export function TableSheet({ t, state, orders, now, onClose, onSettings, actions, guests, onUsePrize }: {
+  guests: GuestCard[]; onUsePrize: (id: string) => Promise<boolean>;
   t: DiningTable; state: TState; orders: FloorOrder[]; now: number; onClose: () => void; onSettings: () => void;
   actions: {
     ackWaiter: (t: DiningTable) => void; seat: (t: DiningTable) => void; askBill: (t: DiningTable) => void;
@@ -60,6 +63,12 @@ export function TableSheet({ t, state, orders, now, onClose, onSettings, actions
             <button onClick={() => actions.seat(t)} className="rs-btn glass-strong w-full text-[16px] flex items-center justify-center gap-2 mb-4">
               <Armchair className="w-5 h-5" /> Seat guests here
             </button>
+          )}
+
+          {guests.length > 0 && (
+            <ul className="mb-4 space-y-3" aria-label="Guests at this table">
+              {guests.map((c) => <li key={c.guest_id}><GuestCardView g={c} onUse={onUsePrize} /></li>)}
+            </ul>
           )}
 
           {mine.length === 0 && state !== 'free' && <p className="text-[15px] text-[#555] py-3">No order yet. The guests are looking at the menu.</p>}

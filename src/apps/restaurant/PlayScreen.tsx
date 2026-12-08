@@ -19,8 +19,7 @@ function OfferSheet({ initial, onSave, onDelete, onClose, slug }: { initial: Off
         <input id="of-t" value={o.title} onChange={(e) => setO({ ...o, title: e.target.value, reward_item_name: e.target.value })} placeholder="Free brownie" className={inputCls} />
         <fieldset className="mt-4"><legend className="text-[13px] font-semibold">Kind</legend>
           <div className="mt-1.5 grid grid-cols-2 gap-2">{TYPES.map(([k, l]) => <button key={k} type="button" aria-pressed={o.reward_type === k} onClick={() => setO({ ...o, reward_type: k })} className={`min-h-[46px] rounded-2xl border text-[14px] font-semibold ${o.reward_type === k ? 'glass-lens border-[#F4511E] text-[#B33A12]' : 'bg-white/60 border-black/10'}`}>{l}</button>)}</div></fieldset>
-        <label htmlFor="of-p" className="block mt-4 text-[13px] font-semibold">How often is it won? ({o.win_probability_percent}%)</label>
-        <input id="of-p" type="range" min={1} max={100} value={o.win_probability_percent} onChange={(e) => setO({ ...o, win_probability_percent: Number(e.target.value) })} className="w-full mt-2 accent-[#F4511E]" />
+        <p className="mt-4 text-[13px] text-[#555]">How often prizes are won is set once for all prizes, in “Scratch card and wheel odds”.</p>
         <label htmlFor="of-terms" className="block mt-4 text-[13px] font-semibold">Rules</label>
         <textarea id="of-terms" rows={2} value={o.terms} onChange={(e) => setO({ ...o, terms: e.target.value })} className={areaCls} />
         <button disabled={!o.title.trim()} onClick={() => { onSave({ ...o, title: o.title.trim(), description: o.description || o.title.trim() }); onClose(); }} className="rs-btn glass-brand w-full mt-6 text-[16px]">Save prize</button>
@@ -28,6 +27,37 @@ function OfferSheet({ initial, onSave, onDelete, onClose, slug }: { initial: Off
         <button onClick={onClose} className="rs-btn glass w-full mt-3 text-[14px]">Cancel</button>
       </div>
     </div>
+  );
+}
+
+/** "2 winners in every 12 players": exact, drawn from a shuffled box on the server, so it really is 2 in 12. */
+function OddsCard({ p, save, state }: { p: any; save: (patch: any) => Promise<boolean>; state: any }) {
+  const cur = p.settings.odds?.scratch || {};
+  const [of, setOf] = useState<number>(Number(cur.of) || 12);
+  const [win, setWin] = useState<number>(Number.isFinite(Number(cur.win)) && cur.win !== undefined ? Number(cur.win) : 2);
+  const [prize, setPrize] = useState<string>(p.settings.scratch_prize || 'Free starter');
+  const push = (w: number, o: number, pr = prize) => save({ settings: { odds: { scratch: { win: w, of: o }, wheel: { win: w, of: o } }, scratch_prize: pr.trim() || 'Free starter' } });
+  const setOfN = (n: number) => { const o = Math.min(50, Math.max(2, n)); const w = Math.min(win, o); setOf(o); setWin(w); push(w, o); };
+  const setWinN = (n: number) => { const w = Math.min(of, Math.max(0, n)); setWin(w); push(w, of); };
+  const Step = ({ v, set, label }: { v: number; set: (n: number) => void; label: string }) => (
+    <div className="flex items-center gap-2" role="group" aria-label={label}>
+      <button type="button" aria-label={`Fewer ${label}`} onClick={() => set(v - 1)} className="w-12 h-12 rounded-2xl glass-strong text-[22px] font-bold">−</button>
+      <span className="rs-num w-12 text-center text-[24px] font-bold">{v}</span>
+      <button type="button" aria-label={`More ${label}`} onClick={() => set(v + 1)} className="w-12 h-12 rounded-2xl glass-strong text-[22px] font-bold">+</button>
+    </div>
+  );
+  return (
+    <Card title="Scratch card and wheel odds" hint="Decide how many players win. The draw is exact: in every group of players, this many win, no more and no less.">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <span className="text-[15px] font-semibold">Out of every</span><Step v={of} set={setOfN} label="players" />
+        <span className="text-[15px] font-semibold">players,</span><Step v={win} set={setWinN} label="winners" />
+        <span className="text-[15px] font-semibold">win.</span>
+      </div>
+      <p className="mt-3 text-[14px] text-[#555]">That is {win} in {of}. Each guest gets one scratch card and one wheel spin per visit day.</p>
+      <label htmlFor="sc-prize" className="block mt-4 text-[13px] font-semibold">Scratch card prize</label>
+      <input id="sc-prize" value={prize} onChange={(e) => setPrize(e.target.value)} onBlur={() => push(win, of, prize)} placeholder="Free starter" className={inputCls} />
+      <Saved state={state} />
+    </Card>
   );
 }
 
@@ -47,12 +77,13 @@ export function PlayScreen({ slug }: { slug: string }) {
       <Card title="Live quiz" hint="Run a timed quiz for your tables: pick topics, check the questions, open a lobby, start. Winners are announced on every phone.">
         <button onClick={() => setQuiz(true)} className="rs-btn glass-brand w-full text-[16px]">Open Live quiz</button>
       </Card>
+      <OddsCard p={p} save={save} state={state} />
       <Card title="Prizes" hint="What diners can win when they play. Switch one off to pause it.">
         {!offers.length && <p className="text-[14px] text-[#555] mb-3">You haven’t added prizes yet, so diners see Menuz’s standard prizes. Add one to take over.</p>}
         <ul className="divide-y divide-black/5">
           {offers.map((o) => (
             <li key={o.id} className="py-2 flex items-center gap-2">
-              <button onClick={() => setSheet(o)} className="flex-1 min-w-0 text-left min-h-[52px]"><span className="block text-[16px] font-semibold truncate">{o.title}</span><span className="block text-[13px] text-[#666]">{TYPES.find((t) => t[0] === o.reward_type)?.[1]} · won {o.win_probability_percent}% of the time</span></button>
+              <button onClick={() => setSheet(o)} className="flex-1 min-w-0 text-left min-h-[52px]"><span className="block text-[16px] font-semibold truncate">{o.title}</span><span className="block text-[13px] text-[#666]">{TYPES.find((t) => t[0] === o.reward_type)?.[1]}</span></button>
               <button role="switch" aria-checked={o.is_active} aria-label={`${o.title} on or off`} onClick={() => saveOffers(offers.map((x) => x.id === o.id ? { ...x, is_active: !x.is_active } : x))} className={`shrink-0 w-[52px] h-[32px] rounded-full p-[3px] ${o.is_active ? 'bg-[#2E9B57]' : 'bg-[#C9C9C9]'}`}><span className={`block w-[26px] h-[26px] rounded-full bg-white shadow transition-transform ${o.is_active ? 'translate-x-[20px]' : ''}`} /></button>
             </li>
           ))}

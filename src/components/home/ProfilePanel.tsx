@@ -3,7 +3,8 @@ import { Cake, Check, Gift, MapPin, Pencil, Utensils, Grid3x3, Lock, Star, Troph
 import { useRestaurantStore } from '../../store/restaurantStore';
 import { getDinerProfile, publicDinerName, signOutDiner, DinerProfile } from '../../utils/dinerProfile';
 import { DinerPhoto, listPhotos } from '../../utils/photoStore';
-import { getPrizes, Prize } from '../../utils/prizeState';
+import type { Prize } from '../../utils/prizeState';
+import { useMyPrizes } from '../../lib/guest';
 import { TIERS, getActivity, nextTier, tierFor } from '../../utils/tiers';
 import { TierBadge } from '../TierBadge';
 import { AuthCard } from './AuthCard';
@@ -28,7 +29,8 @@ export const ProfilePanel: React.FC = () => {
   const reload = useCallback(() => { listPhotos(profile?.id || 'guest').then(setPhotos); }, [profile?.id]);
   useEffect(reload, [reload]);
 
-  const prizes = useMemo(() => getPrizes(), [section]);
+  const { prizes: serverPrizes } = useMyPrizes();
+  const prizes: Prize[] = useMemo(() => serverPrizes.map((p) => ({ id: p.id, restaurantId: p.slug, restaurantName: p.restaurant, title: p.title, code: '', kind: p.kind === 'wheel' ? 'wheel' : 'scratch', wonAt: p.won_at, expiresAt: p.expires_at, used: p.status === 'used' })), [serverPrizes]);
   const activity = useMemo(() => getActivity(), [section, profile]);
   const now = Date.now();
   const upcoming = prizes.filter((p) => !p.used && new Date(p.expiresAt).getTime() > now);
@@ -118,7 +120,7 @@ export const ProfilePanel: React.FC = () => {
         {section === 'prizes' && (
           <div>
             <div className="flex gap-2 mb-3" role="tablist" aria-label="Prize status">
-              {([['upcoming', `Upcoming (${upcoming.length})`], ['expired', `Expired (${expired.length})`]] as const).map(([id, label]) => (
+              {([['upcoming', `Upcoming (${upcoming.length})`], ['expired', `Used & expired (${expired.length})`]] as const).map(([id, label]) => (
                 <button key={id} type="button" role="tab" aria-selected={prizeTab === id} onClick={() => setPrizeTab(id)}
                   className={`${prizeTab === id ? 'glass-dark' : 'glass'} h-10 px-4 rounded-full text-[14px] font-semibold cursor-pointer`}
                   style={prizeTab === id ? undefined : { color: '#3A3A3A' }}>{label}</button>
@@ -126,7 +128,7 @@ export const ProfilePanel: React.FC = () => {
             </div>
             {(prizeTab === 'upcoming' ? upcoming : expired).length === 0 ? (
               <p className="text-center text-[15px] py-12 px-6" style={{ color: C.grey }}>
-                {prizeTab === 'upcoming' ? 'No prizes yet. Spin the wheel or scratch a card from the Win button on any menu.' : 'Nothing expired. Prizes last 10 days.'}
+                {prizeTab === 'upcoming' ? 'No prizes yet. Spin the wheel or scratch a card from the Win button on any menu. Show a prize to your server to enjoy it.' : 'Nothing here yet. Prizes last 10 days.'}
               </p>
             ) : (
               <div className="space-y-2.5">

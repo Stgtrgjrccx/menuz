@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Loader2 } from 'lucide-react';
+import { Camera, Loader2, MapPin } from 'lucide-react';
 import { RESTAURANT_STORIES } from '../../data/restaurantStories';
 import { useProfile } from './useProfile';
 import { PageTitle, Card, Saved, inputCls, areaCls } from './ui';
@@ -18,7 +18,8 @@ function Photo({ url, label, round, onPick, busy }: { url?: string; label: strin
 }
 
 export function PageScreen({ slug, back }: { slug: string; back?: () => void }) {
-  const { p, state, save, upload } = useProfile(slug);
+  const { p, state, save, saveLocation, upload } = useProfile(slug);
+  const [locMsg, setLocMsg] = useState('');
   const [f, setF] = useState<any>(null);
   const [busy, setBusy] = useState('');
   useEffect(() => {
@@ -73,6 +74,18 @@ export function PageScreen({ slug, back }: { slug: string; back?: () => void }) 
         {([['cuisine', 'Cuisine', 'Italian, Bakery'], ['address', 'Address', ''], ['phone', 'Phone', '+91'], ['google', 'Google review link', 'https://g.page/…']] as const).map(([k, l, ph], i) => (
           <div key={k} className={i ? 'mt-4' : ''}><label htmlFor={`pg-${k}`} className="text-[13px] font-semibold">{l}</label><input id={`pg-${k}`} value={f[k]} placeholder={ph} onChange={(e) => set(k, e.target.value)} className={inputCls} /></div>
         ))}
+      </Card>
+      <Card title="Where you are" hint="So guests nearby can see when a table wins a prize here. Stand inside your restaurant and tap the button.">
+        <p className="text-[15px]">{p.lat != null && p.lng != null ? `Saved: ${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}` : 'No location saved yet.'}</p>
+        <button type="button" onClick={() => {
+          setLocMsg('');
+          if (!navigator.geolocation) { setLocMsg('This device cannot share its location.'); return; }
+          navigator.geolocation.getCurrentPosition(
+            async (pos) => { const ok = await saveLocation(pos.coords.latitude, pos.coords.longitude); setLocMsg(ok ? 'Location saved.' : 'Could not save. Try again.'); },
+            () => setLocMsg('Allow location access in your browser, then try again.'),
+            { enableHighAccuracy: true, timeout: 15000 });
+        }} className="rs-btn glass-strong w-full mt-3 text-[15px] flex items-center justify-center gap-2"><MapPin className="w-5 h-5" /> Use my current location</button>
+        {locMsg && <p className="mt-2 text-[14px] text-[#254638]" role="status">{locMsg}</p>}
       </Card>
       <button onClick={submit} disabled={state === 'saving'} className="rs-btn glass-brand w-full mt-5 text-[16px]">Save my page</button>
       <Saved state={state} />

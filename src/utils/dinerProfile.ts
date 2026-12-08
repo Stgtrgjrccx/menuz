@@ -9,6 +9,8 @@
  * never stored, only a salted hash, but signing in on a different phone needs the server.
  * Nobody ever sees another diner's email; the board shows first name + last initial only.
  */
+import { sbc } from '../lib/guestClient';
+
 export interface DinerProfile {
   id: string;
   name: string;
@@ -65,40 +67,74 @@ export function getDinerProfile(): DinerProfile | null {
 
 export type AuthResult = { ok: true; profile: DinerProfile } | { ok: false; error: string };
 
+const announce = () => { try { window.dispatchEvent(new Event('menuz-guest-changed')); } catch { /* not in a browser */ } };
+const cache = (p: DinerProfile | null) => {
+  try { if (p) localStorage.setItem(SESSION_KEY, JSON.stringify(p)); else localStorage.removeItem(SESSION_KEY); } catch { /* private mode */ }
+};
+const friendly = (m: string) =>
+  /invalid login/i.test(m) ? 'That email or password is not right.'
+  : /already registered|already been registered/i.test(m) ? 'There is already an account with this email. Please sign in.'
+  : /rate limit|too many/i.test(m) ? 'Too many tries. Please wait a minute and try again.'
+  : /network|fetch/i.test(m) ? 'Could not reach Menuz. Check your internet and try again.'
+  : m;
+
+async function toProfile(email: string, name: string): Promise<DinerProfile> {
+  return { id: await dinerIdFromEmail(email), name, email };
+}
+
+/** Account lives on the Menuz server, so it follows the guest to any phone. */
 export async function signUpDiner(name: string, email: string, password: string): Promise<AuthResult> {
   const cleanName = name.trim().replace(/\s+/g, ' ');
   const mail = normEmail(email);
   if (cleanName.length < 2) return { ok: false, error: 'Please enter your name.' };
   if (!validEmail(mail)) return { ok: false, error: 'Please enter a valid email address.' };
   if (password.length < 6) return { ok: false, error: 'Choose a password with at least 6 characters.' };
-  const accounts = readAccounts();
-  if (accounts[mail]) return { ok: false, error: 'There is already an account with this email. Please sign in.' };
-  const salt = toHex(crypto.getRandomValues(new Uint8Array(16)).buffer);
-  accounts[mail] = { name: cleanName, salt, hash: await hashPassword(password, salt) };
-  try {
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
-  } catch {
-    return { ok: false, error: 'Could not save your account on this phone.' };
+  const { data, error } = await sbc.auth.signUp({ email: mail, password, options: { data: { name: cleanName } } });
+  if (error) return { ok: false, error: friendly(error.message) };
+  let session = data.session;
+  if (!session) {
+    const again = await sbc.auth.signInWithPassword({ email: mail, password });
+    session = again.data.session;
+    if (!session) {
+      return { ok: false, error: data.user?.identities?.length === 0
+        ? 'There is already an account with this email. Please sign in.'
+        : 'Almost there: we sent you an email. Confirm it, then sign in.' };
+    }
   }
-  const profile: DinerProfile = { id: await dinerIdFromEmail(mail), name: cleanName, email: mail };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+  await sbc.rpc('guest_ensure', { p_name: cleanName });
+  const profile = await toProfile(mail, cleanName);
+  cache(profile); announce();
   return { ok: true, profile };
 }
 
 export async function signInDiner(email: string, password: string): Promise<AuthResult> {
   const mail = normEmail(email);
-  const acc = readAccounts()[mail];
-  if (!acc) return { ok: false, error: 'No account found for this email on this phone. Please sign up.' };
-  if ((await hashPassword(password, acc.salt)) !== acc.hash) return { ok: false, error: 'That password is not right.' };
-  const profile: DinerProfile = { id: await dinerIdFromEmail(mail), name: acc.name, email: mail };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(profile));
+  if (!validEmail(mail)) return { ok: false, error: 'Please enter a valid email address.' };
+  const { data, error } = await sbc.auth.signInWithPassword({ email: mail, password });
+  if (error || !data.user) return { ok: false, error: friendly(error?.message || 'Could not sign in.') };
+  const name = String(data.user.user_metadata?.name || mail.split('@')[0]);
+  await sbc.rpc('guest_ensure', { p_name: name });
+  const profile = await toProfile(mail, name);
+  cache(profile); announce();
   return { ok: true, profile };
 }
 
 export function signOutDiner(): void {
-  try {
-    localStorage.removeItem(SESSION_KEY);
-  } catch {}
+  cache(null);
+  sbc.auth.signOut().catch(() => {});
+  announce();
+}
+
+// Keep the quick on-phone copy in step with the real sign-in (expired, signed out elsewhere, restored on load).
+if (typeof window !== 'undefined') {
+  sbc.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') { if (getDinerProfile()) { cache(null); announce(); } return; }
+    if (session?.user?.email && !getDinerProfile()) {
+      const mail = normEmail(session.user.email);
+      const name = String(session.user.user_metadata?.name || mail.split('@')[0]);
+      toProfile(mail, name).then((p) => { cache(p); announce(); });
+    }
+  });
 }
 
 /** "Aarav Kulkarni" -> "Aarav K." (only a first name and last initial are ever shown). */
