@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
 import { MenuItem } from '../types';
 import { getDishPhotos } from '../utils/dishPhotoUtils';
+import { useAutoSlide } from '../utils/useAutoSlide';
 
 interface DishCardImageGalleryProps {
   dish: MenuItem;
@@ -27,6 +28,7 @@ export const DishCardImageGallery: React.FC<DishCardImageGalleryProps> = ({
 }) => {
   const photos = useMemo(() => getDishPhotos(dish), [dish]);
   const [activeIdx, setActiveIdx] = useState(0);
+  const slideRef = useAutoSlide<HTMLDivElement>(photos.length, activeIdx, () => setActiveIdx((i) => (i + 1) % photos.length));
 
   // Swipe gesture & single-tap detection
   const touchStartX = useRef<number | null>(null);
@@ -102,6 +104,7 @@ export const DishCardImageGallery: React.FC<DishCardImageGalleryProps> = ({
 
   return (
     <div
+      ref={slideRef}
       onClick={handleCardClick}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { Heart } from 'lucide-react';
 import { ScanToOrderNote } from './menu/ScanToOrder';
+import { useAutoSlide } from '../utils/useAutoSlide';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { X, Flame, Sparkles, ShoppingBag, Plus, Minus, Maximize2, ArrowLeft } from 'lucide-react';
@@ -76,6 +77,12 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
       })),
     [dishPhotos]
   );
+  const slideRef = useAutoSlide<HTMLDivElement>(modalPhotos.length, activePhotoIdx, () => {
+    const n = (activePhotoIdx + 1) % modalPhotos.length;
+    setActivePhotoIdx(n);
+    const el = carouselRef.current;
+    if (el) el.scrollTo({ left: n * el.clientWidth, behavior: 'smooth' });
+  }, { paused: isLightboxOpen || !dish });
 
   // Multi-channel Wheel listener (Desktop Trackpad Pull-down at top)
   useEffect(() => {
@@ -316,7 +323,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
           {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
             {/* Photo carousel: swipe right-to-left for the next angle, or tap 1-4 */}
-            <div className="relative rounded-[24px] overflow-hidden bg-[#F5F1E8]">
+            <div ref={slideRef} className="relative rounded-[24px] overflow-hidden bg-[#F5F1E8]">
               <div
                 ref={carouselRef}
                 onScroll={onCarouselScroll}
