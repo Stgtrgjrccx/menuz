@@ -47,7 +47,6 @@ export const MenuFilterModal: React.FC<MenuFilterModalProps> = ({
     filters.highlight !== 'all';
 
   const dietaryItems: { id: DietaryOption; label: string }[] = [
-    { id: 'all', label: 'All' },
     { id: 'veg', label: 'Vegetarian' },
     { id: 'non_veg', label: 'Non-veg' },
     { id: 'vegan', label: 'Vegan' },
@@ -60,7 +59,6 @@ export const MenuFilterModal: React.FC<MenuFilterModalProps> = ({
   ];
 
   const spiceItems: { id: SpiceOption; label: string }[] = [
-    { id: 'all', label: 'Any' },
     { id: 'mild', label: 'Mild' },
     { id: 'medium', label: 'Medium' },
     { id: 'hot', label: 'Spicy' },
@@ -76,7 +74,6 @@ export const MenuFilterModal: React.FC<MenuFilterModalProps> = ({
   ];
 
   const highlightItems: { id: HighlightOption; label: string }[] = [
-    { id: 'all', label: 'Everything' },
     { id: 'chef_pick', label: "Chef's picks" },
     { id: 'bestseller', label: 'Bestsellers' },
     { id: 'has_pairing', label: 'With a drink pairing' },
