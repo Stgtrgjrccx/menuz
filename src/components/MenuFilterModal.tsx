@@ -127,16 +127,16 @@ export const MenuFilterModal: React.FC<MenuFilterModalProps> = ({
 
         <div className="flex-1 overflow-y-auto pb-4">
           <Section title="Sort by">
-            {sortItems.map((i) => <Chip key={i.id} on={filters.sort === i.id} onClick={() => onFiltersChange({ ...filters, sort: i.id })}>{i.label}</Chip>)}
+            {sortItems.map((i) => <Chip key={i.id} on={filters.sort === i.id} onClick={() => onFiltersChange({ ...filters, sort: filters.sort === i.id ? 'default' : i.id })}>{i.label}</Chip>)}
           </Section>
           <Section title="Diet">
-            {dietaryItems.map((i) => <Chip key={i.id} on={filters.dietary === i.id} onClick={() => onFiltersChange({ ...filters, dietary: i.id })}>{i.label}</Chip>)}
+            {dietaryItems.map((i) => <Chip key={i.id} on={filters.dietary === i.id} onClick={() => onFiltersChange({ ...filters, dietary: filters.dietary === i.id ? 'all' : i.id })}>{i.label}</Chip>)}
           </Section>
           <Section title="Spice level">
-            {spiceItems.map((i) => <Chip key={i.id} on={filters.spice === i.id} onClick={() => onFiltersChange({ ...filters, spice: i.id })}>{i.label}</Chip>)}
+            {spiceItems.map((i) => <Chip key={i.id} on={filters.spice === i.id} onClick={() => onFiltersChange({ ...filters, spice: filters.spice === i.id ? 'all' : i.id })}>{i.label}</Chip>)}
           </Section>
           <Section title="Show me">
-            {highlightItems.map((i) => <Chip key={i.id} on={filters.highlight === i.id} onClick={() => onFiltersChange({ ...filters, highlight: i.id })}>{i.label}</Chip>)}
+            {highlightItems.map((i) => <Chip key={i.id} on={filters.highlight === i.id} onClick={() => onFiltersChange({ ...filters, highlight: filters.highlight === i.id ? 'all' : i.id })}>{i.label}</Chip>)}
           </Section>
         </div>
 
