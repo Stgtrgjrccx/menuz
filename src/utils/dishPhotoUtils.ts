@@ -13,7 +13,6 @@ const CUISINE_PHOTO_ANGLES: Record<string, string[]> = {
   ],
   pasta: [
     'https://images.unsplash.com/photo-1556760544-74068565f05c?w=800&auto=format&fit=crop',
-    'https://images.unsplash.com/photo-1621996346565-e3d5d62810ef?w=800&auto=format&fit=crop',
     'https://images.unsplash.com/photo-1546549032-9571cd6b27df?w=800&auto=format&fit=crop',
     'https://images.unsplash.com/photo-1551183053-bf91a1d81141?w=800&auto=format&fit=crop'
   ],
