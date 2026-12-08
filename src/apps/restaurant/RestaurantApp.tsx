@@ -16,8 +16,10 @@ import { ReviewsScreen } from './ReviewsScreen';
 import { NumbersScreen } from './NumbersScreen';
 import { TeamScreen } from './TeamScreen';
 import { ZoneSheet } from './ZoneSheet';
+import { GuestsScreen } from './GuestsScreen';
+import { useGuests } from './useGuests';
 
-type Tab = 'floor' | 'orders' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team' | 'profile';
+type Tab = 'floor' | 'orders' | 'guests' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team' | 'profile';
 
 const META: Record<string, { label: string; Icon: any; blurb?: string }> = {
   menu: { label: 'Menu', Icon: UtensilsCrossed },
@@ -28,7 +30,7 @@ const META: Record<string, { label: string; Icon: any; blurb?: string }> = {
   team: { label: 'Team & settings', Icon: Settings, blurb: 'Logins, plan, alerts' },
 };
 /** Phone bottom bar: four sections. Each holds related screens. */
-const GROUP: Record<Tab, 'floor' | 'menu' | 'play' | 'profile'> = { floor: 'floor', orders: 'floor', tables: 'floor', menu: 'menu', play: 'play', page: 'profile', reviews: 'profile', numbers: 'profile', team: 'profile', profile: 'profile' };
+const GROUP: Record<Tab, 'floor' | 'menu' | 'play' | 'profile'> = { floor: 'floor', orders: 'floor', guests: 'floor', tables: 'floor', menu: 'menu', play: 'play', page: 'profile', reviews: 'profile', numbers: 'profile', team: 'profile', profile: 'profile' };
 const PROFILE_ITEMS: Tab[] = ['page', 'reviews', 'numbers', 'team'];
 
 function chime() {
@@ -98,6 +100,8 @@ export default function RestaurantApp() {
 
 function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]; current: MyRestaurant; onSwitch: (s: string) => void }) {
   const f = useFloor(current.slug);
+  const guests = useGuests(current.slug);
+  const guestBadge = guests.waiting.length;
   const [tab, setTab] = useState<Tab>('floor');
   const [openId, setOpenId] = useState<string | null>(null);
   const [sound, setSound] = useState(() => localStorage.getItem('menuz_restaurant_sound') !== 'off');
@@ -148,6 +152,7 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
   const nav: { key: Tab; label: string; Icon: any; badge: number }[] = [
     { key: 'floor', label: 'Floor', Icon: LayoutGrid, badge: urgentCount },
     { key: 'orders', label: 'Orders', Icon: ClipboardList, badge: newOrders },
+    { key: 'guests', label: 'Guests', Icon: UserRound, badge: guestBadge },
     { key: 'tables', label: 'Tables', Icon: QrCode, badge: 0 },
     ...(['menu', 'page', 'play', 'reviews', 'numbers', 'team'] as Tab[]).map((k) => ({ key: k, label: META[k].label, Icon: META[k].Icon, badge: 0 })),
   ];
@@ -207,13 +212,14 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
         <main className="px-4 md:px-8 pb-36 md:pb-10 min-w-0 max-w-[1280px] mx-auto">
           {f.error && <p role="alert" className="mb-3 rounded-2xl bg-[#FDECEA] text-[#8C1D18] text-[14px] px-4 py-3">Couldn’t reach the server: {f.error}</p>}
           {GROUP[tab] === 'floor' && (
-            <div role="tablist" aria-label="Floor sections" className="md:hidden mt-1 mb-3 glass rounded-full p-1 grid grid-cols-3 gap-1">
-              {(['floor', 'orders', 'tables'] as Tab[]).map((k) => { const n = nav.find((x) => x.key === k)!; return (
+            <div role="tablist" aria-label="Floor sections" className="md:hidden mt-1 mb-3 glass rounded-full p-1 grid grid-cols-4 gap-1">
+              {(['floor', 'orders', 'guests', 'tables'] as Tab[]).map((k) => { const n = nav.find((x) => x.key === k)!; return (
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)} className={`relative min-h-[44px] rounded-full text-[14px] font-semibold ${tab === k ? 'glass-brand' : 'text-[#333]'}`}>{n.label}
                   {n.badge > 0 && <span className="ml-1.5 inline-flex min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] items-center justify-center rs-num align-middle">{n.badge}</span>}</button>); })}
             </div>)}
           {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} onAddTable={(zone) => setTableUi({ kind: 'add', zone })} onZone={(zone) => setTableUi({ kind: 'zone', zone })} />}
           {tab === 'orders' && <OrdersView orders={f.orders} now={f.now} onMove={(o, s) => f.moveOrder(o, s)} />}
+          {tab === 'guests' && <GuestsScreen g={guests} />}
           {tab === 'tables' && <TablesScreen slug={current.slug} name={current.name} tables={f.tables} actions={{ addTable: f.addTable, saveTable: f.saveTable, deleteTable: f.deleteTable, rotateCode: f.rotateCode }} />}
           {tab === 'menu' && <MenuScreen slug={current.slug} />}
           {tab === 'play' && <PlayScreen slug={current.slug} />}
@@ -246,7 +252,7 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
         ))}
       </nav>
 
-      {openTable && <TableSheet t={openTable} state={stateOf(openTable, f.orders)} orders={f.orders} now={f.now} onClose={() => setOpenId(null)} onSettings={() => { setTableUi({ kind: 'code', id: openTable.id }); setOpenId(null); }} actions={actions} />}
+      {openTable && <TableSheet guests={guests.cards.filter((c) => c.table_id === openTable.id)} onUsePrize={guests.markUsed} t={openTable} state={stateOf(openTable, f.orders)} orders={f.orders} now={f.now} onClose={() => setOpenId(null)} onSettings={() => { setTableUi({ kind: 'code', id: openTable.id }); setOpenId(null); }} actions={actions} />}
       {tableUi && (() => {
         const zones = [...new Set(f.tables.map((x) => x.section))];
         const T = tableUi.kind === 'add' || tableUi.kind === 'zone' ? null : f.tables.find((x) => x.id === tableUi.id) || null;

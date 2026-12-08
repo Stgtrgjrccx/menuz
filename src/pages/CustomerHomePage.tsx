@@ -13,6 +13,7 @@ import { VisitsPanel } from '../components/home/VisitsPanel';
 import { ProfilePanel } from '../components/home/ProfilePanel';
 import { LeaderboardPanel } from '../components/home/LeaderboardPanel';
 import type { MapPartner } from '../components/home/PartnerMap';
+import { NearbyWins } from '../components/home/NearbyWins';
 
 // The map library is large; load it only when the home screen is opened.
 const PartnerMap = React.lazy(() => import('../components/home/PartnerMap'));
@@ -274,6 +275,7 @@ export const CustomerHomePage: React.FC = () => {
           {me.avatar ? <img src={me.avatar} alt="" className="w-full h-full object-cover" /> : me.name ? <span style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 20, color: C.green }}>{me.name.trim().charAt(0).toUpperCase()}</span> : <User className="w-5 h-5" style={{ color: C.ink }} />}
         </button>
       </header>
+      <NearbyWins loc={userLoc} />
 
       {/* Map / List toggle */}
       {onMap && (

@@ -3,7 +3,9 @@ import { Check, X } from 'lucide-react';
 import { ReviewChallenge } from '../../types';
 import { useRestaurantStore } from '../../store/restaurantStore';
 import { getDinerProfile } from '../../utils/dinerProfile';
-import { addPrize, flag, newCode, PRIZE_VALID_DAYS } from '../../utils/prizeState';
+import { flag, PRIZE_VALID_DAYS } from '../../utils/prizeState';
+import { playPrize, useGuest } from '../../lib/guest';
+import { AuthCard } from '../home/AuthCard';
 
 /**
  * Prize wheel: one spin a day per restaurant, unlocked after a Google review.
@@ -25,13 +27,15 @@ export const PrizeWheelModal: React.FC<{
   restaurantId: string;
   restaurantName: string;
   challenge?: ReviewChallenge | null;
-}> = ({ isOpen, onClose, restaurantId, restaurantName, challenge }) => {
-  const completeChallenge = useRestaurantStore((s) => s.completeChallenge);
+  slug: string;
+  tableToken: string;
+}> = ({ isOpen, onClose, restaurantId, restaurantName, challenge, slug, tableToken }) => {
+  const guest = useGuest();
+  const [note, setNote] = useState('');
   const prizeName = (challenge?.reward_item_name && !/complimentary house/i.test(challenge.reward_item_name) ? challenge.reward_item_name : 'Free dessert').replace(/^complimentary\s+/i, '');
-  const odds = Math.min(100, Math.max(0, challenge?.win_probability_percent ?? 25));
   const [rotation, setRotation] = useState(0);
   const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState<{ won: boolean; code?: string } | null>(null);
+  const [result, setResult] = useState<{ won: boolean; title?: string } | null>(null);
   const alreadySpun = isOpen && flag.spun(restaurantId) && !result;
   const timer = useRef<number | null>(null);
 
@@ -52,27 +56,29 @@ export const PrizeWheelModal: React.FC<{
     });
   }, [prizeName]);
 
-  const spin = () => {
+  // The server decides win or lose (the owner's "N in every M" odds); the wheel then lands on that answer.
+  const spin = async () => {
     if (spinning || result || flag.spun(restaurantId)) return;
-    const won = Math.random() * 100 < odds;
+    setNote('');
+    setSpinning(true);
+    const r = await playPrize(slug, 'wheel', tableToken);
+    if (!r.ok) {
+      setSpinning(false);
+      const why = (r as any).reason;
+      if (why === 'done') flag.setSpun(restaurantId);
+      setNote(why === 'done' ? 'You have already spun today. Come back on your next visit!' : why === 'table' ? 'Scan the QR code on your table to play.' : why === 'signin' ? 'Please sign in to play.' : 'We could not reach Menuz. Please try again.');
+      return;
+    }
+    const won = r.won;
     const pool = segs.filter((s) => s.prize === won);
     const target = pool[Math.floor(Math.random() * pool.length)];
     const jitter = (Math.random() - 0.5) * 24;
     const next = rotation + 360 * 6 + (360 - target.mid) - (rotation % 360) + jitter;
-    setSpinning(true);
     setRotation(next);
     timer.current = window.setTimeout(() => {
       setSpinning(false);
       flag.setSpun(restaurantId);
-      if (won) {
-        const profile = getDinerProfile();
-        const redemption = challenge ? completeChallenge(challenge.id, profile?.name || 'Diner', '') : null;
-        const code = redemption?.voucher_code || newCode('MZ');
-        addPrize({ restaurantId, restaurantName, title: prizeName, code, kind: 'wheel' });
-        setResult({ won: true, code });
-      } else {
-        setResult({ won: false });
-      }
+      setResult(won ? { won: true, title: r.title } : { won: false });
     }, 5200);
   };
 
@@ -89,7 +95,7 @@ export const PrizeWheelModal: React.FC<{
         </button>
         <p className="text-[11px] font-semibold tracking-[0.14em]" style={{ color: C.orange }}>{restaurantName.toUpperCase()}</p>
         <h2 style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 34, letterSpacing: 0.5, lineHeight: 1.05 }}>SPIN &amp; WIN</h2>
-        <p className="text-[13px] mt-1" style={{ color: C.grey }}>One spin a day. {odds}% of spins win {prizeName.toLowerCase()}.</p>
+        <p className="text-[13px] mt-1" style={{ color: C.grey }}>One spin a day. Win {prizeName.toLowerCase()} for your next visit.</p>
 
         <div className="relative mx-auto mt-4" style={{ width: 300, height: 318 }}>
           {/* pointer */}
@@ -126,7 +132,8 @@ export const PrizeWheelModal: React.FC<{
           </div>
         </div>
 
-        {!result && (
+        {!guest && !result && <div className="mt-4"><p className="text-[14px] text-center mb-2">Sign in to spin. Your prize is saved to your account.</p><AuthCard title="Sign in to play" onChange={() => {}} /></div>}
+        {guest && !result && (
           <button
             type="button"
             onClick={spin}
@@ -137,6 +144,7 @@ export const PrizeWheelModal: React.FC<{
             {alreadySpun ? "You've used today's spin" : spinning ? 'Spinning…' : 'SPIN'}
           </button>
         )}
+        {note && <p className="text-[13px] text-center mt-2" style={{ color: '#C23A1C' }} role="alert">{note}</p>}
         {alreadySpun && <p className="text-[12px] text-center mt-2" style={{ color: C.grey }}>Come back on your next visit for another spin.</p>}
 
         {result && (
@@ -144,7 +152,7 @@ export const PrizeWheelModal: React.FC<{
             {result.won ? (
               <>
                 <p className="text-[11px] font-semibold tracking-[0.14em]" style={{ color: C.orange }}>YOU WON</p>
-                <p style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 28 }}>{prizeName.toUpperCase()}</p>
+                <p style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 28 }}>{(result.title || prizeName).toUpperCase()}</p>
                 <p className="text-[12px] mt-2" style={{ color: C.grey }}>Show this screen at the counter. Valid for {PRIZE_VALID_DAYS} days. Saved in your Profile.</p>
               </>
             ) : (

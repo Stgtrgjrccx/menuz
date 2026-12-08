@@ -6,16 +6,12 @@
  * The URL and the publishable key are public by design: the database's own rules decide what anyone may do.
  */
 import { SERVER_STORIES } from '../data/restaurantStories';
-import { createClient } from '@supabase/supabase-js';
+import { sbc } from './guestClient';
 import { useEffect, useState } from 'react';
 import { useRestaurantStore } from '../store/restaurantStore';
 import type { Restaurant, MenuCategory, MenuItem, RestaurantTable } from '../types';
 
-const env = (import.meta as any).env || {};
-const URL_: string = env.VITE_SUPABASE_URL || 'https://rlrgyouynsydtwvwtvxb.supabase.co';
-const KEY_: string = env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_2aB1qcry4Mck1ItWmBT01A_ZJGFOGcr';
-
-export const sbc = createClient(URL_, KEY_, { auth: { persistSession: false, autoRefreshToken: false } });
+export { sbc };
 
 export interface ServerFeatures { sara_ai?: boolean; table_order?: boolean }
 const featuresBySlug: Record<string, ServerFeatures> = {};

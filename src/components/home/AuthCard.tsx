@@ -40,10 +40,10 @@ export const AuthCard: React.FC<{ title?: string; onChange: (p: DinerProfile | n
   return (
     <form onSubmit={submit} className="glass-strong rounded-[24px] p-4 space-y-2.5">
       <p className="text-[16px] font-semibold">{title}</p>
-      <button type="button" onClick={() => setSocialNote('Apple sign-in switches on when the Menuz server is live. For now, use email below.')} className="w-full h-12 rounded-2xl text-[16px] font-semibold flex items-center justify-center gap-2 text-white cursor-pointer" style={{ background: '#141414' }}>
+      <button type="button" onClick={() => setSocialNote('Apple sign-in is coming soon. For now, use email below.')} className="w-full h-12 rounded-2xl text-[16px] font-semibold flex items-center justify-center gap-2 text-white cursor-pointer" style={{ background: '#141414' }}>
         <Apple className="w-5 h-5" fill="#fff" /> Continue with Apple
       </button>
-      <button type="button" onClick={() => setSocialNote('Google sign-in switches on when the Menuz server is live. For now, use email below.')} className="w-full h-12 rounded-2xl text-[16px] font-semibold flex items-center justify-center gap-2 bg-white cursor-pointer" style={{ border: '1px solid rgba(20,20,20,0.15)' }}>
+      <button type="button" onClick={() => setSocialNote('Google sign-in is coming soon. For now, use email below.')} className="w-full h-12 rounded-2xl text-[16px] font-semibold flex items-center justify-center gap-2 bg-white cursor-pointer" style={{ border: '1px solid rgba(20,20,20,0.15)' }}>
         <GoogleG /> Continue with Google
       </button>
       {socialNote && <p className="text-[13px]" style={{ color: C.green }} role="status">{socialNote}</p>}
@@ -63,7 +63,7 @@ export const AuthCard: React.FC<{ title?: string; onChange: (p: DinerProfile | n
         {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}
       </button>
       <p className="text-[12px]" style={{ color: C.grey }}>
-        Only your first name and last initial are shown. Your email stays private. Accounts are saved on this phone for now.
+        Only your first name and last initial are shown to other diners. Your email stays private. Restaurants you dine at can see your name, past visits and what you ordered, so they can look after you, and they give you your prizes.
       </p>
     </form>
   );

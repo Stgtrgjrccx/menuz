@@ -207,6 +207,8 @@ export const GoogleReviewGeneratorPage: React.FC = () => {
         restaurantId={venue.id}
         restaurantName={venue.name}
         challenge={challenge}
+        slug={venue.slug}
+        tableToken={new URLSearchParams(location.search).get('t') || useRestaurantStore.getState().activeTable?.public_token || ''}
       />
     </div>
   );

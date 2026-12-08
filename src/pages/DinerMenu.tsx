@@ -46,8 +46,10 @@ import {
 } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
 import { MenuItem, ReviewChallenge, Restaurant, RestaurantTable } from '../types';
+import { GuestStrip } from '../components/menu/GuestStrip';
+import { useGuest } from '../lib/guest';
 import { LiveQuizBanner, LiveQuizModal, useLiveQuizOffer } from '../components/arcade/LiveQuiz';
-import { useTableCheck, callWaiterOnServer, serverFeatures } from '../lib/serverSync';
+import { sbc, useTableCheck, callWaiterOnServer, serverFeatures } from '../lib/serverSync';
 import { SEED_RESTAURANTS } from '../data/seedData';
 import { motion } from 'framer-motion';
 import { DishDetailModal } from '../components/DishDetailModal';
@@ -388,6 +390,11 @@ export const DinerMenu: React.FC = () => {
   const tableCheck = useTableCheck(targetRestaurant.slug, tableToken, tableRetry);
   const scannedTable = useMemo<RestaurantTable | null>(() => (tableCheck.status === 'ok' ? { ...tableCheck.table, restaurant_id: targetRestaurant.id } : null), [tableCheck, targetRestaurant.id]);
   const browsing = !scannedTable;
+  // a signed-in guest who opens a table's QR lets the team greet them by name
+  const guestNow = useGuest();
+  useEffect(() => {
+    if (guestNow && scannedTable?.public_token) sbc.rpc('guest_checkin', { p_slug: targetRestaurant.slug, p_token: scannedTable.public_token }).then(() => {}, () => {});
+  }, [guestNow?.id, scannedTable?.id]);
   const fromHome = searchParams.get('browse') === '1';
 
   useEffect(() => {
@@ -909,6 +916,7 @@ export const DinerMenu: React.FC = () => {
       <main className="max-w-xl mx-auto px-4 md:px-0" style={{ paddingTop: 'calc(var(--mz-top) + 64px)' }}>
         {/* Sticky Category Pill Rail */}
         <AboutBlurb slug={targetRestaurant.slug} />
+        <GuestStrip slug={targetRestaurant.slug} atTable={!!scannedTable} />
         {quizOffer && <div className="mb-3"><LiveQuizBanner offer={quizOffer} onOpen={() => setIsQuizOpen(true)} /></div>}
 
         <section style={{ top: 'calc(var(--mz-top) + 63px)' }} className="glass-strong glass-bar sticky z-20 py-2.5 -mx-4 px-4 overflow-x-auto no-scrollbar flex items-center space-x-2">
@@ -1354,7 +1362,7 @@ export const DinerMenu: React.FC = () => {
         restaurantId={targetRestaurant.id}
         restaurantName={targetRestaurant.name || 'this restaurant'}
       />
-      <ScratchCardModal isOpen={isScratchOpen} onClose={() => setIsScratchOpen(false)} restaurantId={targetRestaurant.id} restaurantName={targetRestaurant.name || 'Restaurant'} />
+      <ScratchCardModal isOpen={isScratchOpen} onClose={() => setIsScratchOpen(false)} restaurantId={targetRestaurant.id} restaurantName={targetRestaurant.name || 'Restaurant'} slug={targetRestaurant.slug} tableToken={scannedTable?.public_token || activeTable?.public_token || tableToken || ''} />
       <ShareStudioModal
         isOpen={isShareOpen}
         onClose={() => setIsShareOpen(false)}
@@ -1453,6 +1461,8 @@ export const DinerMenu: React.FC = () => {
         restaurantId={targetRestaurant.id}
         restaurantName={targetRestaurant.name || 'Restaurant'}
         challenge={selectedChallenge}
+        slug={targetRestaurant.slug}
+        tableToken={scannedTable?.public_token || activeTable?.public_token || tableToken || ''}
       />
 
       {isQrScannerOpen && <QrScannerModal isOpen onClose={() => setIsQrScannerOpen(false)} />}
