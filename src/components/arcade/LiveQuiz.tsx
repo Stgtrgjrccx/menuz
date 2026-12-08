@@ -157,7 +157,7 @@ export const LiveQuizModal: React.FC<{ slug: string; tableToken: string; restaur
                 </li>
               ))}
             </ol>
-            {mine?.won && <div className="mt-5 rounded-[22px] bg-white text-[#141414] p-4 text-center"><p className="text-[18px] font-bold">Your table won!</p><p className="mt-1 text-[15px]">{st.prize || 'A prize'}</p><p className="mt-2 text-[13px] text-[#555]">Show this code to your server</p><p className="rs-num text-[34px] font-bold tracking-widest">{mine.code}</p></div>}
+            {mine?.won && <div className="mt-5 rounded-[22px] bg-white text-[#141414] p-4 text-center"><p className="text-[18px] font-bold">Your table won!</p><p className="mt-1 text-[15px]">{st.prize || 'A prize'}</p><p className="mt-2 text-[13px] text-[#555]">Show this screen to your server to claim it</p></div>}
             {mine && !mine.won && <p className="mt-5 text-center text-[15px] opacity-90">Your table finished {mine.rank}{['st', 'nd', 'rd'][mine.rank - 1] || 'th'}. Well played!</p>}
             <button onClick={onClose} className="w-full mt-6 h-14 rounded-full bg-white/15 text-[16px] font-semibold">Close</button>
           </div>

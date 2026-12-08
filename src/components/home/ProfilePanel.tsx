@@ -138,7 +138,7 @@ export const ProfilePanel: React.FC = () => {
                       <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style={{ background: dead ? '#ECE8DF' : '#FDE5DD' }}><Gift className="w-6 h-6" style={{ color: dead ? C.grey : C.orange }} /></div>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold truncate">{p.title}</p>
-                        <p className="text-[13px] truncate" style={{ color: C.grey }}>{p.restaurantName} · Code {p.code}</p>
+                        <p className="text-[13px] truncate" style={{ color: C.grey }}>{p.restaurantName}</p>
                         <p className="text-[12px] mt-0.5" style={{ color: dead ? C.grey : C.green }}>
                           {p.used ? 'Used' : dead ? `Expired ${new Date(p.expiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : `${days} day${days === 1 ? '' : 's'} left`}
                         </p>
