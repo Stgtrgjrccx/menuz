@@ -1466,7 +1466,7 @@ export const DinerMenu: React.FC = () => {
         restaurantName={targetRestaurant.name || 'Menuz Diner'}
       />
 
-      {isQuizOpen && <LiveQuizModal slug={targetRestaurant.slug} tableToken={tableToken || ''} restaurantName={targetRestaurant.name || 'Menuz'} onClose={() => setIsQuizOpen(false)} />}
+      {isQuizOpen && <LiveQuizModal slug={targetRestaurant.slug} tableToken={scannedTable?.public_token || activeTable?.public_token || tableToken || ''} restaurantName={targetRestaurant.name || 'Menuz'} onClose={() => setIsQuizOpen(false)} />}
 
       {/* Spatial Dish Showroom Stage (LAST DEPT. Zoom Animation) */}
       {spatialDish && (

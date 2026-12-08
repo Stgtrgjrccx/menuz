@@ -7,7 +7,15 @@ interface Q { q: string; options: string[]; image?: string }
 interface Tbl { rank: number; table_id: string; table: string; avg: number; players: { name: string; points: number }[]; code: string; won: boolean }
 interface State { id: string; status: 'lobby' | 'live' | 'ended' | 'cancelled'; now: string; started_at: string | null; seconds: number; q_count: number; index: number; questions: Q[]; prize: string; players: number; result: { tables: Tbl[] } | null }
 
-const pid = () => { let v = localStorage.getItem('menuz_quiz_player'); if (!v) { v = crypto.randomUUID(); localStorage.setItem('menuz_quiz_player', v); } return v; };
+/** A random id for this phone. Works on old phones, in-app browsers and private mode (no crypto.randomUUID needed). */
+const uuid = () => {
+  try { if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID(); } catch { /* fall through */ }
+  const h = '0123456789abcdef';
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.floor(Math.random() * 16); return h[c === 'x' ? r : (r & 3) | 8]; });
+};
+const pid = () => {
+  try { let v = localStorage.getItem('menuz_quiz_player'); if (!v) { v = uuid(); localStorage.setItem('menuz_quiz_player', v); } return v; } catch { return uuid(); }
+};
 
 /** Is a quiz open at this restaurant right now? */
 export function useLiveQuizOffer(slug: string | undefined) {
@@ -32,7 +40,7 @@ export const LiveQuizBanner: React.FC<{ offer: { status: 'lobby' | 'live'; prize
 );
 
 export const LiveQuizModal: React.FC<{ slug: string; tableToken: string; restaurantName: string; onClose: () => void }> = ({ slug, tableToken, restaurantName, onClose }) => {
-  const [name, setName] = useState(getDinerProfile()?.name || '');
+  const [name, setName] = useState(() => { try { return getDinerProfile()?.name || ''; } catch { return ''; } });
   const [round, setRound] = useState<string | null>(null);
   const [table, setTable] = useState('');
   const [err, setErr] = useState('');
@@ -50,11 +58,24 @@ export const LiveQuizModal: React.FC<{ slug: string; tableToken: string; restaur
   useEffect(() => { if (!round) return; poll(round); const t = window.setInterval(() => poll(round), 1500); return () => window.clearInterval(t); }, [round, poll]);
   useEffect(() => { const t = window.setInterval(() => setTick(Date.now()), 200); return () => window.clearInterval(t); }, []);
 
+  const [joining, setJoining] = useState(false);
   const join = async () => {
     setErr('');
     if (!tableToken) { setErr('Scan the QR code on your table to join.'); return; }
-    const { data, error } = await sbc.rpc('trivia_join', { p_slug: slug, p_token: tableToken, p_name: name.trim() || 'Guest', p_player: player.current });
-    if (error || !data?.ok) { setErr(data?.reason === 'none' ? 'The quiz has just ended.' : data?.reason === 'table' ? 'We could not recognise your table. Scan its QR code again.' : 'Could not join. Try again.'); return; }
+    setJoining(true);
+    let res: { data: any; error: any } = { data: null, error: null };
+    for (let attempt = 0; attempt < 2; attempt++) {           // one quiet retry for a flaky connection
+      try { res = await sbc.rpc('trivia_join', { p_slug: slug, p_token: tableToken, p_name: name.trim() || 'Guest', p_player: player.current }); } catch (e) { res = { data: null, error: e }; }
+      if (!res.error) break;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    setJoining(false);
+    const { data, error } = res;
+    if (error) { setErr('Could not reach Menuz. Check your internet and tap Join again.'); return; }
+    if (!data?.ok) {
+      setErr(data?.reason === 'none' ? 'The quiz has just ended.' : data?.reason === 'table' ? 'This table’s QR code is not active. Ask your server for help. (code: table)' : 'Could not join. Tap Join to try again.');
+      return;
+    }
     setRound(data.round); setTable(data.table);
   };
 
@@ -93,7 +114,7 @@ export const LiveQuizModal: React.FC<{ slug: string; tableToken: string; restaur
             <label htmlFor="lq-name" className="block mt-6 text-left text-[13px] font-semibold opacity-90">Your name</label>
             <input id="lq-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} className="mt-1.5 w-full h-14 rounded-2xl px-4 text-[18px] text-[#141414] bg-white" />
             {err && <p role="alert" className="mt-3 text-[14px] text-[#FFD2C7]">{err}</p>}
-            <button onClick={join} disabled={!name.trim()} className="w-full mt-5 h-14 rounded-full bg-[#F4511E] text-white text-[17px] font-bold disabled:opacity-50">Join</button>
+            <button onClick={join} disabled={joining} className="w-full mt-5 h-14 rounded-full bg-[#F4511E] text-white text-[17px] font-bold disabled:opacity-60">{joining ? 'Joining…' : 'Join'}</button>
           </div>
         )}
 
