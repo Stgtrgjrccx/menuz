@@ -93,7 +93,7 @@ function Results({ tables, prize, onRedeem }: { tables: ResultTable[]; prize: st
           </div>
           {t.won && (
             <div className="mt-3 flex items-center gap-3 bg-white/85 text-[#141414] rounded-2xl px-3 py-2">
-              <Trophy className="w-4 h-4 shrink-0" /><span className="flex-1 min-w-0 text-[14px] font-semibold break-words">{prize || 'Prize'} · code <span className="rs-num">{t.code}</span></span>
+              <Trophy className="w-4 h-4 shrink-0" /><span className="flex-1 min-w-0 text-[14px] font-semibold break-words">{prize || 'Prize'}</span>
               {onRedeem && (t.redeemed ? <span className="text-[13px] font-semibold text-[#1F6B3C]">Given</span> : <button onClick={() => onRedeem(t)} className="rs-btn glass-strong px-3 text-[13px]" style={{ minHeight: 40 }}>Mark given</button>)}
             </div>
           )}

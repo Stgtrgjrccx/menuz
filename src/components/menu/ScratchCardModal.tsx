@@ -14,7 +14,7 @@ export const ScratchCardModal: React.FC<{
   const drawing = useRef(false);
   const moves = useRef(0);
   const [revealed, setRevealed] = useState(false);
-  const [code] = useState(() => newCode('MZ'));
+  const [code] = useState(() => newCode('MZ')); // kept only as an internal id for the saved prize; never shown
   const done = useRef(false);
 
   useEffect(() => {
@@ -74,7 +74,6 @@ export const ScratchCardModal: React.FC<{
             <p className="text-[11px] font-semibold tracking-[0.14em] text-[#F4511E]">YOU WON</p>
             <p style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 34, lineHeight: 1.05 }}>{prizeTitle.toUpperCase()}</p>
             <p className="text-[12px] text-[#6E6E6E] mt-1">on your next visit · valid {PRIZE_VALID_DAYS} days</p>
-            <p className="mt-2 px-3 py-1 rounded-lg bg-white text-[13px] font-semibold tracking-[0.12em]">{code}</p>
           </div>
           <canvas
             ref={canvas}
@@ -89,7 +88,7 @@ export const ScratchCardModal: React.FC<{
             onPointerCancel={() => { drawing.current = false; }}
           />
         </div>
-        <p className="text-[12px] text-[#6E6E6E] mt-3">{revealed ? 'Saved in your Profile. Show the code to your server on your next visit.' : 'Use your finger to scratch the silver area.'}</p>
+        <p className="text-[12px] text-[#6E6E6E] mt-3">{revealed ? 'Saved in your Profile. Show this screen to your server on your next visit.' : 'Use your finger to scratch the silver area.'}</p>
         {revealed && (
           <button type="button" onClick={onClose} className="mt-3 px-8 py-3 rounded-full text-white font-semibold" style={{ background: '#141414' }}>Done</button>
         )}

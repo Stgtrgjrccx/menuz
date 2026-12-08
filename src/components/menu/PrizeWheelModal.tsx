@@ -145,8 +145,7 @@ export const PrizeWheelModal: React.FC<{
               <>
                 <p className="text-[11px] font-semibold tracking-[0.14em]" style={{ color: C.orange }}>YOU WON</p>
                 <p style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 28 }}>{prizeName.toUpperCase()}</p>
-                <div className="inline-block mt-2 px-4 py-2 rounded-xl bg-white font-semibold tracking-[0.12em]" aria-label="Prize code">{result.code}</div>
-                <p className="text-[12px] mt-2" style={{ color: C.grey }}>Show this code at the counter. Valid for {PRIZE_VALID_DAYS} days. Saved in your Profile.</p>
+                <p className="text-[12px] mt-2" style={{ color: C.grey }}>Show this screen at the counter. Valid for {PRIZE_VALID_DAYS} days. Saved in your Profile.</p>
               </>
             ) : (
               <>
