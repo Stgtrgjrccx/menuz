@@ -47,13 +47,13 @@ function OddsCard({ p, save, state }: { p: any; save: (patch: any) => Promise<bo
     </div>
   );
   return (
-    <Card title="Scratch card and wheel odds" hint="Decide how many players win. The draw is exact: in every group of players, this many win, no more and no less.">
+    <Card title="Scratch card and wheel odds" hint="Decide how many tables win. The draw is exact: in every group of tables, this many win, no more and no less.">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <span className="text-[15px] font-semibold">Out of every</span><Step v={of} set={setOfN} label="players" />
-        <span className="text-[15px] font-semibold">players,</span><Step v={win} set={setWinN} label="winners" />
+        <span className="text-[15px] font-semibold">Out of every</span><Step v={of} set={setOfN} label="tables" />
+        <span className="text-[15px] font-semibold">tables,</span><Step v={win} set={setWinN} label="winning tables" />
         <span className="text-[15px] font-semibold">win.</span>
       </div>
-      <p className="mt-3 text-[14px] text-[#555]">That is {win} in {of}. Each guest gets one scratch card and one wheel spin per visit day.</p>
+      <p className="mt-3 text-[14px] text-[#555]">That is {win} in {of} tables. Every guest at a table can scratch and spin, but a table can win only once. It can win again after the table is freed and a new party sits down.</p>
       <label htmlFor="sc-prize" className="block mt-4 text-[13px] font-semibold">Scratch card prize</label>
       <input id="sc-prize" value={prize} onChange={(e) => setPrize(e.target.value)} onBlur={() => push(win, of, prize)} placeholder="Free starter" className={inputCls} />
       <Saved state={state} />
