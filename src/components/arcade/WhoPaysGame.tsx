@@ -8,11 +8,6 @@ const OUTCOMES: Array<{ tag: string; text: string }> = [
   { tag: 'The tip', text: 'Covers the tip and service charge.' },
   { tag: 'Next dinner', text: 'Hosts everyone at the next dinner.' },
   { tag: 'Drinks round', text: 'Buys the next round of drinks.' },
-  { tag: 'Photographer', text: 'Takes and posts the table selfie.' },
-  { tag: 'Share the fries', text: 'Shares half their starter with everyone.' },
-  { tag: 'Accent', text: 'Speaks in a fancy accent until the food arrives.' },
-  { tag: 'Roar', text: 'Roars like a lion for five seconds.' },
-  { tag: 'Star turn', text: 'Sings the chorus of a favourite song.' },
   { tag: 'Compliments', text: 'Gives everyone at the table a compliment.' },
   { tag: 'Immunity', text: 'Free pass. Safe from every forfeit today.' }
 ];
