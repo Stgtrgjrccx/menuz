@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { Plus, Printer, QrCode, Copy, Check, ExternalLink, RefreshCw, Trash2, X, Minus, Nfc } from 'lucide-react';
 import type { DiningTable } from './server';
+import { ArtCodeTools, useArt } from './artCode';
 
 export const CUSTOMER_URL: string = ((import.meta as any).env?.VITE_CUSTOMER_URL as string) || 'https://menuz-8bha.onrender.com';
 const linkFor = (slug: string, t: DiningTable) => `${CUSTOMER_URL}/#/r/${slug}/menu?t=${t.token}`;
@@ -46,6 +47,8 @@ export function EditSheet({ title, initial, zones, onSave, onClose }: { title: s
 export function CodeSheet({ slug, name, t, onClose, onRotate, onDelete, onEdit }: { slug: string; name: string; t: DiningTable; onClose: () => void; onRotate: () => Promise<string | null>; onDelete: () => Promise<boolean>; onEdit: () => void }) {
   const link = linkFor(slug, t);
   const qr = useQr(link);
+  const [artBump, setArtBump] = useState(0);
+  const art = useArt(slug, t.id, artBump);
   const [copied, setCopied] = useState(false);
   const [confirm, setConfirm] = useState<'rotate' | 'delete' | null>(null);
   return (
@@ -56,8 +59,10 @@ export function CodeSheet({ slug, name, t, onClose, onRotate, onDelete, onEdit }
           <div><h2 className="text-[24px] font-bold tracking-tight leading-none">{t.label}</h2><p className="mt-1.5 text-[14px] text-[#555]">{t.section} · {t.capacity} seats</p></div>
           <button onClick={onClose} aria-label="Close" className="w-11 h-11 -mr-2 -mt-1 rounded-full glass flex items-center justify-center"><X className="w-5 h-5" /></button>
         </div>
-        <div className="mt-5 mx-auto w-[220px] h-[220px] rounded-[24px] bg-white p-2 shadow-[0_10px_30px_rgba(20,20,20,.12)]">{qr ? <img src={qr} alt={`QR code for ${t.label}`} className="w-full h-full" /> : null}</div>
+        <div className="mt-5 mx-auto w-[220px] h-[220px] rounded-[24px] bg-white p-2 shadow-[0_10px_30px_rgba(20,20,20,.12)]">{art ? <img src={art} alt={`Art code for ${t.label}`} className="w-full h-full object-contain rounded-[16px]" /> : qr ? <img src={qr} alt={`QR code for ${t.label}`} className="w-full h-full" /> : null}</div>
+        {art && <p className="mt-2 text-center text-[12px] text-[#1E6B3A] flex items-center justify-center gap-1"><Check className="w-3.5 h-3.5" /> Art code in use (checked to open {t.label})</p>}
         <p className="mt-3 text-center text-[13px] text-[#555]">Guests scan this at the table. Never share it online: anyone with it can order as this table.</p>
+        <ArtCodeTools slug={slug} tableLabel={t.label} tableId={t.id} link={link} onSaved={() => setArtBump((n) => n + 1)} />
         <div className="mt-4 glass rounded-2xl p-3 flex items-center gap-2">
           <span className="text-[12px] text-[#444] break-all flex-1 select-all">{link}</span>
           <button onClick={() => { navigator.clipboard?.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); }} aria-label="Copy link" className="w-11 h-11 rounded-full glass-strong flex items-center justify-center shrink-0">{copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}</button>
@@ -85,10 +90,11 @@ export function CodeSheet({ slug, name, t, onClose, onRotate, onDelete, onEdit }
 
 function PrintCard({ slug, name, t }: { slug: string; name: string; t: DiningTable }) {
   const qr = useQr(linkFor(slug, t), 640);
+  const art = useArt(slug, t.id);
   return (
     <div style={{ breakInside: 'avoid', border: '1.5px solid #141414', borderRadius: 18, padding: 18, textAlign: 'center' }}>
       <div style={{ fontSize: 15, fontWeight: 700 }}>{name}</div>
-      {qr && <img src={qr} alt="" style={{ width: 210, height: 210, margin: '10px auto' }} />}
+      {(art || qr) && <img src={art || qr} alt="" style={{ width: 210, height: 210, margin: '10px auto', objectFit: 'contain' }} />}
       <div style={{ fontSize: 22, fontWeight: 800 }}>{t.label}</div>
       <div style={{ fontSize: 13, marginTop: 4 }}>Scan to see the menu and order</div>
     </div>
