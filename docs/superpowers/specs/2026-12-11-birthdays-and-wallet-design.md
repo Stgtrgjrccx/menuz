@@ -11,13 +11,10 @@ Restaurants greet guests on their birthday from the restaurant's own WhatsApp nu
 - Sending: Approach A, always available. The Customers screen shows today's and tomorrow's birthdays and opens the owner's own WhatsApp with the message ready, one guest at a time. Offered both as a per-guest Send button and a "Send to next guest" button. Full automation per restaurant comes later through a WhatsApp business provider; the data and screens stay the same.
 - Access: owner and managers.
 - Customers screen also shows visit count and last visit.
-- Wallet card shows only: guest name, number of places visited, and a badge if the guest has one. No other text. Card levels come later.
-- Wallet: only Apple's own Wallet and Google's own Wallet; no third-party pass services. Google Wallet first (free). The Apple Wallet button is shown as "coming soon" and turns on when the owner buys the Apple Developer account. Only free parts are built now.
-- The wallet card is a separate second plan; this design's first plan covers birthdays and the Customers screen.
+- Wallet card: dropped for now.
 
 ## Goals
 - Birthday greeting is one tap per guest from the restaurant's own number.
-- No guest is contacted without a clear opt-in tick at sign-up.
 - Everything in the first release runs free.
 
 ## Non-goals (now)
