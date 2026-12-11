@@ -1,7 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Check, X } from 'lucide-react';
 import { ProfileExtras, fileToAvatar } from '../../utils/profileExtras';
 import { usePullDownClose } from '../../hooks/usePullDownClose';
+import { loadMyContact, saveMyContact } from '../../utils/dinerProfile';
+import { ContactFields, ContactValue, emptyContact, toExtra } from './ContactFields';
 
 const C = { grey: '#6E6E6E', orange: '#F4511E', green: '#2D4A3E', line: 'rgba(20,20,20,0.12)' };
 const DIETS = ['Vegetarian', 'Eggetarian', 'Non-veg', 'Vegan', 'Jain'];
@@ -10,6 +12,17 @@ const CUISINES = ['North Indian', 'South Indian', 'Chinese', 'Italian', 'Japanes
 export const EditProfileSheet: React.FC<{ initial: ProfileExtras; name: string; onClose: () => void; onSave: (e: ProfileExtras) => void }> = ({ initial, name, onClose, onSave }) => {
   const [e, setE] = useState<ProfileExtras>(initial);
   const file = useRef<HTMLInputElement>(null);
+  const [contact, setContact] = useState<ContactValue>(emptyContact);
+  const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { loadMyContact().then((c) => { if (c) setContact({ phone: c.phone ? c.phone.replace(/^91/, '') : '', day: c.birth_day ? String(c.birth_day) : '', month: c.birth_month ? String(c.birth_month) : '' }); }); }, []);
+  const save = async () => {
+    setSaving(true); setErr('');
+    const bad = await saveMyContact(toExtra(contact));
+    setSaving(false);
+    if (bad) { setErr(bad); return; }
+    onSave(e);
+  };
   const pull = usePullDownClose(onClose);
   const set = (patch: Partial<ProfileExtras>) => setE((p) => ({ ...p, ...patch }));
   const toggleCuisine = (c: string) => set({ cuisines: (e.cuisines || []).includes(c) ? (e.cuisines || []).filter((x) => x !== c) : [...(e.cuisines || []), c] });
@@ -51,10 +64,7 @@ export const EditProfileSheet: React.FC<{ initial: ProfileExtras; name: string; 
             <span className="block text-right text-[12px]" style={{ color: C.grey }}>{(e.bio || '').length}/80</span>
           </label>
 
-          <label className="block"><span className="text-[15px] font-semibold">Birthday</span>
-            <input type="date" value={e.birthday || ''} max={new Date().toISOString().slice(0, 10)} onChange={(ev) => set({ birthday: ev.target.value })} className={`${field} mt-1.5`} style={{ borderColor: C.line }} />
-            <span className="block text-[12px] mt-1" style={{ color: C.grey }}>Private. Only you can see it.</span>
-          </label>
+          <div className="space-y-2"><p className="text-[15px] font-semibold">Mobile and birthday</p><ContactFields value={contact} onChange={setContact} />{err && <p className="text-[13px]" style={{ color: '#C23A1C' }} role="alert">{err}</p>}</div>
 
           <label className="block"><span className="text-[15px] font-semibold">City</span>
             <input value={e.city || ''} onChange={(ev) => set({ city: ev.target.value.slice(0, 40) })} placeholder="Pune" autoComplete="address-level2" className={`${field} mt-1.5`} style={{ borderColor: C.line }} />
@@ -70,7 +80,7 @@ export const EditProfileSheet: React.FC<{ initial: ProfileExtras; name: string; 
         </div>
 
         <div className="px-5 pt-3 border-t" style={{ borderColor: 'rgba(20,20,20,0.08)', paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}>
-          <button type="button" onClick={() => onSave(e)} className="w-full h-14 rounded-2xl text-white text-[17px] font-semibold cursor-pointer" style={{ background: C.orange }}>Save</button>
+          <button type="button" onClick={save} disabled={saving} className="w-full h-14 disabled:opacity-60 rounded-2xl text-white text-[17px] font-semibold cursor-pointer" style={{ background: C.orange }}>Save</button>
         </div>
       </div>
     </div>
