@@ -30,14 +30,14 @@ export function GuestsScreen({ g }: { g: ReturnType<typeof import('./useGuests')
         <section className="mt-4" aria-label="Search results">
           <h3 className="text-[17px] font-bold mb-2">Search results</h3>
           {found.length === 0 ? <p className="text-[15px] text-[#555]">No guest with that name has visited or won here yet.</p>
-            : <ul className="space-y-3">{found.map((c) => <li key={c.guest_id}><GuestCardView g={c} onUse={g.markUsed} /></li>)}</ul>}
+            : <ul className="space-y-3">{found.map((c) => <li key={c.guest_id}><GuestCardView g={c} onUse={g.markUsed} onBirthday={g.setBirthday} /></li>)}</ul>}
         </section>
       )}
 
       <section className="mt-6" aria-label="At your tables now">
         <h3 className="text-[17px] font-bold mb-2">At your tables now</h3>
         {g.cards.length === 0 ? <p className="text-[15px] text-[#555]">When a signed-in guest scans a table’s QR code, they show up here with their details.</p>
-          : <ul className="space-y-3">{g.cards.map((c) => <li key={c.guest_id}><GuestCardView g={c} onUse={g.markUsed} /></li>)}</ul>}
+          : <ul className="space-y-3">{g.cards.map((c) => <li key={c.guest_id}><GuestCardView g={c} onUse={g.markUsed} onBirthday={g.setBirthday} /></li>)}</ul>}
       </section>
 
       <section className="mt-6" aria-label="Prizes waiting">

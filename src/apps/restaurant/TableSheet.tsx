@@ -16,8 +16,8 @@ const PILL: Record<OrderStatus, string> = {
   received: 'New', preparing: 'Cooking', ready: 'Ready', served: 'Served', cancelled: 'Cancelled',
 };
 
-export function TableSheet({ t, state, orders, now, onClose, onSettings, actions, guests, onUsePrize }: {
-  guests: GuestCard[]; onUsePrize: (id: string) => Promise<boolean>;
+export function TableSheet({ t, state, orders, now, onClose, onSettings, actions, guests, onUsePrize, onBirthday }: {
+  guests: GuestCard[]; onUsePrize: (id: string) => Promise<boolean>; onBirthday: (guestId: string, d: number, m: number) => Promise<boolean>;
   t: DiningTable; state: TState; orders: FloorOrder[]; now: number; onClose: () => void; onSettings: () => void;
   actions: {
     ackWaiter: (t: DiningTable) => void; seat: (t: DiningTable) => void; askBill: (t: DiningTable) => void;
@@ -67,7 +67,7 @@ export function TableSheet({ t, state, orders, now, onClose, onSettings, actions
 
           {guests.length > 0 && (
             <ul className="mb-4 space-y-3" aria-label="Guests at this table">
-              {guests.map((c) => <li key={c.guest_id}><GuestCardView g={c} onUse={onUsePrize} /></li>)}
+              {guests.map((c) => <li key={c.guest_id}><GuestCardView g={c} onUse={onUsePrize} onBirthday={onBirthday} /></li>)}
             </ul>
           )}
 

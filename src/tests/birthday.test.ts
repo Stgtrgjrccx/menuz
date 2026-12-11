@@ -3,6 +3,7 @@ import {
   normalizeIndianPhone, isValidBirthday, istDate, daysUntilBirthday, fillBirthdayMessage,
   whatsappLink, formatBirthday, validateSignupExtra, DEFAULT_BIRTHDAY_MESSAGE,
 } from '../utils/birthday';
+import { nextToSend, BirthdayItem } from '../apps/restaurant/useCustomers';
 
 export function runBirthdayTests(): { passed: number; failed: number } {
   let passed = 0, failed = 0;
@@ -56,6 +57,12 @@ export function runBirthdayTests(): { passed: number; failed: number } {
     assert.strictEqual(validateSignupExtra({ phone: '9876543210', birthDay: 30, birthMonth: 2 }), 'That date does not exist.');
     assert.strictEqual(validateSignupExtra({ phone: '9876543210' }), null);
     assert.strictEqual(validateSignupExtra({ phone: '9876543210', birthDay: 29, birthMonth: 2 }), null);
+  });
+  check('nextToSend picks the first unsent guest', () => {
+    const it = (id: string, sent: boolean): BirthdayItem => ({ guest_id: id, name: id, phone: '919876543210', birth_day: 1, birth_month: 1, days: 0, sent });
+    assert.strictEqual(nextToSend([]), null);
+    assert.strictEqual(nextToSend([it('a', true), it('b', true)]), null);
+    assert.strictEqual(nextToSend([it('a', true), it('b', false), it('c', false)])?.guest_id, 'b');
   });
   return { passed, failed };
 }

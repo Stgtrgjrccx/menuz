@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGrid, ClipboardList, QrCode, UtensilsCrossed, Store, Gamepad2, Star, BarChart3, Settings, UserRound, ChevronRight, LogOut, Volume2, VolumeX, ChevronDown, Loader2, WifiOff } from 'lucide-react';
+import { LayoutGrid, ClipboardList, QrCode, UtensilsCrossed, Store, Gamepad2, Star, BarChart3, Settings, UserRound, ChevronRight, LogOut, Volume2, VolumeX, ChevronDown, Loader2, WifiOff, Cake } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { sb, MyRestaurant, DiningTable, FloorOrder, OrderStatus } from './server';
 import { SignIn } from './SignIn';
@@ -18,20 +18,24 @@ import { TeamScreen } from './TeamScreen';
 import { ZoneSheet } from './ZoneSheet';
 import { GuestsScreen } from './GuestsScreen';
 import { useGuests } from './useGuests';
+import { CustomersScreen } from './CustomersScreen';
 
-type Tab = 'floor' | 'orders' | 'guests' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team' | 'profile';
+type Tab = 'floor' | 'orders' | 'guests' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team' | 'customers' | 'profile';
 
 const META: Record<string, { label: string; Icon: any; blurb?: string }> = {
   menu: { label: 'Menu', Icon: UtensilsCrossed },
   page: { label: 'My page', Icon: Store, blurb: 'Logo, story, people, details' },
   play: { label: 'Play & rewards', Icon: Gamepad2 },
   reviews: { label: 'Reviews', Icon: Star, blurb: 'What diners say about you' },
+  customers: { label: 'Customers', Icon: Cake, blurb: 'Birthdays and regulars' },
   numbers: { label: 'Numbers', Icon: BarChart3, blurb: 'Sales, orders, best sellers' },
   team: { label: 'Team & settings', Icon: Settings, blurb: 'Logins, plan, alerts' },
 };
 /** Phone bottom bar: four sections. Each holds related screens. */
-const GROUP: Record<Tab, 'floor' | 'menu' | 'play' | 'profile'> = { floor: 'floor', orders: 'floor', guests: 'floor', tables: 'floor', menu: 'menu', play: 'play', page: 'profile', reviews: 'profile', numbers: 'profile', team: 'profile', profile: 'profile' };
-const PROFILE_ITEMS: Tab[] = ['page', 'reviews', 'numbers', 'team'];
+const GROUP: Record<Tab, 'floor' | 'menu' | 'play' | 'profile'> = { floor: 'floor', orders: 'floor', guests: 'floor', tables: 'floor', menu: 'menu', play: 'play', page: 'profile', reviews: 'profile', numbers: 'profile', team: 'profile', customers: 'profile', profile: 'profile' };
+const PROFILE_ITEMS: Tab[] = ['page', 'reviews', 'numbers', 'customers', 'team'];
+/** Only the owner and managers see customers' details. */
+const canSeeCustomers = (role?: string) => role !== 'staff';
 
 function chime() {
   try {
@@ -154,7 +158,7 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
     { key: 'orders', label: 'Orders', Icon: ClipboardList, badge: newOrders },
     { key: 'guests', label: 'Guests', Icon: UserRound, badge: guestBadge },
     { key: 'tables', label: 'Tables', Icon: QrCode, badge: 0 },
-    ...(['menu', 'page', 'play', 'reviews', 'numbers', 'team'] as Tab[]).map((k) => ({ key: k, label: META[k].label, Icon: META[k].Icon, badge: 0 })),
+    ...(['menu', 'page', 'play', 'reviews', 'numbers', ...(canSeeCustomers(current.role) ? ['customers'] : []), 'team'] as Tab[]).map((k) => ({ key: k, label: META[k].label, Icon: META[k].Icon, badge: 0 })),
   ];
   const group = GROUP[tab];
   const toProfile = () => go('profile');
@@ -226,13 +230,14 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
           {tab === 'page' && <PageScreen slug={current.slug} back={toProfile} />}
           {tab === 'reviews' && <ReviewsScreen slug={current.slug} back={toProfile} />}
           {tab === 'numbers' && <NumbersScreen slug={current.slug} back={toProfile} />}
+          {tab === 'customers' && canSeeCustomers(current.role) && <CustomersScreen slug={current.slug} />}
           {tab === 'team' && <TeamScreen me={current} sound={sound} setSound={(v) => { setSound(v); localStorage.setItem('menuz_restaurant_sound', v ? 'on' : 'off'); if (v) chime(); }} back={toProfile} />}
           {tab === 'profile' && (
             <div className="mt-2">
               <h2 className="text-[22px] font-bold tracking-tight">Profile</h2>
               <p className="text-[14px] text-[#555] mt-1">{current.name}</p>
               <ul className="mt-4 space-y-3">
-                {PROFILE_ITEMS.map((k) => { const M = META[k]; return (
+                {PROFILE_ITEMS.filter((k) => k !== 'customers' || canSeeCustomers(current.role)).map((k) => { const M = META[k]; return (
                   <li key={k}><button onClick={() => go(k)} className="w-full min-h-[68px] glass rounded-[22px] px-4 flex items-center gap-3 text-left"><span className="w-11 h-11 rounded-2xl glass-strong flex items-center justify-center shrink-0"><M.Icon className="w-5 h-5 text-[#B33A12]" /></span><span className="flex-1 min-w-0"><span className="block text-[16px] font-semibold">{M.label}</span><span className="block text-[13px] text-[#666]">{M.blurb}</span></span><ChevronRight className="w-5 h-5 text-[#999] shrink-0" /></button></li>); })}
               </ul>
               <button onClick={() => sb.auth.signOut()} className="rs-btn glass w-full mt-5 text-[15px] flex items-center justify-center gap-2"><LogOut className="w-4 h-4" /> Sign out</button>
@@ -252,7 +257,7 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
         ))}
       </nav>
 
-      {openTable && <TableSheet guests={guests.cards.filter((c) => c.table_id === openTable.id)} onUsePrize={guests.markUsed} t={openTable} state={stateOf(openTable, f.orders)} orders={f.orders} now={f.now} onClose={() => setOpenId(null)} onSettings={() => { setTableUi({ kind: 'code', id: openTable.id }); setOpenId(null); }} actions={actions} />}
+      {openTable && <TableSheet guests={guests.cards.filter((c) => c.table_id === openTable.id)} onUsePrize={guests.markUsed} onBirthday={guests.setBirthday} t={openTable} state={stateOf(openTable, f.orders)} orders={f.orders} now={f.now} onClose={() => setOpenId(null)} onSettings={() => { setTableUi({ kind: 'code', id: openTable.id }); setOpenId(null); }} actions={actions} />}
       {tableUi && (() => {
         const zones = [...new Set(f.tables.map((x) => x.section))];
         const T = tableUi.kind === 'add' || tableUi.kind === 'zone' ? null : f.tables.find((x) => x.id === tableUi.id) || null;

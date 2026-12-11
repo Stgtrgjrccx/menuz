@@ -3,7 +3,7 @@ import { sb } from './server';
 
 export interface GuestPrize { id: string; title: string; kind: string; won_at: string; expires_at: string }
 export interface GuestCard {
-  guest_id: string; name: string; visits: number; last_visit: string | null; last_items: string[] | null;
+  guest_id: string; name: string; birth_day?: number | null; birth_month?: number | null; visits: number; last_visit: string | null; last_items: string[] | null;
   prizes: GuestPrize[]; table?: string; table_id?: string; seen_at?: string;
 }
 export interface WaitingPrize { id: string; guest: string; title: string; kind: string; won_at: string; expires_at: string }
@@ -44,5 +44,11 @@ export function useGuests(slug: string) {
     const { data } = await sb.rpc('staff_find_guests', { p_slug: slug, p_q: q });
     return (data as GuestCard[]) || [];
   };
-  return { cards, waiting, error, loaded, reload: load, markUsed, find };
+  /** The waiter adds a missing birthday (day and month) from the guest card. */
+  const setBirthday = async (guestId: string, d: number, m: number): Promise<boolean> => {
+    const { data, error: e } = await sb.rpc('staff_set_birthday', { p_slug: slug, p_guest: guestId, p_day: d, p_month: m });
+    await load();
+    return !e && !!data;
+  };
+  return { cards, waiting, error, loaded, reload: load, markUsed, find, setBirthday };
 }
