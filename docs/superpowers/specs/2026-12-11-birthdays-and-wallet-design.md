@@ -12,7 +12,8 @@ Restaurants greet guests on their birthday from the restaurant's own WhatsApp nu
 - Access: owner and managers.
 - Customers screen also shows visit count and last visit.
 - Wallet card shows only: guest name, number of places visited, and a badge if the guest has one. No other text. Card levels come later.
-- Wallet: Google Wallet first (free). Apple Wallet button is shown; it turns on once a signing route is chosen (Apple Developer account or a pass-signing service whose price and terms the owner approves).
+- Wallet: only Apple's own Wallet and Google's own Wallet; no third-party pass services. Google Wallet first (free). The Apple Wallet button is shown as "coming soon" and turns on when the owner buys the Apple Developer account. Only free parts are built now.
+- The wallet card is a separate second plan; this design's first plan covers birthdays and the Customers screen.
 
 ## Goals
 - Birthday greeting is one tap per guest from the restaurant's own number.
