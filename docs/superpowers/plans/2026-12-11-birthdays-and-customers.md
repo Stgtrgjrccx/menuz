@@ -20,7 +20,7 @@
 - Customers screen: owner and manager only (`restaurant_staff.role in ('owner','manager')`, plus HQ admin). A waiter ("staff") never sees phone numbers.
 - Offer a send only for guests with a birthday and a valid phone.
 - All dates and "today" are Asia/Kolkata.
-- Everything in this plan is free to run. Wallet cards are dropped for now; automatic WhatsApp sending and SMS verification are later.
+- Everything in this plan is free to run. Wallet cards are shelved for later; automatic WhatsApp sending and SMS verification are later.
 - Follow existing patterns: Liquid Glass classes, `rs-btn`, `PageTitle`/`Card` from `src/apps/restaurant/ui.tsx`, `sb.rpc(...)` from `src/apps/restaurant/server.ts`, `sbc` from `src/lib/guestClient.ts` in the customer app.
 - Commit messages end with the two attribution lines from the session reminder.
 

@@ -11,7 +11,7 @@ Restaurants greet guests on their birthday from the restaurant's own WhatsApp nu
 - Sending: Approach A, always available. The Customers screen shows today's and tomorrow's birthdays and opens the owner's own WhatsApp with the message ready, one guest at a time. Offered both as a per-guest Send button and a "Send to next guest" button. Full automation per restaurant comes later through a WhatsApp business provider; the data and screens stay the same.
 - Access: owner and managers.
 - Customers screen also shows visit count and last visit.
-- Wallet card: dropped for now.
+- Wallet card: shelved for later (not dropped).
 
 ## Goals
 - Birthday greeting is one tap per guest from the restaurant's own number.
