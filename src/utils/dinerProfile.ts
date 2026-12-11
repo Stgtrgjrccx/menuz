@@ -10,6 +10,7 @@
  * Nobody ever sees another diner's email; the board shows first name + last initial only.
  */
 import { sbc } from '../lib/guestClient';
+import { validateSignupExtra } from './birthday';
 
 export interface DinerProfile {
   id: string;
@@ -83,12 +84,29 @@ async function toProfile(email: string, name: string): Promise<DinerProfile> {
 }
 
 /** Account lives on the Menuz server, so it follows the guest to any phone. */
-export async function signUpDiner(name: string, email: string, password: string): Promise<AuthResult> {
+export interface SignupExtra { phone: string; birthDay?: number; birthMonth?: number }
+
+/** Save my mobile number and birthday on the Menuz server. Returns an error text, or null when saved. */
+export async function saveMyContact(extra: SignupExtra): Promise<string | null> {
+  const bad = validateSignupExtra(extra);
+  if (bad) return bad;
+  const { error } = await sbc.rpc('guest_update_profile', { p_phone: extra.phone, p_birth_day: extra.birthDay ?? null, p_birth_month: extra.birthMonth ?? null });
+  return error ? friendly(error.message) : null;
+}
+
+export async function loadMyContact(): Promise<{ phone?: string; birth_day?: number; birth_month?: number } | null> {
+  const { data, error } = await sbc.rpc('guest_my_profile');
+  return error ? null : ((data || {}) as { phone?: string; birth_day?: number; birth_month?: number });
+}
+
+export async function signUpDiner(name: string, email: string, password: string, extra: SignupExtra): Promise<AuthResult> {
   const cleanName = name.trim().replace(/\s+/g, ' ');
   const mail = normEmail(email);
   if (cleanName.length < 2) return { ok: false, error: 'Please enter your name.' };
   if (!validEmail(mail)) return { ok: false, error: 'Please enter a valid email address.' };
   if (password.length < 6) return { ok: false, error: 'Choose a password with at least 6 characters.' };
+  const bad = validateSignupExtra(extra);
+  if (bad) return { ok: false, error: bad };
   const { data, error } = await sbc.auth.signUp({ email: mail, password, options: { data: { name: cleanName } } });
   if (error) return { ok: false, error: friendly(error.message) };
   let session = data.session;
@@ -102,6 +120,8 @@ export async function signUpDiner(name: string, email: string, password: string)
     }
   }
   await sbc.rpc('guest_ensure', { p_name: cleanName });
+  const saved = await saveMyContact(extra);
+  if (saved) return { ok: false, error: `Your account is created, but we could not save your number (${saved}) Please sign in and add it in your profile.` };
   const profile = await toProfile(mail, cleanName);
   cache(profile); announce();
   return { ok: true, profile };

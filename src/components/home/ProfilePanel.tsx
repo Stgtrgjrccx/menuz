@@ -10,6 +10,7 @@ import { TierBadge } from '../TierBadge';
 import { AuthCard } from './AuthCard';
 import { VisitsPanel } from './VisitsPanel';
 import { EditProfileSheet } from './EditProfileSheet';
+import { OneMoreStep } from './OneMoreStep';
 import { ProfileExtras, getExtras, saveExtras } from '../../utils/profileExtras';
 import { PhotoGrid } from './PhotoGrid';
 import { buildDinerBoard } from './LeaderboardPanel';
@@ -54,6 +55,7 @@ export const ProfilePanel: React.FC = () => {
   return (
     <div className="mz-scroll-root absolute inset-0 overflow-y-auto overscroll-contain pb-32" data-testid="profile">
       <div className="max-w-[560px] mx-auto px-4 pt-3">
+        <OneMoreStep signedIn={!!profile} />
         {profile ? (
           <div className="glass-strong rounded-[28px] p-5">
             <div className="flex items-center gap-4">

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Apple } from 'lucide-react';
 import { getDinerProfile, signInDiner, signOutDiner, signUpDiner, DinerProfile } from '../../utils/dinerProfile';
 import { adoptGuestPhotos } from '../../utils/photoStore';
+import { ContactFields, ContactValue, emptyContact, toExtra } from './ContactFields';
 
 const C = { ink: '#141414', grey: '#6E6E6E', orange: '#F4511E', green: '#2D4A3E', line: 'rgba(20,20,20,0.10)' };
 
@@ -21,6 +22,7 @@ export const AuthCard: React.FC<{ title?: string; onChange: (p: DinerProfile | n
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [contact, setContact] = useState<ContactValue>(emptyContact);
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -28,7 +30,7 @@ export const AuthCard: React.FC<{ title?: string; onChange: (p: DinerProfile | n
     e.preventDefault();
     setBusy(true);
     setFormError('');
-    const res = mode === 'signup' ? await signUpDiner(name, email, password) : await signInDiner(email, password);
+    const res = mode === 'signup' ? await signUpDiner(name, email, password, toExtra(contact)) : await signInDiner(email, password);
     setBusy(false);
     if ('error' in res) { setFormError(res.error); return; }
     await adoptGuestPhotos(res.profile.id);
@@ -58,10 +60,12 @@ export const AuthCard: React.FC<{ title?: string; onChange: (p: DinerProfile | n
       {mode === 'signup' && <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" className={input} style={{ borderColor: C.line }} />}
       <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" inputMode="email" autoComplete="email" className={input} style={{ borderColor: C.line }} />
       <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className={input} style={{ borderColor: C.line }} />
+      {mode === 'signup' && <ContactFields value={contact} onChange={setContact} />}
       {formError && <p className="text-[13px]" style={{ color: '#C23A1C' }} role="alert">{formError}</p>}
       <button type="submit" disabled={busy} className="w-full py-3.5 rounded-2xl text-[16px] font-semibold disabled:opacity-60 text-white" style={{ background: C.orange }}>
         {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}
       </button>
+      {mode === 'signup' && <p className="text-[12px]" style={{ color: C.grey }}>By creating an account you agree to receive offers and birthday wishes from restaurants on Menuz.</p>}
       <p className="text-[12px]" style={{ color: C.grey }}>
         Only your first name and last initial are shown to other diners. Your email stays private. Restaurants you dine at can see your name, past visits and what you ordered, so they can look after you, and they give you your prizes.
       </p>
