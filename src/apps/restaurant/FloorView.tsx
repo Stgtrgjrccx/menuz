@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Plus, Box, Map as MapIcon, Move, X, Check, AlertTriangle, Info } from 'lucide-react';
-import type { DiningTable, FloorOrder, TableLayout, TeamMember } from './server';
+import { CheckCircle2, Plus, Box, Map as MapIcon, X, Check, AlertTriangle, Info } from 'lucide-react';
+import type { DiningTable, FloorOrder, TeamMember } from './server';
 import { money, memberName } from './server';
 import { URGENT, URGENT_RANK, STATE_WORD, STATE_COLOR, LEGEND, TState, minutesSince, ago, floorStates, stateSince, awaitingOrders, slowApprovals } from './floorLogic';
-import { resolveFloor, FloorPlan, SHAPES, defaultShape } from './floorPlan';
+import { resolveFloor } from './floorPlan';
 import { STATE_ICON } from './Tile';
 import { FloorMap2D } from './FloorMap2D';
 
@@ -11,29 +11,24 @@ const Floor3D = lazy(() => import('./Floor3D'));
 
 export interface FloorPick { mode: 'move' | 'join'; from: DiningTable }
 
-export function FloorView({ tables, orders, now, team, savedPlan, canArrange, onOpen, onAck, onServeReady, onApprove, onDecline, onAddTable, onSaveFloor, pick, onPicked, onCancelPick, loading }: {
-  tables: DiningTable[]; orders: FloorOrder[]; now: number; loading: boolean; team: TeamMember[]; savedPlan: unknown; canArrange: boolean;
+export function FloorView({ tables, orders, now, team, savedPlan, onOpen, onAck, onServeReady, onApprove, onAddTable, pick, onPicked, onCancelPick, loading }: {
+  tables: DiningTable[]; orders: FloorOrder[]; now: number; loading: boolean; team: TeamMember[]; savedPlan: unknown;
   onOpen: (t: DiningTable) => void; onAck: (t: DiningTable) => void; onServeReady: (t: DiningTable) => void;
-  onApprove: (t: DiningTable) => void; onDecline: (t: DiningTable) => void;
+  onApprove: (t: DiningTable) => void;
   onAddTable: (zone?: string) => void;
-  onSaveFloor: (p: FloorPlan, positions: Record<string, TableLayout>) => Promise<boolean>;
   pick?: FloorPick | null; onPicked: (to: DiningTable) => void; onCancelPick: () => void;
 }) {
   const [view, setView] = useState<'2d' | '3d'>('2d');
-  const [arrange, setArrange] = useState(false);
-  const [draft, setDraft] = useState<Record<string, TableLayout> | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [selId, setSelId] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
   useEffect(() => { const m = window.matchMedia('(min-width: 1024px)'); const on = () => setWide(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
 
   const states = useMemo(() => floorStates(tables, orders), [tables, orders]);
   const floor = useMemo(() => resolveFloor(savedPlan, tables), [savedPlan, tables]);
-  const positions = draft || floor.positions;
+  // the layout is fixed: tables are placed once, when the restaurant is set up, and never move on the live floor
+  const positions = floor.positions;
   const slow = useMemo(() => slowApprovals(tables, orders, now, floor.plan.settings.alertMin), [tables, orders, now, floor.plan.settings.alertMin]);
   const slowIds = useMemo(() => new Set(slow.map((s) => s.t.id)), [slow]);
-  useEffect(() => { if (!arrange) { setDraft(null); setSelId(null); } }, [arrange]);
 
   const pickable = useMemo(() => {
     if (!pick) return null;
@@ -59,14 +54,6 @@ export function FloorView({ tables, orders, now, team, savedPlan, canArrange, on
       <button onClick={() => onAddTable()} className="rs-btn glass-brand px-6 mt-5 text-[16px] inline-flex items-center gap-2"><Plus className="w-5 h-5" /> Add a table</button>
     </div>
   );
-
-  const saveArrange = async () => {
-    if (!draft) { setArrange(false); return; }
-    setSaving(true);
-    const ok = await onSaveFloor({ ...floor.plan, height: floor.plan.height, source: floor.isAuto ? 'manual' : floor.plan.source }, draft);
-    setSaving(false);
-    if (ok) setArrange(false);
-  };
 
   const SHOW = 3;
   const shownUrgent = showAll || wide ? urgent : urgent.slice(0, SHOW);
@@ -103,14 +90,12 @@ export function FloorView({ tables, orders, now, team, savedPlan, canArrange, on
                   </button>
                   {s === 'calling' && <button onClick={() => onAck(t)} className="rs-btn bg-white text-[#B33A12] px-3 md:px-5 text-[13px] md:text-[15px] shrink-0">On my way</button>}
                   {s === 'ready' && <button onClick={() => onServeReady(t)} className="rs-btn bg-white text-[#254638] px-3 md:px-5 text-[13px] md:text-[15px] shrink-0 flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4" />Served</button>}
-                  {s === 'bill' && <button onClick={() => onOpen(t)} className="rs-btn bg-white text-[#3d2a00] px-3 md:px-5 text-[13px] md:text-[15px] shrink-0">Open bill</button>}
                 </div>
                 {s === 'pending' && (
                   <div className="mt-2 pl-1">
                     <p className="text-[13px] opacity-95 break-words">{first.flatMap((o) => o.items.map((l) => `${l.qty}× ${l.name}`)).join(', ')} · <span className="rs-num font-semibold">{money(firstTotal)}</span></p>
-                    <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
-                      <button onClick={() => onApprove(t)} className="rs-btn bg-white text-[#8E1046] text-[15px] flex items-center justify-center gap-1.5"><Check className="w-4 h-4" /> Approve, I'm serving</button>
-                      <button onClick={() => onDecline(t)} className="rs-btn bg-white/20 text-white px-4 text-[14px]">Not genuine</button>
+                    <div className="mt-2">
+                      <button onClick={() => onApprove(t)} className="rs-btn bg-white text-[#8E1046] text-[15px] w-full flex items-center justify-center gap-1.5"><Check className="w-4 h-4" /> Approve, I'm serving</button>
                     </div>
                   </div>
                 )}
@@ -133,15 +118,8 @@ export function FloorView({ tables, orders, now, team, savedPlan, canArrange, on
         <div className="flex items-center gap-2 flex-wrap">
           <div role="tablist" aria-label="View" className="glass rounded-full p-1 flex">
             <button role="tab" aria-selected={view === '2d'} onClick={() => setView('2d')} className={`min-h-[42px] px-4 rounded-full text-[14px] font-semibold flex items-center gap-1.5 ${view === '2d' ? 'glass-brand' : 'text-[#333]'}`}><MapIcon className="w-4 h-4" />Plan</button>
-            <button role="tab" aria-selected={view === '3d'} onClick={() => { setView('3d'); setArrange(false); }} className={`min-h-[42px] px-4 rounded-full text-[14px] font-semibold flex items-center gap-1.5 ${view === '3d' ? 'glass-brand' : 'text-[#333]'}`}><Box className="w-4 h-4" />3D</button>
+            <button role="tab" aria-selected={view === '3d'} onClick={() => setView('3d')} className={`min-h-[42px] px-4 rounded-full text-[14px] font-semibold flex items-center gap-1.5 ${view === '3d' ? 'glass-brand' : 'text-[#333]'}`}><Box className="w-4 h-4" />3D</button>
           </div>
-          {canArrange && view === '2d' && !pick && (arrange
-            ? <>
-              <button onClick={() => setArrange(false)} className="rs-btn glass-strong px-4 text-[14px]" style={{ minHeight: 40 }}>Cancel</button>
-              <button onClick={saveArrange} disabled={saving} className="rs-btn glass-brand px-4 text-[14px] flex items-center gap-1.5" style={{ minHeight: 40 }}><Check className="w-4 h-4" />{saving ? 'Saving…' : 'Save layout'}</button>
-            </>
-            : <button onClick={() => { setDraft({ ...floor.positions }); setArrange(true); }} className="rs-btn glass-strong px-4 text-[14px] flex items-center gap-1.5" style={{ minHeight: 44 }}><Move className="w-4 h-4" />Arrange</button>)}
-          <button onClick={() => onAddTable()} aria-label="Add table" className="rs-btn glass-brand px-3 sm:px-4 text-[14px] inline-flex items-center gap-1.5" style={{ minHeight: 44 }}><Plus className="w-4 h-4" /><span className="hidden sm:inline">Add table</span></button>
         </div>
       </div>
 
@@ -152,42 +130,19 @@ export function FloorView({ tables, orders, now, team, savedPlan, canArrange, on
           <button onClick={onCancelPick} aria-label="Cancel" className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center"><X className="w-5 h-5" /></button>
         </div>
       )}
-      {arrange && <p className="mt-3 rounded-[18px] px-4 py-3 text-[14px] bg-white/70">Drag tables to where they really are. Tap a table to turn it or change its shape. Then tap <b>Save layout</b>.</p>}
-      {floor.isAuto && !arrange && view === '2d' && canArrange && (
-        <p className="mt-3 rounded-[18px] px-4 py-3 text-[14px] bg-[#FFF3D6] text-[#5c4200]">This floor was laid out automatically from your zones. Tap <b>Arrange</b> to put tables where they really are. Uploading a blueprint or scanning the room with an iPhone is coming next.</p>
-      )}
-      {floor.unplaced.length > 0 && !arrange && <p className="mt-3 rounded-[18px] px-4 py-3 text-[14px] bg-white/70">{floor.unplaced.length} new table{floor.unplaced.length > 1 ? 's are' : ' is'} waiting below the room. Tap <b>Arrange</b> and drag {floor.unplaced.length > 1 ? 'them' : 'it'} into place.</p>}
 
       {/* phone: as tall as the room's shape needs; iPad and wider: a steady, large stage */}
       <div className="mt-3 glass rounded-[26px] p-1.5 sm:p-2.5 overflow-hidden mz-stage" style={{ ['--sw' as string]: String(floor.plan.width + 1), ['--sh' as string]: String(floor.plan.height + (view === '2d' ? 2 : 1)) }}>
         {view === '2d' ? (
           <FloorMap2D plan={floor.plan} positions={positions} tables={tables} states={states} orders={orders} now={now} team={team}
-            slow={slowIds} pickable={pickable} arrange={arrange} selectedId={arrange ? selId : null}
-            onOpen={(t) => (arrange ? setSelId(t.id) : pick ? (pickable?.has(t.id) && onPicked(t)) : onOpen(t))}
-            onMove={(id, x, y) => setDraft((d) => ({ ...(d || floor.positions), [id]: { ...(d || floor.positions)[id], x, y } }))} />
+            slow={slowIds} pickable={pickable}
+            onOpen={(t) => (pick ? (pickable?.has(t.id) && onPicked(t)) : onOpen(t))} />
         ) : (
           <Suspense fallback={<div className="h-full flex items-center justify-center text-[#666]" role="status">Building the 3D room…</div>}>
             <Floor3D plan={floor.plan} positions={positions} tables={tables} states={states} onOpen={onOpen} />
           </Suspense>
         )}
       </div>
-      {view === '3d' && <p className="mt-2 px-1 text-[12.5px] text-[#666]">Drag to turn the room. Pinch to zoom. Tap a table to open it.</p>}
-
-      {arrange && selId && draft?.[selId] && (() => {
-        const t = tables.find((x) => x.id === selId)!; const l = draft[selId];
-        const set = (patch: Partial<TableLayout>) => setDraft((d) => ({ ...(d as Record<string, TableLayout>), [selId]: { ...l, ...patch } }));
-        return (
-          <div className="mt-3 glass-strong rounded-[20px] p-3 flex flex-wrap items-center gap-2" aria-label={`Arrange ${t.label}`}>
-            <b className="text-[15px] mr-1">{t.label}</b>
-            <button onClick={() => set({ rot: ((l.rot || 0) + 45) % 360 })} className="rs-btn glass px-4 text-[14px]" style={{ minHeight: 40 }}>Turn 45°</button>
-            {SHAPES.map((sh) => (
-              <button key={sh} aria-pressed={l.shape === sh} onClick={() => { const d = defaultShape(t.capacity); set(sh === 'round' ? { shape: sh, w: Math.max(d.w, d.h), h: Math.max(d.w, d.h) } : { shape: sh, w: sh === 'square' ? Math.max(d.w, d.h) : d.shape === 'rect' ? d.w : 1.6, h: sh === 'square' ? Math.max(d.w, d.h) : d.h }); }}
-                className={`rs-btn px-3 text-[14px] capitalize ${l.shape === sh ? 'glass-brand' : 'glass'}`} style={{ minHeight: 40 }}>{sh === 'rect' ? 'Long' : sh}</button>
-            ))}
-            <button onClick={() => setSelId(null)} className="rs-btn glass px-3 text-[14px] ml-auto" style={{ minHeight: 40 }}>Done</button>
-          </div>
-        );
-      })()}
 
       <ul className="mt-2 flex gap-2 overflow-x-auto rs-scroll -mx-4 px-4 pb-1 md:mx-0 md:px-1 md:flex-wrap md:overflow-visible" aria-label="What the colours mean">
         {counts.map(({ k, n }) => { const Icon = STATE_ICON[k as TState]; return (
