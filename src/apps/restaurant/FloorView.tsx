@@ -18,7 +18,7 @@ export function FloorView({ tables, orders, now, team, savedPlan, onOpen, onAck,
   onAddTable: (zone?: string) => void;
   pick?: FloorPick | null; onPicked: (to: DiningTable) => void; onCancelPick: () => void;
 }) {
-  const [view, setView] = useState<'2d' | '3d'>('2d');
+  const [view, setView] = useState<'2d' | '3d'>('3d');
   const [showAll, setShowAll] = useState(false);
   const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
   useEffect(() => { const m = window.matchMedia('(min-width: 1024px)'); const on = () => setWide(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
