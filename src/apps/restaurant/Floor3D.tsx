@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { DiningTable, TableLayout } from './server';
 import type { FloorPlan } from './floorPlan';
 import { chairSpots } from './floorPlan';
@@ -8,7 +7,7 @@ import { TState, STATE_COLOR, shortLabel } from './floorLogic';
 
 /**
  * The same floor in 3D: walls, zones, fixtures and every table and chair, coloured by state.
- * Loaded only when someone taps "3D", so the everyday app stays light.
+ * Loaded only when someone taps "3D", so the everyday app stays light. The view is fixed.
  */
 export default function Floor3D({ plan, positions, tables, states, onOpen }: {
   plan: FloorPlan; positions: Record<string, TableLayout>; tables: DiningTable[]; states: Record<string, TState>; onOpen: (t: DiningTable) => void;
@@ -28,10 +27,7 @@ export default function Floor3D({ plan, positions, tables, states, onOpen }: {
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
     const reach = Math.max(plan.width, plan.height);
     camera.position.set(cx + reach * 0.2, reach * 0.95, cz + reach * 0.95);
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(cx, 0, cz);
-    controls.maxPolarAngle = Math.PI / 2.15;
-    controls.enableDamping = true;
+    camera.lookAt(cx, 0, cz); // the camera is fixed: no turning, zooming or panning, so every table is always in view
 
     scene.add(new THREE.HemisphereLight('#ffffff', '#d8cfc2', 1.9));
     const sun = new THREE.DirectionalLight('#fff6ea', 1.6);
@@ -160,15 +156,15 @@ export default function Floor3D({ plan, positions, tables, states, onOpen }: {
     const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     const ro = new ResizeObserver(size); ro.observe(el); size();
     let raf = 0;
-    const loop = () => { controls.update(); renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
+    const loop = () => { renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
     loop();
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); controls.dispose();
+      cancelAnimationFrame(raf); ro.disconnect();
       renderer.domElement.removeEventListener('pointerdown', onDown); renderer.domElement.removeEventListener('pointerup', onUp);
       scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); const mm = m.material as THREE.Material | undefined; mm?.dispose?.(); });
       renderer.dispose(); el.removeChild(renderer.domElement);
     };
   }, [plan, positions, tables, states]);
 
-  return <div ref={box} className="w-full h-full rounded-[20px] overflow-hidden" role="img" aria-label="3D view of the floor. Drag to turn, pinch or scroll to zoom, tap a table to open it." />;
+  return <div ref={box} className="w-full h-full rounded-[20px] overflow-hidden" role="img" aria-label="3D view of the floor. Tap a table to open it." />;
 }

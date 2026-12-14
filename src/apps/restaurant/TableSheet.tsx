@@ -50,6 +50,7 @@ export function TableSheet({ t, state, orders, tables, now, team, guests, onClos
 }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const [reserving, setReserving] = useState(false);
+  const [more, setMore] = useState(false);
   const lead = t.joined_to ? tables.find((x) => x.id === t.joined_to) || null : null;
   const joined = tables.filter((x) => x.joined_to === t.id);
   const mine = seatingOrders(t, orders).filter((o) => o.status !== 'awaiting').sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
@@ -101,9 +102,8 @@ export function TableSheet({ t, state, orders, tables, now, team, guests, onClos
                 {waiting.flatMap((o) => o.items.map((l, i) => <li key={o.id + i} className="flex justify-between gap-3"><span><b className="rs-num">{l.qty}×</b> {l.name}</span><span className="rs-num">{money(l.price * l.qty)}</span></li>))}
               </ul>
               <p className="mt-2 text-[13px] opacity-90">Check someone is really at {t.label}. Approving sends it to the kitchen and makes you their waiter.</p>
-              <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
-                <button onClick={() => actions.approve(t)} className="rs-btn bg-white text-[#8E1046] text-[16px] flex items-center justify-center gap-2"><Check className="w-5 h-5" />Approve, I'm serving</button>
-                <button onClick={() => actions.decline(t)} className="rs-btn bg-white/20 px-4 text-[14px]">Not genuine</button>
+              <div className="mt-3">
+                <button onClick={() => actions.approve(t)} className="rs-btn bg-white text-[#8E1046] text-[16px] w-full flex items-center justify-center gap-2"><Check className="w-5 h-5" />Approve, I'm serving</button>
               </div>
             </div>
           )}
@@ -179,51 +179,50 @@ export function TableSheet({ t, state, orders, tables, now, team, guests, onClos
           )}
           {!lead && occupied && mine.length === 0 && waiting.length === 0 && <p className="text-[15px] text-[#555]">No order yet. The guests are looking at the menu.</p>}
 
-          {/* ---------- actions ---------- */}
+          {/* ---------- actions: one main button for what this table needs next; everything else sits under More ---------- */}
           {!lead && (
-            <section aria-label="Table actions" className="grid grid-cols-2 gap-3 pt-1">
-              {state === 'free' && <>
-                <button onClick={() => actions.seat(t)} className="rs-btn glass-strong text-[15px] flex items-center justify-center gap-2"><Armchair className="w-4 h-4" />Seat guests</button>
-                <button onClick={() => setReserving((v) => !v)} className="rs-btn glass-strong text-[15px] flex items-center justify-center gap-2"><CalendarClock className="w-4 h-4" />Reserve</button>
-              </>}
-              {state === 'free' && reserving && <div className="col-span-2"><ReserveForm onSave={(n, at) => { actions.reserve(t, n, at); setReserving(false); }} /></div>}
-
+            <section aria-label="Table actions" className="grid gap-3 pt-1">
+              {state === 'free' && <button onClick={() => actions.seat(t)} className="rs-btn glass-brand text-[16px] flex items-center justify-center gap-2"><Armchair className="w-5 h-5" />Seat guests</button>}
               {state === 'reserved' && <>
-                <p className="col-span-2 glass rounded-[18px] px-4 py-3 text-[15px]">Held{t.reserved_name ? <> for <b>{t.reserved_name}</b></> : ''}{t.reserved_for ? <> at <b className="rs-num">{timeLabel(t.reserved_for)}</b></> : ''}.</p>
-                <button onClick={() => actions.seat(t)} className="rs-btn glass-brand text-[15px] flex items-center justify-center gap-2"><Armchair className="w-4 h-4" />They're here</button>
-                <button onClick={() => actions.unreserve(t)} className="rs-btn glass-strong text-[15px]">Cancel hold</button>
+                <p className="glass rounded-[18px] px-4 py-3 text-[15px]">Held{t.reserved_name ? <> for <b>{t.reserved_name}</b></> : ''}{t.reserved_for ? <> at <b className="rs-num">{timeLabel(t.reserved_for)}</b></> : ''}.</p>
+                <button onClick={() => actions.seat(t)} className="rs-btn glass-brand text-[16px] flex items-center justify-center gap-2"><Armchair className="w-5 h-5" />They're here</button>
               </>}
-
               {state === 'cleaning' && (
-                <button onClick={() => actions.tableReady(t)} className="col-span-2 rs-btn glass-green text-[16px] flex items-center justify-center gap-2"><Sparkles className="w-5 h-5" />Clean, ready for guests</button>
+                <button onClick={() => actions.tableReady(t)} className="rs-btn glass-green text-[16px] flex items-center justify-center gap-2"><Sparkles className="w-5 h-5" />Clean, ready for guests</button>
               )}
+              {occupied && waiting.length === 0 && state !== 'calling' && (!confirmClose
+                ? <button onClick={() => setConfirmClose(true)} className="rs-btn glass-green text-[16px] flex items-center justify-center gap-2"><DoorOpen className="w-5 h-5" />Paid, close</button>
+                : <button onClick={async () => { await actions.closeTable(t); onClose(); }} className="rs-btn glass-brand text-[16px]">Yes, close {shortLabel(t.label)}</button>)}
+              {confirmClose && <p className="text-[13px] text-[#555] px-1">Closing marks everything served and sends {t.label}{joined.length ? ' and its joined tables' : ''} to Cleaning.</p>}
+            </section>
+          )}
 
-              {occupied && <>
-                {t.approved_at && <button onClick={() => actions.askBill(t)} disabled={t.status === 'bill'} className="rs-btn glass-strong text-[15px] flex items-center justify-center gap-2"><Receipt className="w-4 h-4" />{t.status === 'bill' ? 'Bill asked' : 'Guests want bill'}</button>}
-                {!confirmClose
-                  ? <button onClick={() => setConfirmClose(true)} className="rs-btn glass-green text-[15px] flex items-center justify-center gap-2"><DoorOpen className="w-4 h-4" />Paid, close</button>
-                  : <button onClick={async () => { await actions.closeTable(t); onClose(); }} className="rs-btn glass-brand text-[15px]">Yes, close {shortLabel(t.label)}</button>}
-                {t.approved_at && <button onClick={() => actions.startMove(t)} className="rs-btn glass-strong text-[15px] flex items-center justify-center gap-2"><ArrowRightLeft className="w-4 h-4" />Move party</button>}
-              </>}
-              {(occupied || state === 'free' || state === 'reserved') && (
+          <button onClick={() => setMore((v) => !v)} aria-expanded={more} className="rs-btn glass w-full text-[15px]">{more ? 'Fewer options' : 'More'}</button>
+          {more && (
+            <section aria-label="More options" className="grid grid-cols-2 gap-3">
+              {!lead && state === 'free' && <button onClick={() => setReserving((v) => !v)} className="rs-btn glass-strong text-[15px] flex items-center justify-center gap-2"><CalendarClock className="w-4 h-4" />Reserve</button>}
+              {!lead && state === 'free' && reserving && <div className="col-span-2"><ReserveForm onSave={(n, at) => { actions.reserve(t, n, at); setReserving(false); }} /></div>}
+              {!lead && state === 'reserved' && <button onClick={() => actions.unreserve(t)} className="rs-btn glass-strong text-[15px]">Cancel hold</button>}
+              {!lead && waiting.length > 0 && <button onClick={() => actions.decline(t)} className="rs-btn glass-strong text-[15px]">Not genuine</button>}
+              {!lead && occupied && t.approved_at && <button onClick={() => actions.askBill(t)} disabled={t.status === 'bill'} className="rs-btn glass-strong text-[15px] flex items-center justify-center gap-2"><Receipt className="w-4 h-4" />{t.status === 'bill' ? 'Bill asked' : 'Guests want bill'}</button>}
+              {!lead && occupied && t.approved_at && <button onClick={() => actions.startMove(t)} className="rs-btn glass-strong text-[15px] flex items-center justify-center gap-2"><ArrowRightLeft className="w-4 h-4" />Move party</button>}
+              {!lead && (occupied || state === 'free' || state === 'reserved') && (
                 <button onClick={() => actions.startJoin(t)} className="rs-btn glass-strong text-[15px] flex items-center justify-center gap-2"><Link2 className="w-4 h-4" />Join a table</button>
               )}
               {joined.map((x) => (
                 <button key={x.id} onClick={() => actions.splitTable(x)} className="rs-btn glass text-[14px] flex items-center justify-center gap-1.5"><Unlink className="w-4 h-4" />Split off {shortLabel(x.label)}</button>
               ))}
-              {confirmClose && <p className="col-span-2 text-[13px] text-[#555] px-1">Closing marks everything served and sends {t.label}{joined.length ? ' and its joined tables' : ''} to Cleaning.</p>}
+              <button onClick={onSettings} className="col-span-2 rs-btn glass-strong text-[15px]">Edit table, QR code or delete</button>
+              <div className="col-span-2 pt-3 border-t border-black/10">
+                <p className="text-[12px] text-[#666] flex items-center gap-1.5 mb-2"><FlaskConical className="w-3.5 h-3.5" /> Preview: act as a guest at this table</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button onClick={() => actions.testCall(t)} className="rs-btn glass text-[14px]" style={{ minHeight: 44 }}>Guest calls waiter</button>
+                  <button onClick={() => actions.testOrder(t)} className="rs-btn glass text-[14px]" style={{ minHeight: 44 }}>Guest orders</button>
+                </div>
+                <p className="mt-2 text-[12px] text-[#777]">Uses the same server calls as the Menuz customer app. A guest's first order waits for approval.</p>
+              </div>
             </section>
           )}
-
-          <button onClick={onSettings} className="rs-btn glass-strong w-full text-[15px]">Edit table, QR code or delete</button>
-          <div className="pt-4 border-t border-black/10">
-            <p className="text-[12px] text-[#666] flex items-center gap-1.5 mb-2"><FlaskConical className="w-3.5 h-3.5" /> Preview: act as a guest at this table</p>
-            <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => actions.testCall(t)} className="rs-btn glass text-[14px]" style={{ minHeight: 44 }}>Guest calls waiter</button>
-              <button onClick={() => actions.testOrder(t)} className="rs-btn glass text-[14px]" style={{ minHeight: 44 }}>Guest orders</button>
-            </div>
-            <p className="mt-2 text-[12px] text-[#777]">Uses the same server calls as the Menuz customer app. A guest's first order waits for approval.</p>
-          </div>
         </div>
       </div>
     </div>

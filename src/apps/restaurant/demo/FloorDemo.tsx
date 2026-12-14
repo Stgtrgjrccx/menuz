@@ -77,8 +77,6 @@ function seed() {
     mkTable('t10', 'Table 10', 'Terrace', 2, L(11.8, 8.2, 'round', 0.8, 0.8)),
     mkTable('t11', 'Table 11', 'Terrace', 4, L(13.8, 8.2, 'round', 1.1, 1.1)),
     mkTable('t12', 'Table 12', 'Private dining', 10, L(2.3, 8.3, 'rect', 3.5, 1.0)),
-    mkTable('b1', 'Bar 1', 'Bar', 2, L(2.6, 2.0, 'round', 0.6, 0.6)),
-    mkTable('b2', 'Bar 2', 'Bar', 2, L(2.6, 4.4, 'round', 0.6, 0.6)),
   ];
   const by = (id: string) => tables.find((t) => t.id === id)!;
   const set = (id: string, p: Partial<DiningTable>) => Object.assign(by(id), p);
@@ -90,7 +88,6 @@ function seed() {
   set('t9', { status: 'seated', seated_at: iso(15), approved_at: iso(14), served_by: 'u-ravi', waiter_called_at: iso(1) });
   set('t10', { status: 'cleaning' });
   set('t11', { status: 'ordering', seated_at: iso(48), approved_at: iso(47), served_by: 'u-arjun' });
-  set('b1', { status: 'seated', seated_at: iso(1) });
   const orders: FloorOrder[] = [
     mkOrder(by('t1'), 'preparing', 9, [[0, 2], [2, 2]]), mkOrder(by('t1'), 'served', 30, [[5, 2]]),
     mkOrder(by('t2'), 'awaiting', 3, [[3, 1], [4, 3]]),
@@ -98,8 +95,10 @@ function seed() {
     mkOrder(by('t5'), 'served', 50, [[3, 2], [4, 2], [5, 2]]),
     mkOrder(by('t9'), 'served', 10, [[0, 2]]),
     mkOrder(by('t11'), 'served', 40, [[1, 1], [2, 2]]), mkOrder(by('t11'), 'received', 1, [[5, 2]]),
-    mkOrder(by('b1'), 'awaiting', 1, [[2, 2]]),
   ];
+  // waiters are set up in advance: every table already knows who serves it
+  const SERVES: Record<string, string> = { t1: 'u-priya', t2: 'u-priya', t5: 'u-priya', t6: 'u-priya', t3: 'u-arjun', t4: 'u-arjun', t11: 'u-arjun', t12: 'u-arjun', t7: 'u-ravi', t8: 'u-ravi', t9: 'u-ravi', t10: 'u-ravi' };
+  tables.forEach((t) => { t.served_by = SERVES[t.id]; });
   const guests: GuestCard[] = [
     { guest_id: 'g1', name: 'Asha Kulkarni', visits: 6, last_visit: null, last_items: null, prizes: [], table_id: 't1' },
     { guest_id: 'g2', name: 'Rohan Mehta', visits: 1, last_visit: null, last_items: null, prizes: [], table_id: 't2' },
@@ -140,7 +139,7 @@ function Demo() {
   };
   const close = async (t: DiningTable) => {
     setOrders((os) => os.map((o) => (o.table_id === t.id && isOpen(o) ? { ...o, status: o.status === 'awaiting' ? 'cancelled' : 'served' } : o)));
-    setData((d) => ({ ...d, tables: d.tables.map((x) => (x.id === t.id || x.joined_to === t.id ? { ...x, status: 'cleaning', joined_to: null, approved_at: null, served_by: null, seated_at: null, waiter_called_at: null, bill_asked_at: null } : x)), guests: d.guests.filter((g) => g.table_id !== t.id) }));
+    setData((d) => ({ ...d, tables: d.tables.map((x) => (x.id === t.id || x.joined_to === t.id ? { ...x, status: 'cleaning', joined_to: null, approved_at: null, seated_at: null, waiter_called_at: null, bill_asked_at: null } : x)), guests: d.guests.filter((g) => g.table_id !== t.id) }));
   };
   const onPicked = (to: DiningTable) => {
     if (!pick) return; const from = pick.from; setPick(null);
@@ -148,7 +147,7 @@ function Demo() {
     setOrders((os) => os.map((o) => (o.table_id === from.id ? { ...o, table_id: to.id, table_label: to.label } : o)));
     setData((d) => ({ ...d, guests: d.guests.map((g) => (g.table_id === from.id ? { ...g, table_id: to.id } : g)), tables: d.tables.map((x) => {
       if (x.id === to.id) return { ...x, status: from.status, seated_at: from.seated_at, approved_at: from.approved_at, served_by: from.served_by, waiter_called_at: from.waiter_called_at, waiter_ack_at: from.waiter_ack_at, bill_asked_at: from.bill_asked_at, reserved_name: null, reserved_for: null };
-      if (x.id === from.id) return { ...x, status: 'cleaning', seated_at: null, approved_at: null, served_by: null, waiter_called_at: null, bill_asked_at: null };
+      if (x.id === from.id) return { ...x, status: 'cleaning', seated_at: null, approved_at: null, waiter_called_at: null, bill_asked_at: null };
       if (x.joined_to === from.id) return { ...x, joined_to: to.id };
       return x;
     }) }));
@@ -218,11 +217,10 @@ function Demo() {
         </div>
       </header>
       <main className="px-4 md:px-8 pb-16 max-w-[1280px] mx-auto">
-        <FloorView tables={tables} orders={orders} now={now} loading={false} team={TEAM} savedPlan={plan} canArrange
+        <FloorView tables={tables} orders={orders} now={now} loading={false} team={TEAM} savedPlan={plan}
           onOpen={(t) => setOpenId(t.id)} onAck={actions.ackWaiter}
           onServeReady={(t) => setOrders((os) => os.map((o) => (o.table_id === t.id && o.status === 'ready' ? { ...o, status: 'served' } : o)))}
-          onApprove={approve} onDecline={decline} onAddTable={() => flash('Adding tables works in the real app.')}
-          onSaveFloor={async (p, pos) => { setPlan(p); setData((d) => ({ ...d, tables: d.tables.map((t) => (pos[t.id] ? { ...t, layout: pos[t.id] } : t)) })); flash('Layout saved.'); return true; }}
+          onApprove={approve} onAddTable={() => flash('Adding tables works in the real app.')}
           pick={pick} onPicked={onPicked} onCancelPick={() => setPick(null)} />
       </main>
       </div>

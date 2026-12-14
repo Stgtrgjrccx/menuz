@@ -241,9 +241,9 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)} className={`relative min-h-[44px] rounded-full text-[14px] font-semibold ${tab === k ? 'glass-brand' : 'text-[#333]'}`}>{n.label}
                   {n.badge > 0 && <span className="ml-1.5 inline-flex min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] items-center justify-center rs-num align-middle">{n.badge}</span>}</button>); })}
             </div>)}
-          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} team={f.team} savedPlan={f.plan} canArrange={current.role !== 'staff'}
-            onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} onApprove={actions.approve} onDecline={actions.decline}
-            onAddTable={(zone) => setTableUi({ kind: 'add', zone })} onSaveFloor={f.saveFloor}
+          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} team={f.team} savedPlan={f.plan}
+            onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} onApprove={actions.approve}
+            onAddTable={(zone) => setTableUi({ kind: 'add', zone })}
             pick={pick} onPicked={onPicked} onCancelPick={() => setPick(null)} />}
           {tab === 'orders' && <OrdersView orders={f.orders} now={f.now} onMove={(o, s) => f.moveOrder(o, s)} />}
           {tab === 'guests' && <GuestsScreen g={guests} />}
