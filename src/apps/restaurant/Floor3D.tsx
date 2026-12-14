@@ -27,7 +27,20 @@ export default function Floor3D({ plan, positions, tables, states, onOpen }: {
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
     const reach = Math.max(plan.width, plan.height);
     camera.position.set(cx + reach * 0.2, reach * 0.95, cz + reach * 0.95);
-    camera.lookAt(cx, 0, cz); // the camera is fixed: no turning, zooming or panning, so every table is always in view
+    // The camera is fixed: no turning, zooming or panning. It sits as close as it can while the whole room stays in view,
+    // so the room fills the screen on a phone as well as on an iPad or a computer.
+    const dir = new THREE.Vector3(reach * 0.2, reach * 0.95, reach * 0.95).normalize();
+    const aim = new THREE.Vector3(cx, 0.3, cz);
+    const corners = [0, 1.1].flatMap((y) => [[0, 0], [plan.width, 0], [0, plan.height], [plan.width, plan.height]].map(([x, z]) => new THREE.Vector3(x, y, z)));
+    const fitCamera = () => {
+      let dist = reach * 1.6;
+      for (let i = 0; i < 8; i++) {
+        camera.position.copy(aim).addScaledVector(dir, dist);
+        camera.lookAt(aim); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+        let m = 0; corners.forEach((c) => { const p = c.clone().project(camera); m = Math.max(m, Math.abs(p.x), Math.abs(p.y)); });
+        dist *= m / 0.92;
+      }
+    };
 
     scene.add(new THREE.HemisphereLight('#ffffff', '#d8cfc2', 1.9));
     const sun = new THREE.DirectionalLight('#fff6ea', 1.6);
@@ -84,7 +97,7 @@ export default function Floor3D({ plan, positions, tables, states, onOpen }: {
       g.fillStyle = dark ? '#fff' : '#141414'; g.font = '800 64px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(text, 128, 66);
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
-      s.scale.set(0.9, 0.45, 1); return s;
+      const k = Math.max(0.9, reach * 0.07); s.scale.set(k, k / 2, 1); return s;
     };
     const legM = mat('#2F2A26', { roughness: 0.4, metalness: 0.3 });
     const plateM = mat('#FFFFFF', { roughness: 0.3 });
@@ -153,7 +166,7 @@ export default function Floor3D({ plan, positions, tables, states, onOpen }: {
     renderer.domElement.addEventListener('pointerdown', onDown);
     renderer.domElement.addEventListener('pointerup', onUp);
 
-    const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+    const size = () => { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; fitCamera(); };
     const ro = new ResizeObserver(size); ro.observe(el); size();
     let raf = 0;
     const loop = () => { renderer.render(scene, camera); raf = requestAnimationFrame(loop); };

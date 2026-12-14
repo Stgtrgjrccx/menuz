@@ -66,7 +66,8 @@ export function autoPlan(tables: Pick<DiningTable, 'id' | 'section' | 'capacity'
   // place blocks left to right, wrapping at a sensible room width
   const totalArea = blocks.reduce((s, b) => s + b.w * b.h, 0);
   const maxW = Math.max(10, Math.sqrt(totalArea) * 1.6, ...blocks.map((b) => b.w));
-  let x = 0.4, y = 0.4, rowH = 0;
+  const band = 2.4;      // a strip along the back wall for the kitchen (and the bar, if there is one)
+  let x = 0.4, y = 0.4 + band, rowH = 0;
   const zones: Zone[] = [];
   const positions: Record<string, TableLayout> = {};
   blocks.forEach((b, i) => {
@@ -82,14 +83,25 @@ export function autoPlan(tables: Pick<DiningTable, 'id' | 'section' | 'capacity'
   const width = round(Math.max(...zones.map((z) => z.x + z.w), 6) + 0.4);
   const height = round(Math.max(...zones.map((z) => z.y + z.h), 4) + 1.6);
   const door = 1.4;
-  const walls: Wall[] = [
+  const glassFrom = round(height * 0.55);
+  const walls: Wall[] = ([
     { x1: 0, y1: 0, x2: width, y2: 0 },
-    { x1: width, y1: 0, x2: width, y2: height },
-    { x1: width, y1: height, x2: width / 2 + door / 2, y2: height },
+    { x1: width, y1: 0, x2: width, y2: glassFrom },
+    { x1: width, y1: glassFrom, x2: width, y2: height, kind: 'glass' as const },
+    { x1: width, y1: height, x2: width / 2 + door / 2, y2: height, kind: 'glass' as const },
     { x1: width / 2 - door / 2, y1: height, x2: 0, y2: height },
     { x1: 0, y1: height, x2: 0, y2: 0 },
-  ].map((w) => ({ x1: round(w.x1), y1: round(w.y1), x2: round(w.x2), y2: round(w.y2) }));
-  const fixtures: Fixture[] = [{ id: 'door', kind: 'door', x: round(width / 2), y: height, w: door, h: 0.2, rot: 0, label: 'Entrance' }];
+  ]).map((w) => ({ ...w, x1: round(w.x1), y1: round(w.y1), x2: round(w.x2), y2: round(w.y2) }));
+  // the room every restaurant gets: kitchen at the back, host desk and plants at the entrance, a bar if a section is called Bar
+  const kw = Math.min(4.2, Math.max(2.4, width * 0.34));
+  const fixtures: Fixture[] = [
+    { id: 'door', kind: 'door', x: round(width / 2), y: height, w: door, h: 0.2, rot: 0, label: 'Entrance' },
+    { id: 'kitchen', kind: 'kitchen', x: round(width - kw / 2 - 0.5), y: 1.3, w: round(kw), h: 1.8, rot: 0, label: 'Kitchen' },
+    { id: 'host', kind: 'host', x: round(width / 2 + door / 2 + 1.1), y: round(height - 0.7), w: 1.3, h: 0.6, rot: 0, label: 'Host' },
+    { id: 'plant-l', kind: 'plant', x: round(width / 2 - door / 2 - 0.5), y: round(height - 0.5), w: 0.6, h: 0.6, rot: 0 },
+    { id: 'plant-r', kind: 'plant', x: round(width / 2 + door / 2 + 0.5), y: round(height - 0.5), w: 0.6, h: 0.6, rot: 0 },
+  ];
+  if ([...groups.keys()].some((k) => /\bbar\b/i.test(k))) fixtures.push({ id: 'bar', kind: 'bar', x: 2.3, y: 1.3, w: 3.8, h: 0.8, rot: 0, label: 'Bar' });
   return { plan: { width, height, walls, zones, fixtures, settings: { ...DEFAULT_SETTINGS }, source: 'auto' }, positions };
 }
 
