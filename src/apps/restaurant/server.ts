@@ -19,14 +19,27 @@ export interface DiningTable {
   sort_order: number;
   is_active: boolean;
   token: string;
-  status: 'free' | 'seated' | 'ordering' | 'ready' | 'bill';
+  status: 'free' | 'reserved' | 'seated' | 'ordering' | 'ready' | 'bill' | 'cleaning';
   waiter_called_at: string | null;
   waiter_ack_at: string | null;
   bill_asked_at: string | null;
   seated_at: string | null;
+  /** Position on the floor plan, in metres from the plan's top-left corner (centre of the table). */
+  layout?: TableLayout | Record<string, never> | null;
+  /** Set when a waiter approved this visit's first order. Cleared when the table is closed. */
+  approved_at?: string | null;
+  /** The waiter serving this table (whoever approved it, unless changed). */
+  served_by?: string | null;
+  reserved_name?: string | null;
+  reserved_for?: string | null;
+  /** When set, this table is joined to that (lead) table for a big party. */
+  joined_to?: string | null;
 }
 
-export type OrderStatus = 'received' | 'preparing' | 'ready' | 'served' | 'cancelled';
+export type TableShape = 'round' | 'square' | 'rect' | 'booth';
+export interface TableLayout { x: number; y: number; w: number; h: number; rot: number; shape: TableShape }
+
+export type OrderStatus = 'awaiting' | 'received' | 'preparing' | 'ready' | 'served' | 'cancelled';
 
 export interface OrderLine { id: string; name: string; price: number; qty: number }
 
@@ -40,7 +53,16 @@ export interface FloorOrder {
   subtotal: number;
   notes: string;
   created_at: string;
+  guest_id?: string | null;
 }
+
+export interface TeamMember { user_id: string; email: string; role: string }
+/** A friendly short name for a team member: the part of their email before the @, capitalised. */
+export const memberName = (m?: { email: string } | null) => {
+  if (!m?.email) return 'Someone';
+  const base = m.email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\d+/g, '').trim() || m.email;
+  return base.replace(/\b\w/g, (c) => c.toUpperCase());
+};
 
 export interface MyRestaurant { id: string; slug: string; name: string; role: string; logo?: string }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { sb, DiningTable, FloorOrder, OrderStatus } from './server';
+import { sb, DiningTable, FloorOrder, OrderStatus, TableLayout, TeamMember } from './server';
+import type { FloorPlan } from './floorPlan';
 import { isOpen } from './floorLogic';
 
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
@@ -11,14 +12,21 @@ export function useFloor(slug: string | null) {
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [live, setLive] = useState(false);
+  const [plan, setPlan] = useState<unknown>(null);
+  const [team, setTeam] = useState<TeamMember[]>([]);
   const timer = useRef<number | null>(null);
+  const me = useRef<string | null>(null);
+  useEffect(() => { sb.auth.getSession().then(({ data }) => { me.current = data.session?.user.id ?? null; }); }, []);
 
   const load = useCallback(async () => {
     if (!slug) return;
-    const [t, o] = await Promise.all([
+    const [t, o, p] = await Promise.all([
       sb.from('dining_tables').select('*').eq('restaurant_id', slug).eq('is_active', true).order('sort_order'),
       sb.from('orders').select('*').eq('restaurant_id', slug).gte('created_at', startOfToday()).order('created_at', { ascending: false }).limit(300),
+      sb.from('floor_plans').select('plan').eq('restaurant_id', slug).maybeSingle(),
     ]);
+    // before part 9 is run, there is no floor_plans table: the floor simply lays itself out
+    setPlan(p.error ? null : (p.data as any)?.plan ?? null);
     if (t.error || o.error) { setError((t.error || o.error)!.message); setLoading(false); return; }
     setError(null);
     setTables((t.data || []) as DiningTable[]);
@@ -38,7 +46,9 @@ export function useFloor(slug: string | null) {
     const ch = sb.channel(`floor-${slug}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dining_tables', filter: `restaurant_id=eq.${slug}` }, soon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `restaurant_id=eq.${slug}` }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'floor_plans', filter: `restaurant_id=eq.${slug}` }, soon)
       .subscribe((s) => setLive(s === 'SUBSCRIBED'));
+    sb.rpc('team_list', { p_slug: slug }).then(({ data }) => setTeam((data as TeamMember[]) || []), () => {});
     const poll = window.setInterval(load, 6000);
     const tick = window.setInterval(() => setNow(Date.now()), 20000);
     const onVis = () => { if (!document.hidden) load(); };
@@ -59,13 +69,44 @@ export function useFloor(slug: string | null) {
   };
 
   const ackWaiter = (t: DiningTable) => patchTable(t.id, { waiter_ack_at: new Date().toISOString() });
-  const seat = (t: DiningTable) => patchTable(t.id, { status: 'seated', seated_at: new Date().toISOString() });
+  // a team member seating the party themselves is the approval: their orders go straight to the kitchen
+  const seat = (t: DiningTable) => { const at = new Date().toISOString(); return patchTable(t.id, { status: 'seated', seated_at: at, approved_at: at, served_by: me.current, reserved_name: null, reserved_for: null }); };
   const askBill = (t: DiningTable) => patchTable(t.id, { status: 'bill', bill_asked_at: new Date().toISOString() });
 
   const freeTable = async (t: DiningTable) => {
     const open = orders.filter((o) => o.table_id === t.id && isOpen(o));
     await Promise.all(open.map((o) => patchOrder(o.id, { status: 'served' })));
     await patchTable(t.id, { status: 'free', waiter_called_at: null, waiter_ack_at: null, bill_asked_at: null, seated_at: null });
+  };
+
+  // ---- the live floor (part 9 server functions) ----
+  const call = async (fn: string, args: Record<string, unknown>, optimistic?: () => void) => {
+    optimistic?.();
+    const { data, error: e } = await sb.rpc(fn, args);
+    if (e || data === false) { setError(e?.message || 'That change was not allowed. The table may have changed; it has been refreshed.'); }
+    await load();
+    return !e && data !== false;
+  };
+  const approve = (t: DiningTable) => call('staff_approve_table', { p_table: t.id }, () =>
+    setOrders((os) => os.map((o) => (o.table_id === t.id && o.status === 'awaiting' ? { ...o, status: 'received' } : o))));
+  const decline = (t: DiningTable) => call('staff_decline_table', { p_table: t.id }, () =>
+    setOrders((os) => os.map((o) => (o.table_id === t.id && o.status === 'awaiting' ? { ...o, status: 'cancelled' } : o))));
+  const setWaiter = (t: DiningTable, userId: string | null) => call('staff_set_waiter', { p_table: t.id, p_user: userId }, () =>
+    setTables((ts) => ts.map((x) => (x.id === t.id ? { ...x, served_by: userId } : x))));
+  const moveParty = (from: DiningTable, to: DiningTable) => call('staff_move_party', { p_from: from.id, p_to: to.id });
+  const joinTables = (lead: DiningTable, other: DiningTable) => call('staff_join_tables', { p_lead: lead.id, p_other: other.id }, () =>
+    setTables((ts) => ts.map((x) => (x.id === other.id ? { ...x, joined_to: lead.id } : x))));
+  const splitTable = (t: DiningTable) => call('staff_split_table', { p_table: t.id }, () =>
+    setTables((ts) => ts.map((x) => (x.id === t.id ? { ...x, joined_to: null } : x))));
+  const closeTable = (t: DiningTable) => call('staff_close_table', { p_table: t.id }, () =>
+    setTables((ts) => ts.map((x) => (x.id === t.id || x.joined_to === t.id ? { ...x, status: 'cleaning', joined_to: null, approved_at: null, served_by: null, seated_at: null } : x))));
+  const tableReady = (t: DiningTable) => patchTable(t.id, { status: 'free' });
+  const reserve = (t: DiningTable, name: string, at: string | null) => patchTable(t.id, { status: 'reserved', reserved_name: name || null, reserved_for: at });
+  const unreserve = (t: DiningTable) => patchTable(t.id, { status: 'free', reserved_name: null, reserved_for: null });
+  const saveFloor = async (p: FloorPlan, positions: Record<string, TableLayout>) => {
+    setPlan(p);
+    setTables((ts) => ts.map((t) => (positions[t.id] ? { ...t, layout: positions[t.id] } : t)));
+    return call('staff_save_floor', { p_slug: slug, p_plan: p, p_positions: Object.entries(positions).map(([id, layout]) => ({ id, layout })) });
   };
 
   const moveOrder = async (o: FloorOrder, status: OrderStatus) => {
@@ -112,5 +153,5 @@ export function useFloor(slug: string | null) {
     await load(); return data as string;
   };
 
-  return { renameZone, deleteZone, addTable, saveTable, deleteTable, rotateCode, tables, orders, loading, error, now, live, reload: load, ackWaiter, seat, askBill, freeTable, moveOrder, clearError: () => setError(null) };
+  return { me: me.current, plan, team, approve, decline, setWaiter, moveParty, joinTables, splitTable, closeTable, tableReady, reserve, unreserve, saveFloor, renameZone, deleteZone, addTable, saveTable, deleteTable, rotateCode, tables, orders, loading, error, now, live, reload: load, ackWaiter, seat, askBill, freeTable, moveOrder, clearError: () => setError(null) };
 }

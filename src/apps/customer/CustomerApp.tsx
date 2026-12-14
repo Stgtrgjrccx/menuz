@@ -55,7 +55,8 @@ export const CustomerApp: React.FC = () => {
   useEffect(() => {
     const on = (e: Event) => { setServerMsg(String((e as CustomEvent).detail || '')); window.setTimeout(() => setServerMsg(null), 6000); };
     window.addEventListener('menuz-server-error', on);
-    return () => window.removeEventListener('menuz-server-error', on);
+    window.addEventListener('menuz-server-info', on);
+    return () => { window.removeEventListener('menuz-server-error', on); window.removeEventListener('menuz-server-info', on); };
   }, []);
 
   return (

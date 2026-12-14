@@ -141,6 +141,13 @@ export async function sendOrderToServer(slug: string, token: string, lines: Arra
   try {
     const { data, error } = await sbc.rpc('place_order', { p_slug: slug, p_token: token, p_items: lines, p_notes: notes || '' });
     if (error || !data) throw new Error('x');
+    // The first order of a visit waits for the waiter to confirm someone is really at the table.
+    // The menu stays open the whole time; only this one message tells the guest.
+    sbc.rpc('table_status', { p_slug: slug, p_token: token }).then(({ data: st }) => {
+      if (st && (st as any).approved === false) {
+        window.dispatchEvent(new CustomEvent('menuz-server-info', { detail: 'Order sent. Your waiter will confirm it in a moment, then it goes straight to the kitchen.' }));
+      }
+    }, () => {});
     return true;
   } catch { fail('Your order could not reach the kitchen. Please call the waiter.'); return false; }
 }

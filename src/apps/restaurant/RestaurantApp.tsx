@@ -4,8 +4,9 @@ import type { Session } from '@supabase/supabase-js';
 import { sb, MyRestaurant, DiningTable, FloorOrder, OrderStatus } from './server';
 import { SignIn } from './SignIn';
 import { useFloor } from './useFloor';
-import { stateOf } from './floorLogic';
-import { FloorView } from './FloorView';
+import { floorStates, slowApprovals } from './floorLogic';
+import { readPlan, DEFAULT_SETTINGS } from './floorPlan';
+import { FloorView, FloorPick } from './FloorView';
 import { OrdersView } from './OrdersView';
 import { TableSheet } from './TableSheet';
 import { MenuScreen } from './MenuScreen';
@@ -113,10 +114,15 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
   const [toast, setToast] = useState('');
   const [tableUi, setTableUi] = useState<{ kind: 'add'; zone?: string } | { kind: 'edit' | 'code'; id: string } | { kind: 'zone'; zone: string } | null>(null);
 
-  const rows = useMemo(() => f.tables.map((t) => ({ t, s: stateOf(t, f.orders) })), [f.tables, f.orders]);
-  const calling = rows.filter((r) => r.s === 'calling').length;
+  const states = useMemo(() => floorStates(f.tables, f.orders), [f.tables, f.orders]);
+  const rows = useMemo(() => f.tables.filter((t) => !t.joined_to).map((t) => ({ t, s: states[t.id] })), [f.tables, states]);
+  const alertMin = (readPlan(f.plan)?.settings || DEFAULT_SETTINGS).alertMin;
+  const slow = useMemo(() => slowApprovals(f.tables, f.orders, f.now, alertMin), [f.tables, f.orders, f.now, alertMin]);
+  const [pick, setPick] = useState<FloorPick | null>(null);
+  // a new call, a new first order or an approval that has waited too long all chime
+  const calling = rows.filter((r) => r.s === 'calling' || r.s === 'pending').length + slow.length;
   const newOrders = f.orders.filter((o) => o.status === 'received').length;
-  const urgentCount = rows.filter((r) => r.s === 'calling' || r.s === 'ready' || r.s === 'bill').length;
+  const urgentCount = rows.filter((r) => r.s === 'calling' || r.s === 'pending' || r.s === 'ready' || r.s === 'bill').length;
 
   // a soft two-note chime when a NEW call arrives; never on first load
   const prev = useRef<number | null>(null);
@@ -151,7 +157,21 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
     f.reload();
   };
 
-  const actions = { ackWaiter: f.ackWaiter, seat: f.seat, askBill: f.askBill, freeTable: f.freeTable, moveOrder: (o: FloorOrder, s: OrderStatus) => { f.moveOrder(o, s); }, testCall, testOrder };
+  const actions = {
+    ackWaiter: f.ackWaiter, seat: f.seat, askBill: f.askBill, closeTable: f.closeTable, tableReady: f.tableReady,
+    approve: (t: DiningTable) => { f.approve(t); flash(`${t.label} approved. The order is with the kitchen.`); },
+    decline: (t: DiningTable) => { f.decline(t); flash(`${t.label}'s order was cancelled.`); },
+    reserve: f.reserve, unreserve: f.unreserve, setWaiter: f.setWaiter, splitTable: f.splitTable,
+    startMove: (t: DiningTable) => { setOpenId(null); setTab('floor'); setPick({ mode: 'move', from: t }); },
+    startJoin: (t: DiningTable) => { setOpenId(null); setTab('floor'); setPick({ mode: 'join', from: t }); },
+    moveOrder: (o: FloorOrder, s: OrderStatus) => { f.moveOrder(o, s); }, testCall, testOrder,
+  };
+  const onPicked = async (to: DiningTable) => {
+    if (!pick) return;
+    const p = pick; setPick(null);
+    const ok = p.mode === 'move' ? await f.moveParty(p.from, to) : await f.joinTables(p.from, to);
+    if (ok) flash(p.mode === 'move' ? `${p.from.label}'s party moved to ${to.label}. ${p.from.label} is now Cleaning.` : `${to.label} joined to ${p.from.label}.`);
+  };
 
   const nav: { key: Tab; label: string; Icon: any; badge: number }[] = [
     { key: 'floor', label: 'Floor', Icon: LayoutGrid, badge: urgentCount },
@@ -221,10 +241,13 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)} className={`relative min-h-[44px] rounded-full text-[14px] font-semibold ${tab === k ? 'glass-brand' : 'text-[#333]'}`}>{n.label}
                   {n.badge > 0 && <span className="ml-1.5 inline-flex min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] items-center justify-center rs-num align-middle">{n.badge}</span>}</button>); })}
             </div>)}
-          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} onAddTable={(zone) => setTableUi({ kind: 'add', zone })} onZone={(zone) => setTableUi({ kind: 'zone', zone })} />}
+          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} team={f.team} savedPlan={f.plan} canArrange={current.role !== 'staff'}
+            onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} onApprove={actions.approve} onDecline={actions.decline}
+            onAddTable={(zone) => setTableUi({ kind: 'add', zone })} onSaveFloor={f.saveFloor}
+            pick={pick} onPicked={onPicked} onCancelPick={() => setPick(null)} />}
           {tab === 'orders' && <OrdersView orders={f.orders} now={f.now} onMove={(o, s) => f.moveOrder(o, s)} />}
           {tab === 'guests' && <GuestsScreen g={guests} />}
-          {tab === 'tables' && <TablesScreen slug={current.slug} name={current.name} tables={f.tables} actions={{ addTable: f.addTable, saveTable: f.saveTable, deleteTable: f.deleteTable, rotateCode: f.rotateCode }} />}
+          {tab === 'tables' && <TablesScreen onZone={(zone) => setTableUi({ kind: 'zone', zone })} slug={current.slug} name={current.name} tables={f.tables} actions={{ addTable: f.addTable, saveTable: f.saveTable, deleteTable: f.deleteTable, rotateCode: f.rotateCode }} />}
           {tab === 'menu' && <MenuScreen slug={current.slug} />}
           {tab === 'play' && <PlayScreen slug={current.slug} />}
           {tab === 'page' && <PageScreen slug={current.slug} back={toProfile} />}
@@ -257,7 +280,8 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
         ))}
       </nav>
 
-      {openTable && <TableSheet guests={guests.cards.filter((c) => c.table_id === openTable.id)} onUsePrize={guests.markUsed} onBirthday={guests.setBirthday} t={openTable} state={stateOf(openTable, f.orders)} orders={f.orders} now={f.now} onClose={() => setOpenId(null)} onSettings={() => { setTableUi({ kind: 'code', id: openTable.id }); setOpenId(null); }} actions={actions} />}
+      {openTable && <TableSheet guests={guests.cards} t={openTable} state={states[openTable.id] || 'free'} orders={f.orders} tables={f.tables} team={f.team} now={f.now}
+        onClose={() => setOpenId(null)} onOpenTable={(t) => setOpenId(t.id)} onSettings={() => { setTableUi({ kind: 'code', id: openTable.id }); setOpenId(null); }} actions={actions} />}
       {tableUi && (() => {
         const zones = [...new Set(f.tables.map((x) => x.section))];
         const T = tableUi.kind === 'add' || tableUi.kind === 'zone' ? null : f.tables.find((x) => x.id === tableUi.id) || null;

@@ -95,7 +95,8 @@ function PrintCard({ slug, name, t }: { slug: string; name: string; t: DiningTab
   );
 }
 
-export function TablesScreen({ slug, name, tables, actions }: {
+export function TablesScreen({ slug, name, tables, actions, onZone }: {
+  onZone?: (zone: string) => void;
   slug: string; name: string; tables: DiningTable[];
   actions: { addTable: (d: Draft) => Promise<boolean>; saveTable: (id: string, d: Draft) => Promise<boolean>; deleteTable: (id: string) => Promise<boolean>; rotateCode: (id: string) => Promise<string | null> };
 }) {
@@ -125,7 +126,10 @@ export function TablesScreen({ slug, name, tables, actions }: {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {grouped.map(([zone, list]) => (
           <section key={zone} aria-label={zone} className="glass rounded-[28px] p-4">
-            <h3 className="text-[16px] font-bold px-1 pb-2">{zone}</h3>
+            <div className="flex items-center justify-between gap-2 px-1 pb-2">
+              <h3 className="text-[16px] font-bold">{zone}</h3>
+              {onZone && <button onClick={() => onZone(zone)} aria-label={`Rename or remove ${zone}`} className="min-h-[36px] px-3 rounded-full glass-strong text-[12px] font-semibold">Edit zone</button>}
+            </div>
             <ul className="divide-y divide-black/5">
               {list.map((t) => (
                 <li key={t.id}>
