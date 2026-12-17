@@ -12,7 +12,8 @@ import {
   UtensilsCrossed
 } from 'lucide-react';
 import { useRestaurantStore } from '../../store/restaurantStore';
-import { QrScannerModal } from '../../components/QrScannerModal';
+import { lazyModal } from '../../utils/lazyModal';
+const QrScannerModal = lazyModal(() => import('../../components/QrScannerModal'), 'QrScannerModal');
 
 const SUPPORTED_LANGUAGES = [
   { code: 'en', label: 'English' },

@@ -22,3 +22,21 @@ if (!fs.existsSync(src)) {
 
 fs.copyFileSync(src, dest);
 console.log('finalize-customer-dist: wrote dist-customer/index.html');
+
+// Keep the customer build small: the pitch decks and slide images are sales material for HQ,
+// not something a diner scanning a QR code on a slow phone should ever have on the site.
+const pitchFiles = [
+  'pitch_slides',
+  'presentation.html',
+  'Menuz_Executive_6Slide_Pitch_Deck.pdf',
+  'Menuz_Executive_6Slide_Pitch_Deck.pptx',
+  'menuz_complete_pitch_and_product_deck.pdf',
+  'menuz_executive_pitch_deck.pdf',
+  'menuz_executive_pitch_deck.pptx',
+  'manifest-hq.json',
+  'manifest-owner.json'
+];
+for (const name of pitchFiles) {
+  fs.rmSync(path.join(distCustomer, name), { recursive: true, force: true });
+}
+console.log('finalize-customer-dist: removed pitch decks and non-customer files');
