@@ -94,6 +94,8 @@ export function TableGrid({ tables, orders, now, loading, team, guests, alertMin
     const s = states[t.id];
     return filter === 'all' || (filter === 'attn' ? isAttn(s) : filter === 'occ' ? groupOf(s) === 'occ' : filter === 'res' ? s === 'reserved' : s === 'free');
   });
+  // one sub-section per area, in the order the tables are set up
+  const areas = [...new Set(lead.map((t) => t.section))].filter((a) => shown.some((t) => t.section === a));
 
   if (loading) return <div className="py-20 text-center text-[#666]" role="status">Loading your tables…</div>;
   if (!tables.length) return (
@@ -160,8 +162,12 @@ export function TableGrid({ tables, orders, now, loading, team, guests, alertMin
         </div>
       )}
 
-      <ul className="mt-4 grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-4" aria-label="Tables">
-        {shown.map((t) => {
+      <div className="mt-5 space-y-7">
+      {areas.map((area) => { const inArea = shown.filter((x) => x.section === area); return (
+      <section key={area} aria-label={area}>
+        <h3 className="text-[19px] font-bold tracking-tight">{area} <span className="rs-num text-[14px] font-semibold text-[#777]">· {inArea.length}</span></h3>
+      <ul className="mt-3 grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-4" aria-label={`${area} tables`}>
+        {inArea.map((t) => {
           const s = states[t.id];
           const g = groupOf(s);
           const P = PILL[g];
@@ -188,7 +194,7 @@ export function TableGrid({ tables, orders, now, loading, team, guests, alertMin
                     <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold shrink-0" style={{ color: P.fg, background: P.bg }}>{P.word}</span>
                   </span>
                   <span className="block mt-2 text-[17px] font-bold leading-tight truncate">{t.label}</span>
-                  <span className="block text-[12.5px] text-[#666] truncate">{t.section}{joinedWith.length ? ` · joined ${joinedWith.join(', ')}` : ''}</span>
+                  {joinedWith.length > 0 && <span className="block text-[12.5px] text-[#666] truncate">Joined {joinedWith.join(', ')}</span>}
                   {who && <span className="block text-[13.5px] font-semibold text-[#222] truncate mt-0.5">{who}</span>}
                   {g === 'occ' && STEP[s] && (
                     <span className="flex items-start gap-1.5 text-[12.5px] font-semibold mt-0.5" style={{ color: slow ? '#B3261E' : attn ? STATE_COLOR[s] : '#666' }}>
@@ -214,14 +220,14 @@ export function TableGrid({ tables, orders, now, loading, team, guests, alertMin
             </li>
           );
         })}
-        {editing && (
-          <li>
-            <button onClick={onAddTables} className="w-full h-full min-h-[148px] rounded-[22px] border-2 border-dashed border-[#F4511E]/50 text-[#B33A12] flex flex-col items-center justify-center gap-2 font-semibold bg-white/60">
-              <span className="w-11 h-11 rounded-full bg-[#F4511E] text-white flex items-center justify-center"><Plus className="w-5 h-5" /></span>Add tables
-            </button>
-          </li>
-        )}
       </ul>
+      </section>); })}
+      {editing && (
+        <button onClick={onAddTables} className="w-full min-h-[96px] rounded-[22px] border-2 border-dashed border-[#F4511E]/50 text-[#B33A12] flex items-center justify-center gap-3 font-semibold bg-white/60">
+          <span className="w-10 h-10 rounded-full bg-[#F4511E] text-white flex items-center justify-center"><Plus className="w-5 h-5" /></span>Add tables
+        </button>
+      )}
+      </div>
       {shown.length === 0 && <p className="mt-6 text-center text-[15px] text-[#555] flex items-center justify-center gap-2"><Armchair className="w-4 h-4" />No tables match. <button className="underline font-semibold" onClick={() => setFilter('all')}>Show all</button></p>}
     </div>
   );
