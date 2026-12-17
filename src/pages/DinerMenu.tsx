@@ -802,6 +802,7 @@ export const DinerMenu: React.FC = () => {
   }
 
   return (
+    <div className="mz-zoom-layer fixed inset-0">
     <div ref={mainRef} {...swipe.handlers} style={swipe.style} className="mz-scroll-root fixed inset-0 w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-[#FFFFFF] text-[#141414] pb-36 font-sans selection:bg-[#F4511E]/30 selection:text-[#141414]">
       {/* ═══════════════════════════════════════════════════════════ */}
       {/* LIVE TOAST: WAITER CALLED NOTIFICATION                     */}
@@ -1566,6 +1567,7 @@ export const DinerMenu: React.FC = () => {
         onClose={() => setLightboxDish(null)}
         onOpenCart={() => setIsCartOpen(true)}
       />
+    </div>
     </div>
   );
 };
