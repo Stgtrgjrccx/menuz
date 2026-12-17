@@ -25,6 +25,36 @@ function broadcastSync(payload) {
   }
 }
 
+
+// ─────────────────────────────────────────────────────────────
+// What the public (not logged in) is allowed to see.
+// Owner contact details, POS/printer settings and live floor tables stay private.
+// ─────────────────────────────────────────────────────────────
+const PRIVATE_RESTAURANT_FIELDS = [
+  'owner_name', 'contact_email', 'contact_phone',
+  'petpooja_config', 'royalpos_config', 'recaho_config', 'rancelab_config',
+  'direct_printer_config', 'direct_kitchen_kot_config',
+  'performance_guarantee_pilot', 'pos_provider', 'pos_api_key', 'pos_config'
+];
+
+function publicRestaurant(r) {
+  if (!r || typeof r !== 'object') return r;
+  const copy = { ...r };
+  for (const f of PRIVATE_RESTAURANT_FIELDS) delete copy[f];
+  return copy;
+}
+
+function publicState(state) {
+  const s = state || {};
+  return {
+    restaurants: (s.restaurants || []).map(publicRestaurant),
+    categories: s.categories || [],
+    menuItems: s.menuItems || [],
+    challenges: s.challenges || [],
+    timestamp: s.timestamp || Date.now()
+  };
+}
+
 // In-memory rate limiting map: IP -> { count, resetTime }
 const rateLimitMap = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
@@ -305,8 +335,9 @@ const server = http.createServer(async (req, res) => {
   // GET /api/restaurants: Return all persistent restaurants from database
   if (url.pathname === '/api/restaurants' && req.method === 'GET') {
     const restaurants = await db.getAllRestaurants();
+    const isAdmin = !!session && session.role === 'admin';
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(restaurants));
+    res.end(JSON.stringify(isAdmin ? restaurants : (restaurants || []).map(publicRestaurant)));
     return;
   }
 
@@ -323,10 +354,16 @@ const server = http.createServer(async (req, res) => {
     req.on('end', async () => {
       try {
         const payload = JSON.parse(body || '{}');
+        // An owner may only change their own restaurant. Only HQ (admin) may change any restaurant.
+        if (session.role !== 'admin' && (!session.restaurant_id || payload.id !== session.restaurant_id)) {
+          res.writeHead(403, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, error: 'Forbidden: you can only change your own restaurant.' }));
+          return;
+        }
         const saved = await db.upsertRestaurant(payload);
         broadcastSync({
           type: 'RESTAURANT_UPDATED',
-          restaurant: saved,
+          restaurant: publicRestaurant(saved),
           timestamp: Date.now()
         });
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -342,13 +379,20 @@ const server = http.createServer(async (req, res) => {
   // GET /api/state: Return unified persistent database state
   if (url.pathname === '/api/state' && req.method === 'GET') {
     const fullState = await db.getFullSyncState();
+    const isAdmin = !!session && session.role === 'admin';
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(fullState));
+    res.end(JSON.stringify(isAdmin ? fullState : publicState(fullState)));
     return;
   }
 
   // POST /api/state: Additively merge incoming client updates without deleting existing venues
   if (url.pathname === '/api/state' && req.method === 'POST') {
+    // Only HQ (admin) may publish restaurants, menus and tables. Customers are read-only.
+    if (!session || session.role !== 'admin') {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: 'Unauthorized: HQ admin login required to publish.' }));
+      return;
+    }
     let body = '';
     req.on('data', chunk => {
       body += chunk;
@@ -363,7 +407,7 @@ const server = http.createServer(async (req, res) => {
         broadcastSync({
           type: 'SYNC_UPDATE',
           timestamp: mergedState.timestamp,
-          state: mergedState
+          state: publicState(mergedState)
         });
 
         res.writeHead(200, { 'Content-Type': 'application/json' });

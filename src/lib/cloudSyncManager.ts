@@ -42,6 +42,21 @@ class CloudSyncManager {
     return (import.meta.env.VITE_SYNC_API_URL as string | undefined) || '';
   }
 
+  /** The sync server address, or '' when none is configured. */
+  public getApiUrl(): string {
+    return this.resolveApiUrl();
+  }
+
+  /** HQ's login token (set when the Master Admin logs in). Customers never have one. */
+  private authHeaders(): Record<string, string> {
+    try {
+      const token = typeof window !== 'undefined' ? window.sessionStorage.getItem('menuz_auth_token') : null;
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
   public init() {
     if (this.hasInitialized || typeof window === 'undefined') return;
     this.hasInitialized = true;
@@ -104,7 +119,7 @@ class CloudSyncManager {
     try {
       const res = await fetch(`${this.apiUrl}/api/state`, {
         method: 'GET',
-        headers: { 'Accept': 'application/json' },
+        headers: { 'Accept': 'application/json', ...this.authHeaders() },
         signal: AbortSignal.timeout(3000)
       });
       if (res.ok) {
@@ -137,10 +152,11 @@ class CloudSyncManager {
         this.broadcastChannel.postMessage(payload);
       }
 
-      // 2. Send to Cloud Sync API asynchronously (only if a sync server is configured)
-      if (this.apiUrl) fetch(`${this.apiUrl}/api/state`, {
+      // 2. Send to Cloud Sync API asynchronously. Only HQ (logged in) may publish; customers are read-only.
+      const auth = this.authHeaders();
+      if (this.apiUrl && auth.Authorization) fetch(`${this.apiUrl}/api/state`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...auth },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(4000)
       }).catch(() => {
@@ -165,8 +181,10 @@ class CloudSyncManager {
         let changed = false;
 
         for (const r of data.restaurants) {
-          if (!existingMap.has(r.id) || JSON.stringify(existingMap.get(r.id)) !== JSON.stringify(r)) {
-            existingMap.set(r.id, r);
+          // Merge (not replace): the public copy has no private fields, so HQ keeps its own.
+          const merged = { ...(existingMap.get(r.id) || {}), ...r };
+          if (!existingMap.has(r.id) || JSON.stringify(existingMap.get(r.id)) !== JSON.stringify(merged)) {
+            existingMap.set(r.id, merged);
             changed = true;
           }
         }
