@@ -25,7 +25,8 @@ import {
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
 import { isWorkingWithMenuz } from '../types';
 import { SEED_RESTAURANTS } from '../data/seedData';
-import { QrScannerModal } from './QrScannerModal';
+import { lazyModal } from '../utils/lazyModal';
+const QrScannerModal = lazyModal(() => import('./QrScannerModal'), 'QrScannerModal');
 import { IS_OWNER_SITE, IS_CUSTOMER_SITE, getHqSiteUrl, getOwnerSiteUrl } from '../config/siteMode';
 
 export const Navbar: React.FC = () => {

@@ -7,11 +7,8 @@ import { AboutBlurb, StorySection } from '../components/menu/RestaurantAbout';
 import { togglePlace, toggleDish, useSaved } from '../utils/saved';
 import { MenuFab } from '../components/menu/MenuFab';
 import { WinSheet } from '../components/menu/WinSheet';
-import { PrizeWheelModal } from '../components/menu/PrizeWheelModal';
 import { MenuzRatingSheet } from '../components/menu/MenuzRatingSheet';
-import { ScratchCardModal } from '../components/menu/ScratchCardModal';
 import { flag } from '../utils/prizeState';
-import { ShareStudioModal } from '../components/menu/ShareStudioModal';
 import {
   Search,
   ShoppingBag,
@@ -52,27 +49,44 @@ import { LiveQuizBanner, LiveQuizModal, useLiveQuizOffer } from '../components/a
 import { sbc, useTableCheck, callWaiterOnServer, serverFeatures } from '../lib/serverSync';
 import { SEED_RESTAURANTS } from '../data/seedData';
 import { motion } from 'framer-motion';
-import { DishDetailModal } from '../components/DishDetailModal';
-import { SpatialDishShowroomModal } from '../components/SpatialDishShowroomModal';
 import { DishCardImageGallery } from '../components/DishCardImageGallery';
-import { ImageLightboxModal } from '../components/ImageLightboxModal';
 import { getDishGalleryImages } from '../utils/dishPhotoUtils';
-import { CartDrawer } from '../components/CartDrawer';
-import { AiAssistantDrawer } from '../components/AiAssistantDrawer';
-import { OrderTrackerModal } from '../components/OrderTrackerModal';
 import { LanguageSelector } from '../components/LanguageSelector';
-import { QrScannerModal } from '../components/QrScannerModal';
-import { MenuFilterModal, MenuFilterState, DietaryOption, SpiceOption } from '../components/MenuFilterModal';
-import { TableArcadeModal } from '../components/TableArcadeModal';
+import type { MenuFilterState, DietaryOption, SpiceOption } from '../components/MenuFilterModal';
 import { IS_HQ_SITE } from '../config/siteMode';
 import { TRANSLATIONS, translateCategory, getTranslatedDish, translateDishName } from '../utils/i18n';
 import { PUNE_RESTAURANT_DIRECTORY } from '../data/puneRestaurantDirectory';
 import { generateCuisineMenu } from '../data/cuisineMenuGenerator';
 import { findAuthenticPuneMenu } from '../data/authenticPuneMenus';
+import { lazyModal, whenIdle } from '../utils/lazyModal';
+
+// Heavy pop-ups load only when first needed, so the menu itself stays fast
+const PrizeWheelModal = lazyModal(() => import('../components/menu/PrizeWheelModal'), 'PrizeWheelModal');
+const ScratchCardModal = lazyModal(() => import('../components/menu/ScratchCardModal'), 'ScratchCardModal');
+const ShareStudioModal = lazyModal(() => import('../components/menu/ShareStudioModal'), 'ShareStudioModal');
+const DishDetailModal = lazyModal(() => import('../components/DishDetailModal'), 'DishDetailModal');
+const SpatialDishShowroomModal = lazyModal(() => import('../components/SpatialDishShowroomModal'), 'SpatialDishShowroomModal');
+const ImageLightboxModal = lazyModal(() => import('../components/ImageLightboxModal'), 'ImageLightboxModal');
+const CartDrawer = lazyModal(() => import('../components/CartDrawer'), 'CartDrawer');
+const AiAssistantDrawer = lazyModal(() => import('../components/AiAssistantDrawer'), 'AiAssistantDrawer');
+const OrderTrackerModal = lazyModal(() => import('../components/OrderTrackerModal'), 'OrderTrackerModal');
+const QrScannerModal = lazyModal(() => import('../components/QrScannerModal'), 'QrScannerModal');
+const TableArcadeModal = lazyModal(() => import('../components/TableArcadeModal'), 'TableArcadeModal');
+const MenuFilterModal = lazyModal(() => import('../components/MenuFilterModal'), 'MenuFilterModal');
 
 
 
 export const DinerMenu: React.FC = () => {
+  // After the menu has loaded, quietly fetch the pop-ups people open most, so they open instantly.
+  useEffect(() => {
+    const t = setTimeout(() => whenIdle(() => {
+      DishDetailModal.preload();
+      SpatialDishShowroomModal.preload();
+      CartDrawer.preload();
+      ImageLightboxModal.preload();
+    }), 2500);
+    return () => clearTimeout(t);
+  }, []);
   const { restaurantSlug: rawSlug, tableId } = useParams<{ restaurantSlug?: string; tableId?: string }>();
   const [searchParams] = useSearchParams();
   const showHub = searchParams.get('view') === 'hub';
