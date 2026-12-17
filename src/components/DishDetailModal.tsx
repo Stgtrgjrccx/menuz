@@ -11,6 +11,7 @@ import { DishHoverExpandGallery } from './DishHoverExpandGallery';
 import { ImageLightboxModal } from './ImageLightboxModal';
 import { TRANSLATIONS, getTranslatedDish } from '../utils/i18n';
 import { getDishPhotos } from '../utils/dishPhotoUtils';
+import { useMenuZoom } from '../utils/useMenuZoom';
 
 interface DishDetailModalProps {
   dish: MenuItem | null;
@@ -160,47 +161,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
     };
   }, [dish, isClosing, triggerSmoothClose]);
 
-  // Background zoom-out: the menu behind the sheet shrinks a little while the sheet is open.
-  // The page applies it through the CSS variables below (see .mz-zoom-layer in index.css).
-  const open = !!dish;
-  const zoomArmed = useRef(false);
-  const applyZoom = () => {
-    if (!zoomArmed.current) return;
-    const root = document.documentElement;
-    if (isClosing) {
-      root.style.setProperty('--mz-zoom-t', 'transform 1.4s cubic-bezier(0.16, 1, 0.3, 1)');
-      root.style.setProperty('--mz-zoom', '1');
-    } else if (pullY > 0) {
-      root.style.setProperty('--mz-zoom-t', 'none');
-      root.style.setProperty('--mz-zoom', String(0.95 + 0.05 * Math.min(1, pullY / 220)));
-    } else {
-      root.style.setProperty('--mz-zoom-t', 'transform 0.45s cubic-bezier(0.32, 0.72, 0, 1)');
-      root.style.setProperty('--mz-zoom', '0.95');
-    }
-  };
-  const applyZoomRef = useRef(applyZoom);
-  applyZoomRef.current = applyZoom;
-  useEffect(() => {
-    if (!open) return;
-    const root = document.documentElement;
-    zoomArmed.current = false;
-    root.style.setProperty('--mz-zoom', '1');
-    root.style.setProperty('--mz-zoom-t', 'none');
-    root.setAttribute('data-mz-sheet', '');
-    let r2 = 0;
-    const r1 = requestAnimationFrame(() => {
-      r2 = requestAnimationFrame(() => { zoomArmed.current = true; applyZoomRef.current(); });
-    });
-    return () => {
-      cancelAnimationFrame(r1);
-      cancelAnimationFrame(r2);
-      zoomArmed.current = false;
-      root.removeAttribute('data-mz-sheet');
-      root.style.removeProperty('--mz-zoom');
-      root.style.removeProperty('--mz-zoom-t');
-    };
-  }, [open]);
-  useEffect(() => { applyZoomRef.current(); }, [isClosing, pullY]);
+  useMenuZoom(!!dish, isClosing, pullY);
 
   // Reset internal state when a new dish is opened
   useEffect(() => {
