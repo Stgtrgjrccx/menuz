@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Pencil, Printer, Info, X, Check, CheckCircle2, Armchair, SlidersHorizontal } from 'lucide-react';
+import { Plus, Pencil, Printer, Info, X, Check, CheckCircle2, Armchair, SlidersHorizontal, Users } from 'lucide-react';
 import type { DiningTable, FloorOrder, TableShape, TeamMember } from './server';
 import { memberName } from './server';
 import { floorStates, STATE_COLOR, URGENT, TState, minutesSince, ago, stateSince, slowApprovals } from './floorLogic';
@@ -132,14 +132,14 @@ export function TableGrid({ tables, orders, now, loading, team, guests, alertMin
       </div>
 
       {/* the four numbers: tap one to see only those tables */}
-      <ul className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3" aria-label="Table summary">
+      <ul className="mt-3 grid grid-cols-4 gap-2 md:gap-3" aria-label="Table summary">
         {tiles.map((x) => { const on = filter === x.key; return (
           <li key={x.key}>
             <button onClick={() => setFilter(on ? 'all' : x.key)} aria-pressed={on}
-              className="w-full text-left rounded-[22px] px-4 py-3 min-h-[76px] transition-colors"
+              className="w-full text-left rounded-[16px] px-2.5 md:px-4 py-2 min-h-[58px] transition-colors"
               style={on ? { background: x.color, color: '#fff', boxShadow: `0 8px 22px ${x.color}55` } : { background: '#fff', boxShadow: '0 1px 0 rgba(0,0,0,.04), 0 6px 18px rgba(20,20,20,.06)' }}>
-              <span className="block text-[13px] font-semibold" style={{ color: on ? '#fff' : '#555' }}>{x.label}</span>
-              <span className="rs-num block text-[30px] leading-[1.1] font-bold mt-0.5" style={{ color: on ? '#fff' : x.color }}>{x.n}</span>
+              <span className="block text-[11px] md:text-[13px] font-semibold leading-tight" style={{ color: on ? '#fff' : '#555' }}>{x.label}</span>
+              <span className="rs-num block text-[22px] md:text-[28px] leading-[1.1] font-bold" style={{ color: on ? '#fff' : x.color }}>{x.n}</span>
             </button>
           </li>); })}
       </ul>
@@ -162,11 +162,11 @@ export function TableGrid({ tables, orders, now, loading, team, guests, alertMin
         </div>
       )}
 
-      <div className="mt-5 space-y-7">
+      <div className="mt-4 space-y-4">
       {areas.map((area) => { const inArea = shown.filter((x) => x.section === area); return (
       <section key={area} aria-label={area}>
-        <h3 className="text-[19px] font-bold tracking-tight">{area} <span className="rs-num text-[14px] font-semibold text-[#777]">· {inArea.length}</span></h3>
-      <ul className="mt-3 grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-4" aria-label={`${area} tables`}>
+        <h3 className="text-[17px] font-bold tracking-tight">{area} <span className="rs-num text-[14px] font-semibold text-[#777]">· {inArea.length}</span></h3>
+      <ul className="mt-2 grid gap-2 md:gap-3 grid-cols-3 md:grid-cols-5 xl:grid-cols-7" aria-label={`${area} tables`}>
         {inArea.map((t) => {
           const s = states[t.id];
           const g = groupOf(s);
@@ -185,35 +185,35 @@ export function TableGrid({ tables, orders, now, loading, team, guests, alertMin
           const click = () => (pick ? (pickable?.has(t.id) && onPicked(t)) : editing ? onEditTable(t) : onOpen(t));
           return (
             <li key={t.id} className={dim ? 'opacity-40' : ''}>
-              <div className={`relative h-full rounded-[22px] bg-white ${s === 'calling' || s === 'pending' ? 'rs-calling' : ''}`}
+              <div className={`relative h-full rounded-[18px] bg-white ${s === 'calling' || s === 'pending' ? 'rs-calling' : ''}`}
                 style={{ boxShadow: ring ? `0 0 0 2px ${ring}, 0 8px 22px ${ring}33` : '0 1px 0 rgba(0,0,0,.04), 0 6px 18px rgba(20,20,20,.06)', outline: editing ? '2px dashed #F4511E66' : undefined }}>
                 <button onClick={click} aria-label={`${t.label}, ${P.word}${STEP[s] && g === 'occ' ? ', ' + STEP[s] : ''}, ${sizeOf(t)}, ${t.capacity} seats${who ? ', ' + who : ''}${waiter ? ', served by ' + memberName(waiter) : ''}`}
-                  className="block w-full text-left p-3 md:p-4 rounded-[22px] min-h-[148px]">
+                  className="block w-full text-left p-2 md:p-3 rounded-[18px] min-h-[104px]">
                   <span className="flex items-start justify-between gap-2">
-                    <SeatIcon seats={t.capacity} shape={shapeOf(t)} table={P.table} chair={P.chair} size={58} />
-                    <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold shrink-0" style={{ color: P.fg, background: P.bg }}>{P.word}</span>
+                    <SeatIcon seats={t.capacity} shape={shapeOf(t)} table={P.table} chair={P.chair} size={38} />
+                    <span className="rounded-full px-1.5 py-0.5 text-[10.5px] md:text-[11.5px] font-semibold shrink-0" style={{ color: P.fg, background: P.bg }}>{P.word}</span>
                   </span>
-                  <span className="block mt-2 text-[17px] font-bold leading-tight truncate">{t.label}</span>
+                  <span className="block mt-1.5 text-[14.5px] font-bold leading-tight truncate">{t.label}</span>
                   {joinedWith.length > 0 && <span className="block text-[12.5px] text-[#666] truncate">Joined {joinedWith.join(', ')}</span>}
-                  {who && <span className="block text-[13.5px] font-semibold text-[#222] truncate mt-0.5">{who}</span>}
+                  {who && <span className="block text-[12px] font-semibold text-[#222] truncate">{who}</span>}
                   {g === 'occ' && STEP[s] && (
-                    <span className="flex items-start gap-1.5 text-[12.5px] font-semibold mt-0.5" style={{ color: slow ? '#B3261E' : attn ? STATE_COLOR[s] : '#666' }}>
-                      <Icon className="w-3.5 h-3.5 shrink-0" /><span className="leading-tight">{STEP[s]}{mins >= 1 ? ` · ${ago(mins)}` : ''}</span>
+                    <span className="flex items-start gap-1 text-[11px] font-semibold" style={{ color: slow ? '#B3261E' : attn ? STATE_COLOR[s] : '#666' }}>
+                      <Icon className="w-3 h-3 shrink-0 mt-px" /><span className="leading-tight">{STEP[s]}{mins >= 1 ? ` · ${ago(mins)}` : ''}</span>
                     </span>
                   )}
-                  {s === 'cleaning' && <span className="block text-[12.5px] text-[#666] mt-0.5">Needs cleaning</span>}
-                  <span className="flex items-center justify-between mt-2 text-[12.5px] text-[#555]">
-                    <span><span className="font-medium">{sizeOf(t)}</span> · <span className="rs-num">{t.capacity}</span> Person</span>
+                  {s === 'cleaning' && <span className="block text-[11px] text-[#666]">Needs cleaning</span>}
+                  <span className="flex items-center justify-between mt-1 text-[11px] text-[#555]">
+                    <span className="rs-num flex items-center gap-1"><Users className="w-3 h-3" aria-hidden />{t.capacity}</span>
                     {editing
-                      ? <span className="w-7 h-7 rounded-full bg-[#F4511E] text-white flex items-center justify-center"><Pencil className="w-3.5 h-3.5" /></span>
-                      : waiter ? <span title={memberName(waiter)} className="w-7 h-7 rounded-full bg-[#141414] text-white text-[11px] font-bold flex items-center justify-center">{initials(waiter)}</span> : null}
+                      ? <span className="w-6 h-6 rounded-full bg-[#F4511E] text-white flex items-center justify-center"><Pencil className="w-3 h-3" /></span>
+                      : waiter ? <span title={memberName(waiter)} className="w-6 h-6 rounded-full bg-[#141414] text-white text-[10px] font-bold flex items-center justify-center">{initials(waiter)}</span> : null}
                   </span>
                 </button>
                 {!editing && !pick && (s === 'pending' || s === 'calling' || s === 'ready') && (
-                  <div className="px-3 pb-3 md:px-4 md:pb-4 -mt-1">
-                    {s === 'pending' && <button onClick={() => onApprove(t)} className="rs-btn w-full text-[14px] flex items-center justify-center gap-1.5 text-white" style={{ background: slow ? '#B3261E' : STATE_COLOR.pending, minHeight: 44 }}><Check className="w-4 h-4" /> Approve</button>}
-                    {s === 'calling' && <button onClick={() => onAck(t)} className="rs-btn glass-brand w-full text-[14px]" style={{ minHeight: 44 }}>On my way</button>}
-                    {s === 'ready' && <button onClick={() => onServeReady(t)} className="rs-btn glass-green w-full text-[14px] flex items-center justify-center gap-1.5" style={{ minHeight: 44 }}><CheckCircle2 className="w-4 h-4" /> Served</button>}
+                  <div className="px-2 pb-2 md:px-3 md:pb-3">
+                    {s === 'pending' && <button onClick={() => onApprove(t)} className="rs-btn w-full text-[12.5px] flex items-center justify-center gap-1 text-white" style={{ background: slow ? '#B3261E' : STATE_COLOR.pending, minHeight: 38 }}><Check className="w-4 h-4" /> Approve</button>}
+                    {s === 'calling' && <button onClick={() => onAck(t)} className="rs-btn glass-brand w-full text-[12.5px]" style={{ minHeight: 38 }}>On my way</button>}
+                    {s === 'ready' && <button onClick={() => onServeReady(t)} className="rs-btn glass-green w-full text-[12.5px] flex items-center justify-center gap-1" style={{ minHeight: 38 }}><CheckCircle2 className="w-4 h-4" /> Served</button>}
                   </div>
                 )}
               </div>
