@@ -37,7 +37,8 @@ export interface DiningTable {
 }
 
 export type TableShape = 'round' | 'square' | 'rect' | 'booth';
-export interface TableLayout { x: number; y: number; w: number; h: number; rot: number; shape: TableShape }
+export type TableSize = 'Small' | 'Medium' | 'Large';
+export interface TableLayout { x: number; y: number; w: number; h: number; rot: number; shape: TableShape; /** set by the owner; otherwise worked out from the seats */ size?: TableSize }
 
 export type OrderStatus = 'awaiting' | 'received' | 'preparing' | 'ready' | 'served' | 'cancelled';
 

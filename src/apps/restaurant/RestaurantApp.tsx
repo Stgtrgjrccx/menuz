@@ -6,11 +6,12 @@ import { SignIn } from './SignIn';
 import { useFloor } from './useFloor';
 import { floorStates, slowApprovals } from './floorLogic';
 import { readPlan, DEFAULT_SETTINGS } from './floorPlan';
-import { FloorView, FloorPick } from './FloorView';
+import { TableGrid, FloorPick } from './TableGrid';
+import { sizeOf, shapeOf } from './tableLook';
 import { OrdersView } from './OrdersView';
 import { TableSheet } from './TableSheet';
 import { MenuScreen } from './MenuScreen';
-import { TablesScreen, EditSheet, CodeSheet } from './TablesScreen';
+import { EditSheet, CodeSheet, AddTablesSheet, PrintSheet } from './TablesScreen';
 import { PageScreen } from './PageScreen';
 import { PlayScreen } from './PlayScreen';
 import { ReviewsScreen } from './ReviewsScreen';
@@ -21,7 +22,7 @@ import { GuestsScreen } from './GuestsScreen';
 import { useGuests } from './useGuests';
 import { CustomersScreen } from './CustomersScreen';
 
-type Tab = 'floor' | 'orders' | 'guests' | 'tables' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team' | 'customers' | 'profile';
+type Tab = 'floor' | 'orders' | 'guests' | 'menu' | 'page' | 'play' | 'reviews' | 'numbers' | 'team' | 'customers' | 'profile';
 
 const META: Record<string, { label: string; Icon: any; blurb?: string }> = {
   menu: { label: 'Menu', Icon: UtensilsCrossed },
@@ -33,7 +34,7 @@ const META: Record<string, { label: string; Icon: any; blurb?: string }> = {
   team: { label: 'Team & settings', Icon: Settings, blurb: 'Logins, plan, alerts' },
 };
 /** Phone bottom bar: four sections. Each holds related screens. */
-const GROUP: Record<Tab, 'floor' | 'menu' | 'play' | 'profile'> = { floor: 'floor', orders: 'floor', guests: 'floor', tables: 'floor', menu: 'menu', play: 'play', page: 'profile', reviews: 'profile', numbers: 'profile', team: 'profile', customers: 'profile', profile: 'profile' };
+const GROUP: Record<Tab, 'floor' | 'menu' | 'play' | 'profile'> = { floor: 'floor', orders: 'floor', guests: 'floor', menu: 'menu', play: 'play', page: 'profile', reviews: 'profile', numbers: 'profile', team: 'profile', customers: 'profile', profile: 'profile' };
 const PROFILE_ITEMS: Tab[] = ['page', 'reviews', 'numbers', 'customers', 'team'];
 /** Only the owner and managers see customers' details. */
 const canSeeCustomers = (role?: string) => role !== 'staff';
@@ -112,7 +113,7 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
   const [sound, setSound] = useState(() => localStorage.getItem('menuz_restaurant_sound') !== 'off');
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState('');
-  const [tableUi, setTableUi] = useState<{ kind: 'add'; zone?: string } | { kind: 'edit' | 'code'; id: string } | { kind: 'zone'; zone: string } | null>(null);
+  const [tableUi, setTableUi] = useState<{ kind: 'add'; zone?: string } | { kind: 'bulk' } | { kind: 'print' } | { kind: 'edit' | 'code'; id: string } | { kind: 'zone'; zone: string } | null>(null);
 
   const states = useMemo(() => floorStates(f.tables, f.orders), [f.tables, f.orders]);
   const rows = useMemo(() => f.tables.filter((t) => !t.joined_to).map((t) => ({ t, s: states[t.id] })), [f.tables, states]);
@@ -174,16 +175,15 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
   };
 
   const nav: { key: Tab; label: string; Icon: any; badge: number }[] = [
-    { key: 'floor', label: 'Floor', Icon: LayoutGrid, badge: urgentCount },
+    { key: 'floor', label: 'Tables', Icon: LayoutGrid, badge: urgentCount },
     { key: 'orders', label: 'Orders', Icon: ClipboardList, badge: newOrders },
     { key: 'guests', label: 'Guests', Icon: UserRound, badge: guestBadge },
-    { key: 'tables', label: 'Tables', Icon: QrCode, badge: 0 },
     ...(['menu', 'page', 'play', 'reviews', 'numbers', ...(canSeeCustomers(current.role) ? ['customers'] : []), 'team'] as Tab[]).map((k) => ({ key: k, label: META[k].label, Icon: META[k].Icon, badge: 0 })),
   ];
   const group = GROUP[tab];
   const toProfile = () => go('profile');
   const bar: { g: 'floor' | 'menu' | 'play' | 'profile'; label: string; Icon: any; badge: number; to: Tab }[] = [
-    { g: 'floor', label: 'Floor', Icon: LayoutGrid, badge: urgentCount + newOrders, to: 'floor' },
+    { g: 'floor', label: 'Tables', Icon: LayoutGrid, badge: urgentCount + newOrders, to: 'floor' },
     { g: 'menu', label: 'Menu', Icon: UtensilsCrossed, badge: 0, to: 'menu' },
     { g: 'play', label: 'Play', Icon: Gamepad2, badge: 0, to: 'play' },
     { g: 'profile', label: 'Profile', Icon: UserRound, badge: 0, to: 'profile' },
@@ -236,18 +236,19 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
         <main className="px-4 md:px-8 pb-36 md:pb-10 min-w-0 max-w-[1280px] mx-auto">
           {f.error && <p role="alert" className="mb-3 rounded-2xl bg-[#FDECEA] text-[#8C1D18] text-[14px] px-4 py-3">Couldn’t reach the server: {f.error}</p>}
           {GROUP[tab] === 'floor' && (
-            <div role="tablist" aria-label="Floor sections" className="md:hidden mt-1 mb-3 glass rounded-full p-1 grid grid-cols-4 gap-1">
-              {(['floor', 'orders', 'guests', 'tables'] as Tab[]).map((k) => { const n = nav.find((x) => x.key === k)!; return (
+            <div role="tablist" aria-label="Floor sections" className="md:hidden mt-1 mb-3 glass rounded-full p-1 grid grid-cols-3 gap-1">
+              {(['floor', 'orders', 'guests'] as Tab[]).map((k) => { const n = nav.find((x) => x.key === k)!; return (
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => go(k)} className={`relative min-h-[44px] rounded-full text-[14px] font-semibold ${tab === k ? 'glass-brand' : 'text-[#333]'}`}>{n.label}
                   {n.badge > 0 && <span className="ml-1.5 inline-flex min-w-[18px] h-[18px] px-1 rounded-full bg-[#F4511E] text-white text-[11px] items-center justify-center rs-num align-middle">{n.badge}</span>}</button>); })}
             </div>)}
-          {tab === 'floor' && <FloorView tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} team={f.team} savedPlan={f.plan}
+          {tab === 'floor' && <TableGrid tables={f.tables} orders={f.orders} now={f.now} loading={f.loading} team={f.team} guests={guests.cards} alertMin={alertMin}
+            canEdit={canSeeCustomers(current.role)}
             onOpen={(t) => setOpenId(t.id)} onAck={f.ackWaiter} onServeReady={serveReady} onApprove={actions.approve}
-            onAddTable={(zone) => setTableUi({ kind: 'add', zone })}
+            onAddTables={() => setTableUi({ kind: 'bulk' })} onEditTable={(t) => setTableUi({ kind: 'code', id: t.id })} onPrint={() => setTableUi({ kind: 'print' })}
+            onZone={(zone) => setTableUi({ kind: 'zone', zone })}
             pick={pick} onPicked={onPicked} onCancelPick={() => setPick(null)} />}
           {tab === 'orders' && <OrdersView orders={f.orders} now={f.now} onMove={(o, s) => f.moveOrder(o, s)} />}
           {tab === 'guests' && <GuestsScreen g={guests} />}
-          {tab === 'tables' && <TablesScreen onZone={(zone) => setTableUi({ kind: 'zone', zone })} slug={current.slug} name={current.name} tables={f.tables} actions={{ addTable: f.addTable, saveTable: f.saveTable, deleteTable: f.deleteTable, rotateCode: f.rotateCode }} />}
           {tab === 'menu' && <MenuScreen slug={current.slug} />}
           {tab === 'play' && <PlayScreen slug={current.slug} />}
           {tab === 'page' && <PageScreen slug={current.slug} back={toProfile} />}
@@ -284,11 +285,13 @@ function Shell({ restaurants, current, onSwitch }: { restaurants: MyRestaurant[]
         onClose={() => setOpenId(null)} onOpenTable={(t) => setOpenId(t.id)} onSettings={() => { setTableUi({ kind: 'code', id: openTable.id }); setOpenId(null); }} actions={actions} />}
       {tableUi && (() => {
         const zones = [...new Set(f.tables.map((x) => x.section))];
-        const T = tableUi.kind === 'add' || tableUi.kind === 'zone' ? null : f.tables.find((x) => x.id === tableUi.id) || null;
+        const T = tableUi.kind === 'add' || tableUi.kind === 'bulk' || tableUi.kind === 'print' || tableUi.kind === 'zone' ? null : f.tables.find((x) => x.id === tableUi.id) || null;
         if (tableUi.kind === 'zone') { const z = tableUi.zone; return <ZoneSheet zone={z} count={f.tables.filter((x) => x.section === z).length} onRename={(n) => f.renameZone(z, n)} onDelete={() => f.deleteZone(z)} onClose={() => setTableUi(null)} />; }
+        if (tableUi.kind === 'bulk') return <AddTablesSheet zones={zones} startAt={f.tables.length + 1} onSave={(n, d) => f.addTables(n, d)} onClose={() => setTableUi(null)} />;
+        if (tableUi.kind === 'print') return <PrintSheet slug={current.slug} name={current.name} tables={f.tables} onClose={() => setTableUi(null)} />;
         if (tableUi.kind === 'add') return <EditSheet title="Add a table" initial={{ label: `Table ${f.tables.length + 1}`, section: tableUi.zone || zones[0] || 'Indoor Dining', capacity: 4 }} zones={zones} onSave={f.addTable} onClose={() => setTableUi(null)} />;
         if (!T) return null;
-        if (tableUi.kind === 'edit') return <EditSheet title={`Edit ${T.label}`} initial={{ label: T.label, section: T.section, capacity: T.capacity }} zones={zones} onSave={(d) => f.saveTable(T.id, d)} onClose={() => setTableUi(null)} />;
+        if (tableUi.kind === 'edit') return <EditSheet title={`Edit ${T.label}`} initial={{ label: T.label, section: T.section, capacity: T.capacity, shape: shapeOf(T), size: T.layout?.size || 'auto' }} zones={zones} onSave={(d) => f.saveTable(T.id, d)} onClose={() => setTableUi(null)} />;
         return <CodeSheet slug={current.slug} name={current.name} t={T} onClose={() => setTableUi(null)} onRotate={() => f.rotateCode(T.id)} onDelete={() => f.deleteTable(T.id)} onEdit={() => setTableUi({ kind: 'edit', id: T.id })} />;
       })()}
       {toast && <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+104px)] bottom-6 md:bottom-8 z-[60] glass-dark rounded-full px-5 py-3 text-[14px] font-medium max-w-[90vw]">{toast}</div>}

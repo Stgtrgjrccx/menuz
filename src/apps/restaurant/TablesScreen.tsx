@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { Plus, Printer, QrCode, Copy, Check, ExternalLink, RefreshCw, Trash2, X, Minus, Nfc } from 'lucide-react';
-import type { DiningTable } from './server';
+import type { DiningTable, TableShape } from './server';
+import { SHAPES, SIZES, autoSize } from './tableLook';
+import { SeatIcon } from './TableGrid';
 
 export const CUSTOMER_URL: string = ((import.meta as any).env?.VITE_CUSTOMER_URL as string) || 'https://menuz-8bha.onrender.com';
 const linkFor = (slug: string, t: DiningTable) => `${CUSTOMER_URL}/#/r/${slug}/menu?t=${t.token}`;
@@ -12,7 +14,7 @@ function useQr(text: string, size = 480) {
   return src;
 }
 
-export type Draft = { label: string; section: string; capacity: number };
+export type Draft = { label: string; section: string; capacity: number; shape?: TableShape; size?: 'auto' | 'Small' | 'Medium' | 'Large' };
 
 export function EditSheet({ title, initial, zones, onSave, onClose }: { title: string; initial: Draft; zones: string[]; onSave: (d: Draft) => Promise<boolean>; onClose: () => void }) {
   const [d, setD] = useState<Draft>(initial);
@@ -37,8 +39,84 @@ export function EditSheet({ title, initial, zones, onSave, onClose }: { title: s
             <button aria-label="More seats" onClick={() => setD({ ...d, capacity: Math.min(12, d.capacity + 1) })} className="w-11 h-11 rounded-full glass flex items-center justify-center"><Plus className="w-4 h-4" /></button>
           </div>
         </div>
+        <StylePickers d={d} setD={setD} />
         <button disabled={!ok || busy} onClick={async () => { setBusy(true); const r = await onSave({ ...d, label: d.label.trim(), section: d.section.trim() }); setBusy(false); if (r) onClose(); }} className="rs-btn glass-brand w-full mt-6 text-[16px]">Save table</button>
       </div>
+    </div>
+  );
+}
+
+
+/** Size and shape pickers, with a live picture of the table. */
+function StylePickers({ d, setD }: { d: { capacity: number; shape?: TableShape; size?: Draft['size'] }; setD: (x: any) => void }) {
+  const shape = d.shape || 'square';
+  const size = d.size || 'auto';
+  return (
+    <>
+      <div className="mt-4 flex items-center gap-4">
+        <div className="w-[76px] h-[76px] rounded-2xl bg-white/80 border border-black/10 flex items-center justify-center shrink-0"><SeatIcon seats={d.capacity} shape={shape} table="#CBE8D5" chair="#9FD0B1" size={64} /></div>
+        <p className="text-[13px] text-[#555]">This is how the table looks on the Tables screen. One chair for each seat.</p>
+      </div>
+      <p className="mt-4 text-[13px] font-semibold" id="tb-size-l">Size <span className="font-normal text-[#666]">· Auto: {autoSize(d.capacity)} for {d.capacity} seats</span></p>
+      <div role="radiogroup" aria-labelledby="tb-size-l" className="mt-1.5 grid grid-cols-4 gap-2">
+        {SIZES.map((o) => <button key={o.key} role="radio" aria-checked={size === o.key} onClick={() => setD({ ...d, size: o.key })} className={`min-h-[44px] rounded-2xl text-[14px] font-semibold ${size === o.key ? 'glass-brand' : 'glass'}`}>{o.label}</button>)}
+      </div>
+      <p className="mt-4 text-[13px] font-semibold" id="tb-shape-l">Shape</p>
+      <div role="radiogroup" aria-labelledby="tb-shape-l" className="mt-1.5 grid grid-cols-4 gap-2">
+        {SHAPES.map((o) => <button key={o.key} role="radio" aria-checked={shape === o.key} onClick={() => setD({ ...d, shape: o.key })} className={`min-h-[44px] rounded-2xl text-[14px] font-semibold ${shape === o.key ? 'glass-brand' : 'glass'}`}>{o.label}</button>)}
+      </div>
+    </>
+  );
+}
+
+/** Add one table or several at once. They are named Table 7, Table 8 and so on. */
+export function AddTablesSheet({ zones, startAt, onSave, onClose }: { zones: string[]; startAt: number; onSave: (count: number, d: Draft) => Promise<boolean>; onClose: () => void }) {
+  const [count, setCount] = useState(1);
+  const [d, setD] = useState<Draft>({ label: '', section: zones[0] || 'Indoor Dining', capacity: 4, shape: 'square', size: 'auto' });
+  const [busy, setBusy] = useState(false);
+  const ok = d.section.trim().length > 0;
+  return (
+    <div data-mz-overlay className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+      <div className="absolute inset-0 glass-scrim" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-label="Add tables" className="rs-sheet glass-sheet relative w-full md:w-[440px] max-h-[92dvh] overflow-y-auto rs-scroll rounded-t-[30px] md:rounded-[30px] p-6">
+        <div className="flex items-center justify-between"><h2 className="text-[22px] font-bold tracking-tight">Add tables</h2>
+          <button onClick={onClose} aria-label="Close" className="w-11 h-11 -mr-2 rounded-full glass flex items-center justify-center"><X className="w-5 h-5" /></button></div>
+        <div className="mt-4 flex items-center justify-between">
+          <span className="text-[13px] font-semibold">How many tables <span className="font-normal text-[#666]">· Table {startAt}{count > 1 ? ` to Table ${startAt + count - 1}` : ''}</span></span>
+          <div className="flex items-center gap-3">
+            <button aria-label="Fewer tables" onClick={() => setCount(Math.max(1, count - 1))} className="w-11 h-11 rounded-full glass flex items-center justify-center"><Minus className="w-4 h-4" /></button>
+            <span className="rs-num text-[20px] font-bold w-8 text-center">{count}</span>
+            <button aria-label="More tables" onClick={() => setCount(Math.min(30, count + 1))} className="w-11 h-11 rounded-full glass flex items-center justify-center"><Plus className="w-4 h-4" /></button>
+          </div>
+        </div>
+        <label className="block mt-4 text-[13px] font-semibold" htmlFor="tb-zone2">Area</label>
+        <input id="tb-zone2" list="tb-zones2" value={d.section} onChange={(e) => setD({ ...d, section: e.target.value })} placeholder="Indoor Dining" className="mt-1.5 w-full h-12 rounded-2xl px-4 text-[16px] bg-white/80 border border-black/10" />
+        <datalist id="tb-zones2">{zones.map((z) => <option key={z} value={z} />)}</datalist>
+        <div className="mt-4 flex items-center justify-between">
+          <span className="text-[13px] font-semibold">Seats at each table</span>
+          <div className="flex items-center gap-3">
+            <button aria-label="Fewer seats" onClick={() => setD({ ...d, capacity: Math.max(1, d.capacity - 1) })} className="w-11 h-11 rounded-full glass flex items-center justify-center"><Minus className="w-4 h-4" /></button>
+            <span className="rs-num text-[20px] font-bold w-8 text-center">{d.capacity}</span>
+            <button aria-label="More seats" onClick={() => setD({ ...d, capacity: Math.min(12, d.capacity + 1) })} className="w-11 h-11 rounded-full glass flex items-center justify-center"><Plus className="w-4 h-4" /></button>
+          </div>
+        </div>
+        <StylePickers d={d} setD={setD} />
+        <button disabled={!ok || busy} onClick={async () => { setBusy(true); const r = await onSave(count, { ...d, section: d.section.trim() }); setBusy(false); if (r) onClose(); }} className="rs-btn glass-brand w-full mt-6 text-[16px]">{count > 1 ? `Add ${count} tables` : 'Add table'}</button>
+      </div>
+    </div>
+  );
+}
+
+/** Print every table's QR card. */
+export function PrintSheet({ slug, name, tables, onClose }: { slug: string; name: string; tables: DiningTable[]; onClose: () => void }) {
+  return (
+    <div data-mz-overlay className="rs-print fixed inset-0 z-[70] bg-white overflow-y-auto p-6">
+      <div className="rs-noprint flex items-center justify-between max-w-[900px] mx-auto mb-4">
+        <h2 className="text-[20px] font-bold">Print QR cards ({tables.length})</h2>
+        <div className="flex gap-2"><button onClick={() => window.print()} className="rs-btn glass-brand px-5 text-[15px] flex items-center gap-2"><Printer className="w-4 h-4" /> Print</button>
+          <button onClick={onClose} className="rs-btn glass-strong px-5 text-[15px]">Close</button></div>
+      </div>
+      <div className="max-w-[900px] mx-auto grid grid-cols-2 gap-4">{tables.map((t) => <PrintCard key={t.id} slug={slug} name={name} t={t} />)}</div>
     </div>
   );
 }

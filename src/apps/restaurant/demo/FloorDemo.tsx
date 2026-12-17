@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../../index.css';
 import '../restaurant.css';
-import { FlaskConical, ShoppingBag, ChefHat, FastForward, RotateCcw, LayoutGrid, ClipboardList, UserRound, QrCode, UtensilsCrossed } from 'lucide-react';
+import { FlaskConical, ShoppingBag, ChefHat, FastForward, RotateCcw, LayoutGrid, ClipboardList, UserRound, UtensilsCrossed } from 'lucide-react';
 import type { DiningTable, FloorOrder, OrderStatus, TableLayout, TeamMember } from '../server';
 import type { FloorPlan } from '../floorPlan';
 import type { GuestCard } from '../useGuests';
-import { FloorView, FloorPick } from '../FloorView';
+import { TableGrid, FloorPick } from '../TableGrid';
 import { TableSheet } from '../TableSheet';
 import { floorStates, isOpen } from '../floorLogic';
 
@@ -197,7 +197,7 @@ function Demo() {
     <div className="rs-bg overflow-x-hidden">
       {/* the same side rail as the real app on iPad and wider, so the floor gets the same room */}
       <nav aria-label="Main (preview)" className="hidden md:flex fixed left-3 top-3 bottom-3 w-[88px] glass-strong rounded-[30px] flex-col items-center py-5 gap-1.5 z-30">
-        {[['Floor', LayoutGrid], ['Orders', ClipboardList], ['Guests', UserRound], ['Tables', QrCode], ['Menu', UtensilsCrossed]].map(([label, I]: any, i) => (
+        {[['Tables', LayoutGrid], ['Orders', ClipboardList], ['Guests', UserRound], ['Menu', UtensilsCrossed]].map(([label, I]: any, i) => (
           <span key={label} className={`w-[72px] py-2 rounded-[20px] flex flex-col items-center gap-1 text-[11.5px] font-semibold ${i === 0 ? 'glass-lens text-[#B33A12]' : 'text-[#333] opacity-60'}`}><I className="w-[22px] h-[22px]" />{label}</span>
         ))}
       </nav>
@@ -217,10 +217,12 @@ function Demo() {
         </div>
       </header>
       <main className="px-4 md:px-8 pb-16 max-w-[1280px] mx-auto">
-        <FloorView tables={tables} orders={orders} now={now} loading={false} team={TEAM} savedPlan={plan}
+        <TableGrid tables={tables} orders={orders} now={now} loading={false} team={TEAM} guests={guests} alertMin={10} canEdit
           onOpen={(t) => setOpenId(t.id)} onAck={actions.ackWaiter}
           onServeReady={(t) => setOrders((os) => os.map((o) => (o.table_id === t.id && o.status === 'ready' ? { ...o, status: 'served' } : o)))}
-          onApprove={approve} onAddTable={() => flash('Adding tables works in the real app.')}
+          onApprove={approve} onAddTables={() => flash('Adding several tables at once works in the real app.')}
+          onEditTable={(t) => flash(`Editing ${t.label} (name, area, seats, size, shape, QR) works in the real app.`)}
+          onPrint={() => flash('Printing QR cards works in the real app.')}
           pick={pick} onPicked={onPicked} onCancelPick={() => setPick(null)} />
       </main>
       </div>
