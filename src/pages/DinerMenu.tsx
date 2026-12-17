@@ -594,25 +594,6 @@ export const DinerMenu: React.FC = () => {
     menuSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  if (errorMsg) {
-    return (
-      <div className="min-h-screen bg-[#FFFFFF] text-[#141414] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-[#F5F1E8] rounded-3xl p-6 shadow-2xl text-center border border-red-500/30 text-[#141414]">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
-          <h2 className="font-serif text-xl font-bold text-[#141414] mb-2">QR Code Issue</h2>
-          <p className="text-[#6E6E6E] text-sm mb-4 leading-relaxed">{errorMsg}</p>
-          <Link
-            to={IS_HQ_SITE ? "/customer" : "/"}
-            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#E24A19] text-white text-xs font-bold transition-all shadow-lg"
-          >
-            <Home className="w-4 h-4 text-[#141414]" />
-            <span>Return to Home</span>
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   // Filtered restaurants for Diner Hub (/menu)
   const filteredHubRestaurants = useMemo(() => {
     const map = new Map<string, Restaurant>();
@@ -644,6 +625,25 @@ export const DinerMenu: React.FC = () => {
       return matchSearch && matchCategory;
     });
   }, [restaurants, hubSearchQuery, hubCategory]);
+
+  if (errorMsg) {
+    return (
+      <div className="min-h-screen bg-[#FFFFFF] text-[#141414] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-[#F5F1E8] rounded-3xl p-6 shadow-2xl text-center border border-red-500/30 text-[#141414]">
+          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-3" />
+          <h2 className="font-serif text-xl font-bold text-[#141414] mb-2">QR Code Issue</h2>
+          <p className="text-[#6E6E6E] text-sm mb-4 leading-relaxed">{errorMsg}</p>
+          <Link
+            to={IS_HQ_SITE ? "/customer" : "/"}
+            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[#F4511E] hover:bg-[#E24A19] text-white text-xs font-bold transition-all shadow-lg"
+          >
+            <Home className="w-4 h-4 text-[#141414]" />
+            <span>Return to Home</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   // An unrecognised slug must never fall through to another restaurant's menu:
   // a diner scanning a stale QR would be shown the wrong dishes and the wrong prices.

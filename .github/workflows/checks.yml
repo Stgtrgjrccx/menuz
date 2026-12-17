@@ -1,0 +1,31 @@
+# Runs on every pull request and every push to main.
+# If anything here fails, the change is not safe to ship: the type check, lint, tests
+# or one of the app builds is broken.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint (hook rules and unused code)
+        run: npm run lint
+      - name: Tests
+        run: npm test
+      - name: Build the restaurant app
+        run: npm run build:restaurant
+      - name: Build customer + HQ + owner apps, then check the apps stay separate
+        run: npm run test:separation

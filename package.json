@@ -11,6 +11,10 @@
     "build:owner": "tsc -b && vite build --mode owner --outDir dist-owner",
     "build:hq": "tsc -b && vite build --mode hq --outDir dist-hq",
     "build:all": "npm run build:customer && npm run build:owner && npm run build:hq && node scripts/assemble-dist-combined.js",
+    "typecheck": "tsc -b",
+    "lint": "oxlint -c .oxlintrc.json src",
+    "test": "tsx src/tests/floor.test.ts && tsx src/tests/birthday.test.ts && tsx src/tests/dataPreservation.test.ts",
+    "test:separation": "npm run build:all && tsx src/tests/applicationSeparation.test.ts",
     "db:migrate": "node scripts/migrate-to-postgres.js",
     "start": "node server.js",
     "preview": "vite preview",
@@ -60,9 +64,11 @@
     "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "oxlint": "^1.98.0",
     "postcss": "^8.4.49",
     "puppeteer-core": "^25.12.0",
     "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vite": "^6.0.7"
   }

@@ -45,10 +45,11 @@ export function runApplicationSeparationTests(): { passed: number; failed: numbe
     const customerDistDir = path.join(rootDir, 'dist-customer', 'assets');
     assert.strictEqual(fs.existsSync(customerDistDir), true, 'dist-customer/assets exists');
     const files = fs.readdirSync(customerDistDir);
-    const jsFile = files.find((f) => f.endsWith('.js'));
-    assert.ok(jsFile, 'Found customer JS bundle');
+    const jsFiles = files.filter((f) => f.endsWith('.js'));
+    assert.ok(jsFiles.length > 0, 'Found customer JS bundle');
 
-    const content = fs.readFileSync(path.join(customerDistDir, jsFile), 'utf8');
+    // The app is split into several files (pop-ups load on demand), so check every one of them.
+    const content = jsFiles.map((f) => fs.readFileSync(path.join(customerDistDir, f), 'utf8')).join('\n');
     assert.strictEqual(content.includes('MasterAdminDashboard'), false, 'Customer bundle must NOT contain MasterAdminDashboard');
     assert.strictEqual(content.includes('getHqSiteUrl'), false, 'Customer bundle must NOT contain getHqSiteUrl');
     assert.strictEqual(content.includes('ReturnToHqBanner'), false, 'Customer bundle must NOT contain ReturnToHqBanner');
@@ -59,10 +60,10 @@ export function runApplicationSeparationTests(): { passed: number; failed: numbe
     const hqDistDir = path.join(rootDir, 'dist-hq', 'assets');
     assert.strictEqual(fs.existsSync(hqDistDir), true, 'dist-hq/assets exists');
     const files = fs.readdirSync(hqDistDir);
-    const jsFile = files.find((f) => f.endsWith('.js'));
-    assert.ok(jsFile, 'Found HQ JS bundle');
+    const jsFiles = files.filter((f) => f.endsWith('.js'));
+    assert.ok(jsFiles.length > 0, 'Found HQ JS bundle');
 
-    const content = fs.readFileSync(path.join(hqDistDir, jsFile), 'utf8');
+    const content = jsFiles.map((f) => fs.readFileSync(path.join(hqDistDir, f), 'utf8')).join('\n');
     assert.strictEqual(content.includes('Master Platform Command Center'), true, 'HQ bundle must contain Command Center');
   });
 

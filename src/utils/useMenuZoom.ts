@@ -24,7 +24,8 @@ export function useMenuZoom(open: boolean, isClosing: boolean, pullY: number) {
     }
   };
   const applyRef = useRef(apply);
-  applyRef.current = apply;
+  // Keep the latest version for the effects below (must stay above them so it runs first).
+  useEffect(() => { applyRef.current = apply; });
 
   useEffect(() => {
     if (!open) return;
