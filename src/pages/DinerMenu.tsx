@@ -278,7 +278,7 @@ export const DinerMenu: React.FC = () => {
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [menuViewMode, setMenuViewMode] = useState<'showroom' | 'classic'>('showroom');
+  const [menuViewMode, setMenuViewMode] = useState<'showroom' | 'classic'>('classic');
   const [isFilterModalOpen, setIsFilterModalOpen] = useState<boolean>(false);
   const [filters, setFilters] = useState<MenuFilterState>({
     dietary: 'all',
