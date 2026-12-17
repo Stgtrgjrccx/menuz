@@ -1,4 +1,5 @@
 import { Logo } from '../components/Logo';
+import { cloudSyncManager } from '../lib/cloudSyncManager';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useRestaurantStore, isDishNameAsRestaurant, WhatsAppCampaign } from '../store/restaurantStore';
 import { Restaurant, PosSyncEvent, isWorkingWithMenuz, PetpoojaConfig, RoyalPosConfig, RecahoConfig, RancelabConfig, MODERN_POS_PROVIDERS } from '../types';
@@ -579,7 +580,7 @@ export const MasterAdminDashboard: React.FC = () => {
                 setIsAdminAuthenticated(true);
                 setAuthError(false);
                 try {
-                  fetch('/api/auth/login', {
+                  fetch(`${cloudSyncManager.getApiUrl()}/api/auth/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ role: 'admin', passcode: trimmed })
