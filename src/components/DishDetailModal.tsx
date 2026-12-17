@@ -4,7 +4,7 @@ import { ScanToOrderNote } from './menu/ScanToOrder';
 import { useAutoSlide } from '../utils/useAutoSlide';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import { X, Flame, Sparkles, ShoppingBag, Plus, Minus, Maximize2, ArrowLeft } from 'lucide-react';
+import { X, Flame, Sparkles, ShoppingBag, Plus, Minus, Maximize2 } from 'lucide-react';
 import { MenuItem, SelectedOptionSnapshot } from '../types';
 import { useRestaurantStore } from '../store/restaurantStore';
 import { DishHoverExpandGallery } from './DishHoverExpandGallery';
@@ -160,6 +160,48 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
     };
   }, [dish, isClosing, triggerSmoothClose]);
 
+  // Background zoom-out: the menu behind the sheet shrinks a little while the sheet is open.
+  // The page applies it through the CSS variables below (see .mz-zoom-layer in index.css).
+  const open = !!dish;
+  const zoomArmed = useRef(false);
+  const applyZoom = () => {
+    if (!zoomArmed.current) return;
+    const root = document.documentElement;
+    if (isClosing) {
+      root.style.setProperty('--mz-zoom-t', 'transform 1.4s cubic-bezier(0.16, 1, 0.3, 1)');
+      root.style.setProperty('--mz-zoom', '1');
+    } else if (pullY > 0) {
+      root.style.setProperty('--mz-zoom-t', 'none');
+      root.style.setProperty('--mz-zoom', String(0.95 + 0.05 * Math.min(1, pullY / 220)));
+    } else {
+      root.style.setProperty('--mz-zoom-t', 'transform 0.45s cubic-bezier(0.32, 0.72, 0, 1)');
+      root.style.setProperty('--mz-zoom', '0.95');
+    }
+  };
+  const applyZoomRef = useRef(applyZoom);
+  applyZoomRef.current = applyZoom;
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    zoomArmed.current = false;
+    root.style.setProperty('--mz-zoom', '1');
+    root.style.setProperty('--mz-zoom-t', 'none');
+    root.setAttribute('data-mz-sheet', '');
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => { zoomArmed.current = true; applyZoomRef.current(); });
+    });
+    return () => {
+      cancelAnimationFrame(r1);
+      cancelAnimationFrame(r2);
+      zoomArmed.current = false;
+      root.removeAttribute('data-mz-sheet');
+      root.style.removeProperty('--mz-zoom');
+      root.style.removeProperty('--mz-zoom-t');
+    };
+  }, [open]);
+  useEffect(() => { applyZoomRef.current(); }, [isClosing, pullY]);
+
   // Reset internal state when a new dish is opened
   useEffect(() => {
     if (dish) {
@@ -244,7 +286,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
     <>
       <div 
         onClick={triggerSmoothClose}
-        data-mz-overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end justify-center"
+        data-mz-overlay className="fixed inset-0 z-50 bg-black/35 flex items-end justify-center"
         style={{
           opacity: isClosing ? 0 : 1,
           transition: isClosing ? 'opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1)' : 'opacity 0.25s ease-out',
@@ -273,8 +315,8 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
           className="bg-[#FFFFFF] text-[#141414] rounded-t-3xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-200 border border-black/10 shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Pull Down Indicator Handle with 1-2s Toggle Animation */}
-          <motion.div 
+          {/* Drag handle: pull it down (or swipe the sheet down) to close */}
+          <motion.div
             drag={isClosing ? false : "y"}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={0.6}
@@ -284,44 +326,14 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
               }
             }}
             onClick={triggerSmoothClose}
-            className="w-full flex flex-col items-center justify-center pt-2 pb-1.5 bg-[#F5F1E8] cursor-pointer group touch-none"
-            title="Scroll or pull down to minimize"
+            className="w-full flex items-center justify-center pt-3 pb-2 bg-white cursor-pointer touch-none"
+            aria-label="Close"
           >
-            <div className={`w-16 h-1.5 rounded-full transition-all shadow-sm ${isClosing ? 'bg-[#F4511E] scale-110 animate-pulse' : 'bg-[#F4511E]/40 group-hover:bg-[#F4511E]'}`} />
-            <span className="text-[10px] font-mono text-[#2D4A3E]/70 group-hover:text-[#2D4A3E] transition-colors mt-0.5 font-semibold flex items-center gap-1.5">
-              {isClosing ? (
-                <span className="text-[#2D4A3E] animate-pulse">✦ Returning to menu...</span>
-              ) : (
-                <>
-                  <span>↓</span> Scroll or drag down to minimize
-                </>
-              )}
-            </span>
+            <div className={`w-12 h-1.5 rounded-full transition-all ${isClosing ? 'bg-[#F4511E] scale-110' : 'bg-black/20'}`} />
           </motion.div>
 
-          {/* Top Bar with Prominent Back to Menu Button */}
-          <div className="relative pt-1.5 pb-2.5 px-4 flex items-center justify-between border-b border-black/10 bg-[#F5F1E8]">
-            <button
-              type="button"
-              onClick={triggerSmoothClose}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F4511E]/15 hover:bg-[#F4511E] text-[#2D4A3E] hover:text-black border border-[#F4511E]/40 hover:border-[#F4511E] font-semibold text-xs transition-all cursor-pointer shadow-sm active:scale-95"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Menu</span>
-            </button>
-            <span className="text-xs font-semibold text-[#2D4A3E] tracking-wider uppercase font-mono hidden sm:inline">Dish Details</span>
-            <button
-              type="button"
-              onClick={triggerSmoothClose}
-              className="p-1.5 rounded-full text-[#6E6E6E] hover:bg-black/[0.06] hover:text-[#141414] transition-colors cursor-pointer"
-              aria-label="Close"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
           {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="flex-1 overflow-y-auto px-5 pt-2 pb-6 space-y-6">
             {/* Photo carousel: swipe right-to-left for the next angle, or tap 1-4 */}
             <div ref={slideRef} className="relative rounded-[24px] overflow-hidden bg-[#F5F1E8]">
               <div
@@ -343,6 +355,14 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
                   </button>
                 ))}
               </div>
+              <button
+                type="button"
+                onClick={triggerSmoothClose}
+                aria-label="Close"
+                className="glass absolute top-3 left-3 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5 text-[#141414]" />
+              </button>
               {onToggleFavourite && (
                 <button
                   type="button"
@@ -384,7 +404,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
 
             {/* Title & Price */}
             <div>
-              <div className="flex items-center space-x-2 mb-1.5">
+              <div className="flex items-center gap-2 mb-3">
                 <span className={`w-3.5 h-3.5 rounded-xs border flex items-center justify-center ${
                   isVeg ? 'border-emerald-600' : 'border-red-600'
                 }`}>
@@ -393,7 +413,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
                 <span className="text-xs font-semibold text-[#6E6E6E]">{isVeg ? 'Vegetarian' : 'Non-Vegetarian'}</span>
                 
                 {dish.spice_level > 0 && (
-                  <div className="flex items-center space-x-0.5 text-[#2D4A3E] pl-2 border-l border-black/10">
+                  <div className="flex items-center gap-1 text-[#2D4A3E] pl-2 border-l border-black/10">
                     <Flame className="w-3.5 h-3.5 fill-[#F4511E]" />
                     <span className="text-xs font-bold">Spice {dish.spice_level}/5</span>
                   </div>
@@ -409,13 +429,13 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
                 <h2 className="font-serif text-2xl font-bold text-[#141414] leading-tight">{tDish.name}</h2>
                 <span className="font-bold text-xl text-[#2D4A3E] whitespace-nowrap">₹{dish.price.toFixed(2)}</span>
               </div>
-              <p className="text-sm text-[#6E6E6E] leading-relaxed mt-2">{tDish.full_description || tDish.short_description}</p>
+              <p className="text-sm text-[#6E6E6E] leading-relaxed mt-3">{tDish.full_description || tDish.short_description}</p>
             </div>
 
             {/* Heritage Lore & Origin Story */}
             {tDish.chef_story && (
-              <div className="bg-[#F5F1E8] border border-[#F4511E]/30 p-4 rounded-2xl space-y-1.5 shadow-xs">
-                <div className="flex items-center space-x-1.5 text-[#2D4A3E] text-xs font-serif font-bold">
+              <div className="bg-[#F5F1E8] border border-[#F4511E]/30 p-4 rounded-2xl space-y-2 shadow-xs">
+                <div className="flex items-center gap-2 text-[#2D4A3E] text-xs font-serif font-bold">
                   <span>📜</span>
                   <span>{t.chefStoryTitle || 'Culinary Heritage & Origin Lore'}</span>
                 </div>
@@ -427,8 +447,8 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
 
             {/* Master Chef's Tasting Note */}
             {tDish.chef_notes && (
-              <div className="bg-[#F5F1E8] border border-black/10 p-3.5 rounded-2xl space-y-1 text-xs shadow-xs">
-                <div className="flex items-center space-x-1.5 text-[#2D4A3E] font-bold">
+              <div className="bg-[#F5F1E8] border border-black/10 p-4 rounded-2xl space-y-2 text-xs shadow-xs">
+                <div className="flex items-center gap-2 text-[#2D4A3E] font-bold">
                   <span>🧑‍🍳</span>
                   <span>{t.tastingNotesTitle || "Master Chef's Tasting Notes"}</span>
                 </div>
@@ -440,8 +460,8 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
 
             {/* Founder's Table Pitch */}
             {tDish.owner_pitch && (
-              <div className="bg-[#F5F1E8] border border-black/10 p-3.5 rounded-2xl space-y-1 text-xs shadow-xs">
-                <div className="flex items-center space-x-1.5 text-[#2D4A3E] font-bold">
+              <div className="bg-[#F5F1E8] border border-black/10 p-4 rounded-2xl space-y-2 text-xs shadow-xs">
+                <div className="flex items-center gap-2 text-[#2D4A3E] font-bold">
                   <span>🎙️</span>
                   <span>Founder's Table Recommendation</span>
                 </div>
@@ -453,10 +473,10 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
 
             {/* Sommelier Beverage Pairing & Serving Technique */}
             {(dish.pairing_drink_name || dish.temperature_style) && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {dish.pairing_drink_name && (
-                  <div className="bg-[#F5F1E8] border border-black/10 p-3 rounded-2xl space-y-1 text-xs shadow-xs">
-                    <div className="flex items-center space-x-1.5 text-[#2D4A3E] font-bold">
+                  <div className="bg-[#F5F1E8] border border-black/10 p-4 rounded-2xl space-y-2 text-xs shadow-xs">
+                    <div className="flex items-center gap-2 text-[#2D4A3E] font-bold">
                       <span>🍷</span>
                       <span>Ideal Beverage Pairing</span>
                     </div>
@@ -468,8 +488,8 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
                 )}
 
                 {dish.temperature_style && (
-                  <div className="bg-[#F5F1E8] border border-black/10 p-3 rounded-2xl space-y-1 text-xs shadow-xs">
-                    <div className="flex items-center space-x-1.5 text-[#2D4A3E] font-bold">
+                  <div className="bg-[#F5F1E8] border border-black/10 p-4 rounded-2xl space-y-2 text-xs shadow-xs">
+                    <div className="flex items-center gap-2 text-[#2D4A3E] font-bold">
                       <span>🌡️</span>
                       <span>Preparation &amp; Serving Style</span>
                     </div>
@@ -480,13 +500,13 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
             )}
 
             {/* Badges */}
-            <div className="bg-[#F5F1E8] p-3.5 rounded-2xl space-y-2 text-xs border border-black/10 shadow-xs">
+            <div className="bg-[#F5F1E8] p-4 rounded-2xl space-y-3 text-xs border border-black/10 shadow-xs">
               {flags.length > 0 && (
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <span className="font-semibold text-[#141414] w-20 flex-shrink-0">Dietary:</span>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-2">
                     {flags.map((d, idx) => (
-                      <span key={idx} className="bg-[#E6F1EA] border border-emerald-500/30 text-[#2F7A4F] px-2 py-0.5 rounded-full font-medium text-[11px]">
+                      <span key={idx} className="bg-[#E6F1EA] border border-emerald-500/30 text-[#2F7A4F] px-2.5 py-1 rounded-full font-medium text-[11px]">
                         {d}
                       </span>
                     ))}
@@ -495,24 +515,24 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
               )}
 
               {allergens.length > 0 ? (
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <span className="font-semibold text-[#141414] w-20 flex-shrink-0">Allergens:</span>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-2">
                     {allergens.map((a, idx) => (
-                      <span key={idx} className="bg-[#F5F1E8] border border-[#F4511E]/30 text-[#141414] px-2 py-0.5 rounded-full font-medium text-[11px]">
+                      <span key={idx} className="bg-[#F5F1E8] border border-[#F4511E]/30 text-[#141414] px-2.5 py-1 rounded-full font-medium text-[11px]">
                         {a}
                       </span>
                     ))}
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <span className="font-semibold text-[#141414] w-20 flex-shrink-0">Allergens:</span>
                   <span className="text-[#6E6E6E] text-[11px]">None declared in kitchen specs</span>
                 </div>
               )}
 
-              <div className="flex items-start space-x-2">
+              <div className="flex items-start gap-2">
                 <span className="font-semibold text-[#141414] w-20 flex-shrink-0">Ingredients:</span>
                 <span className="text-[#6E6E6E] text-[11px] leading-tight">
                   {ingredients.length > 0 ? ingredients.join(', ') : 'Chef signature culinary recipe'}
@@ -522,16 +542,16 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
 
             {/* Option Groups */}
             {optionGroups.length > 0 && (
-              <div className="space-y-3 pt-2">
+              <div className="space-y-3">
                 {optionGroups.map((group) => (
-                  <div key={group.id} className="border border-black/10 rounded-2xl p-3.5 bg-[#F5F1E8] shadow-xs">
-                    <div className="flex justify-between items-center mb-2">
+                  <div key={group.id} className="border border-black/10 rounded-2xl p-4 bg-[#F5F1E8] shadow-xs">
+                    <div className="flex justify-between items-center mb-3">
                       <span className="font-serif font-bold text-xs text-[#141414]">{group.name}</span>
                       <span className="text-[10px] text-[#6E6E6E] uppercase font-semibold">
                         {group.is_required ? 'Required' : 'Optional'}
                       </span>
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       {group.options.map((opt) => {
                         const isSelected = selectedOptions[group.id]?.option_id === opt.id;
                         return (
@@ -539,7 +559,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
                             key={opt.id}
                             type="button"
                             onClick={() => handleOptionToggle(group.id, opt.id, opt.name, opt.price_modifier)}
-                            className={`w-full flex items-center justify-between p-2.5 rounded-xl text-xs transition-all border cursor-pointer ${
+                            className={`w-full flex items-center justify-between px-3 py-3 rounded-xl text-xs transition-all border cursor-pointer ${
                               isSelected
                                 ? 'bg-[#F5F1E8] border-[#F4511E] text-[#141414] font-bold shadow-xs'
                                 : 'bg-[#F5F1E8] hover:bg-[#F5F1E8] border-black/10 text-[#6E6E6E]'
@@ -560,11 +580,11 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
           </div>
 
           {/* Bottom Actions Bar */}
-          <div className="p-4 bg-[#F5F1E8] border-t border-black/10 space-y-2.5">
+          <div className="px-5 py-4 bg-[#F5F1E8] border-t border-black/10 space-y-3">
             {!canOrder ? (
               <ScanToOrderNote compact />
             ) : dish.is_available ? (
-              <div className="flex items-center space-x-3">
+              <div className="flex items-center gap-3">
                 {/* Quantity Selector */}
                 <div className="flex items-center bg-[#F5F1E8] rounded-xl border border-black/10 p-1 shadow-xs">
                   <button
@@ -590,7 +610,7 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
                   onClick={handleAddToCart}
                   className="flex-1 bg-[#F4511E] hover:bg-[#E24A19] active:scale-[0.98] text-white font-medium py-3 px-4 rounded-xl shadow-xs flex items-center justify-between text-xs sm:text-sm transition-all cursor-pointer"
                 >
-                  <div className="flex items-center space-x-1.5">
+                  <div className="flex items-center gap-2">
                     <ShoppingBag className="w-4 h-4 text-[#141414]" />
                     <span>+ {t.add}</span>
                   </div>
@@ -610,21 +630,11 @@ export const DishDetailModal: React.FC<DishDetailModalProps> = ({
             {onAskAi && <button
               type="button"
               onClick={() => onAskAi(dish)}
-              className="w-full bg-[#F5F1E8] hover:bg-[#F5F1E8] text-[#141414] font-semibold py-2.5 px-4 rounded-xl border border-black/10 hover:border-[#F4511E]/50 flex items-center justify-center space-x-1.5 text-xs transition-all shadow-xs cursor-pointer"
+              className="w-full bg-[#F5F1E8] hover:bg-[#F5F1E8] text-[#141414] font-semibold py-2.5 px-4 rounded-xl border border-black/10 hover:border-[#F4511E]/50 flex items-center justify-center gap-2 text-xs transition-all shadow-xs cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#2D4A3E]" />
               <span>{t.aiSommelier || 'Ask AI Sommelier'}</span>
             </button>}
-
-            {/* Bottom Back Button */}
-            <button
-              type="button"
-              onClick={triggerSmoothClose}
-              className="w-full bg-black/[0.03] hover:bg-black/[0.06] text-[#141414] hover:text-[#2D4A3E] font-semibold py-2.5 px-4 rounded-xl border border-black/10 flex items-center justify-center gap-2 text-xs transition-all cursor-pointer active:scale-98"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#2D4A3E]" />
-              <span>Back to Menu</span>
-            </button>
           </div>
         </div>
       </div>
