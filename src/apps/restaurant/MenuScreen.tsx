@@ -94,12 +94,14 @@ function CatSheet({ cat, m, onClose, onDeleted }: { cat: Cat | null; m: ReturnTy
   );
 }
 
-function Picker({ cats, cat, count, onPick, onClose }: { cats: Cat[]; cat: Cat; count: (c: Cat) => number; onPick: (c: Cat) => void; onClose: () => void }) {
+function Picker({ cats, cat, all, total, count, onPick, onAll, onClose }: { cats: Cat[]; cat: Cat; all: boolean; total: number; count: (c: Cat) => number; onPick: (c: Cat) => void; onAll: () => void; onClose: () => void }) {
   return (
     <Shell title="Choose a category" onClose={onClose}>
       <ul className="mt-3 divide-y divide-black/5">
+        <li><button onClick={() => { onAll(); onClose(); }} aria-current={all} className={`w-full min-h-[52px] flex items-center gap-3 text-left ${all ? 'text-[#B33A12] font-bold' : 'font-semibold'}`}>
+          <span className="flex-1 min-w-0 text-[16px]">All</span><span className="rs-num text-[14px] text-[#777] shrink-0">{total}</span></button></li>
         {cats.map((c) => (
-          <li key={c.id}><button onClick={() => { onPick(c); onClose(); }} aria-current={c.id === cat.id} className={`w-full min-h-[52px] flex items-center gap-3 text-left ${c.id === cat.id ? 'text-[#B33A12] font-bold' : 'font-semibold'}`}>
+          <li key={c.id}><button onClick={() => { onPick(c); onClose(); }} aria-current={!all && c.id === cat.id} className={`w-full min-h-[52px] flex items-center gap-3 text-left ${!all && c.id === cat.id ? 'text-[#B33A12] font-bold' : 'font-semibold'}`}>
             <span className="flex-1 min-w-0 text-[16px] break-words">{c.name}{!c.is_active && ' (hidden)'}</span><span className="rs-num text-[14px] text-[#777] shrink-0">{count(c)}</span></button></li>
         ))}
       </ul>
@@ -118,12 +120,18 @@ function PriceEdit({ d, onSave }: { d: Dish; onSave: (n: number) => void }) {
 export function MenuScreen({ slug }: { slug: string }) {
   const m = useMenu(slug);
   const [catId, setCatId] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(true); // the menu opens on "All"
   const [dishSheet, setDishSheet] = useState<Dish | 'new' | null>(null);
   const [catSheet, setCatSheet] = useState<Cat | 'new' | null>(null);
   const [picker, setPicker] = useState(false);
   const cats = m.cats;
   const cat = cats.find((c) => c.id === catId) || cats[0] || null;
-  const list = useMemo(() => (cat ? m.dishes.filter((d) => d.category_id === cat.id) : []), [m.dishes, cat]);
+  const list = useMemo(() => {
+    if (!cat) return [];
+    if (showAll) return cats.flatMap((c) => m.dishes.filter((d) => d.category_id === c.id)); // every dish, grouped in category order
+    return m.dishes.filter((d) => d.category_id === cat.id);
+  }, [m.dishes, cat, cats, showAll]);
+  const pickCat = (c: Cat) => { setCatId(c.id); setShowAll(false); };
   const count = (c: Cat) => m.dishes.filter((d) => d.category_id === c.id).length;
 
   if (m.loading) return <div className="flex justify-center py-16" role="status"><Loader2 className="w-6 h-6 animate-spin text-[#F4511E]" /></div>;
@@ -142,19 +150,20 @@ export function MenuScreen({ slug }: { slug: string }) {
         <>
           {/* phone: one picker. tablet/laptop: wrapped chips */}
           <button onClick={() => setPicker(true)} aria-haspopup="dialog" className="md:hidden mt-4 w-full min-h-[56px] glass-strong rounded-2xl px-4 flex items-center gap-3 text-left">
-            <span className="flex-1 min-w-0"><span className="block text-[12px] font-semibold text-[#777]">Category</span><span className="block text-[17px] font-bold break-words leading-snug">{cat.name}</span></span>
+            <span className="flex-1 min-w-0"><span className="block text-[12px] font-semibold text-[#777]">Category</span><span className="block text-[17px] font-bold break-words leading-snug">{showAll ? 'All' : cat.name}</span></span>
             <span className="rs-num text-[14px] text-[#777]">{list.length}</span><ChevronDown className="w-5 h-5 shrink-0" /></button>
           <div className="hidden md:flex flex-wrap gap-2 mt-4" role="tablist" aria-label="Categories">
-            {cats.map((c) => <button key={c.id} role="tab" aria-selected={cat.id === c.id} onClick={() => setCatId(c.id)} className={`min-h-[44px] px-4 rounded-full text-[14px] font-semibold ${cat.id === c.id ? 'glass-brand' : 'glass'} ${c.is_active ? '' : 'opacity-60'}`}>{c.name}{!c.is_active && ' (hidden)'}</button>)}
+            <button role="tab" aria-selected={showAll} onClick={() => setShowAll(true)} className={`min-h-[44px] px-4 rounded-full text-[14px] font-semibold ${showAll ? 'glass-brand' : 'glass'}`}>All</button>
+            {cats.map((c) => <button key={c.id} role="tab" aria-selected={!showAll && cat.id === c.id} onClick={() => pickCat(c)} className={`min-h-[44px] px-4 rounded-full text-[14px] font-semibold ${!showAll && cat.id === c.id ? 'glass-brand' : 'glass'} ${c.is_active ? '' : 'opacity-60'}`}>{c.name}{!c.is_active && ' (hidden)'}</button>)}
           </div>
 
           <div className="mt-3 grid grid-cols-3 gap-2">
             <button onClick={() => setDishSheet('new')} className="rs-btn glass-brand text-[14px] flex items-center justify-center gap-1.5 col-span-3 md:col-span-1"><Plus className="w-4 h-4" /> Add dish</button>
-            <button onClick={() => setCatSheet(cat)} className="rs-btn glass-strong text-[14px] flex items-center justify-center gap-1.5 col-span-2 md:col-span-1"><Pencil className="w-4 h-4" /> Edit category</button>
-            <button onClick={() => setCatSheet('new')} className="rs-btn glass-strong text-[14px] flex items-center justify-center gap-1.5"><Plus className="w-4 h-4" /><span className="md:hidden">New</span><span className="hidden md:inline">New category</span></button>
+            {!showAll && <button onClick={() => setCatSheet(cat)} className="rs-btn glass-strong text-[14px] flex items-center justify-center gap-1.5 col-span-2 md:col-span-1"><Pencil className="w-4 h-4" /> Edit category</button>}
+            <button onClick={() => setCatSheet('new')} className={`rs-btn glass-strong text-[14px] flex items-center justify-center gap-1.5 ${showAll ? 'col-span-3 md:col-span-1' : ''}`}><Plus className="w-4 h-4" /><span className="md:hidden">New</span><span className="hidden md:inline">New category</span></button>
           </div>
 
-          {!list.length && <div className="glass rounded-[26px] p-8 text-center mt-4"><h3 className="text-[18px] font-bold">No dishes in {cat.name}</h3><p className="mt-2 text-[15px] text-[#555]">Tap “Add dish” to create the first one.</p></div>}
+          {!list.length && <div className="glass rounded-[26px] p-8 text-center mt-4"><h3 className="text-[18px] font-bold">{showAll ? 'No dishes yet' : `No dishes in ${cat.name}`}</h3><p className="mt-2 text-[15px] text-[#555]">Tap “Add dish” to create the first one.</p></div>}
 
           <ul className="mt-4 grid gap-3 lg:grid-cols-2">
             {list.map((d, i) => {
@@ -166,15 +175,16 @@ export function MenuScreen({ slug }: { slug: string }) {
                     <div className="min-w-0 flex-1">
                       <button onClick={() => setDishSheet(d)} className="block w-full text-left text-[16px] font-semibold leading-snug break-words line-clamp-2">{d.data.name}</button>
                       <div className="flex items-center gap-3 mt-0.5"><PriceEdit d={d} onSave={(n) => m.saveDish(d, { name: d.data.name, short_description: d.data.short_description || '', price: n, category_id: d.category_id, diet: dietOf(d.data), spice_level: d.data.spice_level ?? 0, image_url: d.data.image_url || '' })} /><Diet d={dietOf(d.data)} /></div>
+                      {showAll && <p className="text-[12.5px] text-[#777] mt-0.5 truncate">{cats.find((c) => c.id === d.category_id)?.name}</p>}
                     </div>
                   </div>
                   <div className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2 items-center">
                     <button aria-pressed={out} onClick={() => m.setSoldOut(d, !out)} className={`min-h-[44px] rounded-full text-[14px] font-semibold ${out ? 'bg-[#141414] text-white' : 'glass-strong'}`}>{out ? 'Sold out' : 'Available'}</button>
                     <button aria-pressed={hidden} onClick={() => m.setHidden(d, !hidden)} className={`min-h-[44px] rounded-full text-[14px] font-semibold ${hidden ? 'bg-[#141414] text-white' : 'glass-strong'}`}>{hidden ? 'Hidden' : 'Shown'}</button>
-                    <span className="flex">
+                    {showAll ? <span className="w-2" /> : <span className="flex">
                       <button disabled={i === 0} onClick={() => m.swapDish(d, list[i - 1])} aria-label={`Move ${d.data.name} up`} className="w-11 h-11 rounded-full flex items-center justify-center disabled:opacity-30"><ChevronUp className="w-5 h-5" /></button>
                       <button disabled={i === list.length - 1} onClick={() => m.swapDish(d, list[i + 1])} aria-label={`Move ${d.data.name} down`} className="w-11 h-11 rounded-full flex items-center justify-center disabled:opacity-30"><ChevronDown className="w-5 h-5" /></button>
-                    </span>
+                    </span>}
                   </div>
                 </li>
               );
@@ -183,9 +193,9 @@ export function MenuScreen({ slug }: { slug: string }) {
         </>
       )}
 
-      {picker && cat && <Picker cats={cats} cat={cat} count={count} onPick={(c) => setCatId(c.id)} onClose={() => setPicker(false)} />}
+      {picker && cat && <Picker cats={cats} cat={cat} all={showAll} total={m.dishes.length} count={count} onPick={pickCat} onAll={() => setShowAll(true)} onClose={() => setPicker(false)} />}
       {dishSheet && cat && <DishSheet dish={dishSheet === 'new' ? null : dishSheet} cats={cats} defaultCat={cat.id} m={m} onClose={() => setDishSheet(null)} />}
-      {catSheet && <CatSheet cat={catSheet === 'new' ? null : catSheet} m={m} onClose={() => setCatSheet(null)} onDeleted={() => setCatId(null)} />}
+      {catSheet && <CatSheet cat={catSheet === 'new' ? null : catSheet} m={m} onClose={() => setCatSheet(null)} onDeleted={() => { setCatId(null); setShowAll(true); }} />}
     </div>
   );
 }
