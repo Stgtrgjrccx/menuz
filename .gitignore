@@ -34,3 +34,11 @@ chrome/
 dist-combined/
 dist-restaurant
 dist-floor-demo
+
+# Build caches and local test output (never commit these)
+.vite/
+*.tsbuildinfo
+master_portal_*.png
+dist-combined
+dist-restaurant
+test.pdf

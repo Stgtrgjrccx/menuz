@@ -16,10 +16,10 @@ import { useRestaurantStore, isValidRestaurantRecord } from '../../store/restaur
 import { getCustomerSiteUrl, IS_OWNER_SITE } from '../../config/siteMode';
 
 export const HqNavbar: React.FC = () => {
-  const navigate = useNavigate();
   const location = useLocation();
 
-  // Omit HQ navbar when viewing dedicated full-screen pages like Diner Menu or Executive Pitch Deck
+  // Omit HQ navbar when viewing dedicated full-screen pages like Diner Menu or Executive Pitch Deck.
+  // (Decided here, in a wrapper, so the bar's own hooks always run in the same order.)
   if (
     location.pathname === '/pitch' ||
     location.pathname.startsWith('/r/') ||
@@ -27,6 +27,12 @@ export const HqNavbar: React.FC = () => {
   ) {
     return null;
   }
+  return <HqNavbarBar />;
+};
+
+const HqNavbarBar: React.FC = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const notifications = useRestaurantStore((state) => state.notifications);
   const markNotificationRead = useRestaurantStore((state) => state.markNotificationRead);
