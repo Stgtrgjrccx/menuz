@@ -121,14 +121,36 @@ export function useFloor(slug: string | null) {
   };
 
   // ---- tables and codes ----
-  const addTable = async (t: { label: string; section: string; capacity: number }) => {
-    const id = `tbl-${slug}-${Date.now().toString(36)}`;
-    const { error: e } = await sb.from('dining_tables').insert({ id, restaurant_id: slug, label: t.label, section: t.section, capacity: t.capacity, sort_order: tables.length + 1 });
+  /** What the owner picked for shape and size, as the table's saved "layout" (merged with anything already there). */
+  const layoutWith = (old: unknown, d: { shape?: string; size?: string }) => {
+    const base = { ...((old as Record<string, unknown>) || {}) };
+    if (d.shape) base.shape = d.shape;
+    if (d.size === 'auto') delete base.size; else if (d.size) base.size = d.size;
+    return base;
+  };
+  const addTables = async (count: number, t: { section: string; capacity: number; shape?: string; size?: string }) => {
+    const nums = tables.map((x) => parseInt((x.label.match(/^table\s*(\d+)$/i) || [])[1] || '0', 10));
+    const start = Math.max(tables.length, ...nums, 0) + 1;
+    const top = Math.max(0, ...tables.map((x) => x.sort_order || 0));
+    const stamp = Date.now().toString(36);
+    const rows = Array.from({ length: count }, (_, i) => ({
+      id: `tbl-${slug}-${stamp}-${i}`, restaurant_id: slug, label: `Table ${start + i}`, section: t.section, capacity: t.capacity,
+      sort_order: top + i + 1, layout: layoutWith({}, t),
+    }));
+    const { error: e } = await sb.from('dining_tables').insert(rows);
     if (e) { setError(e.message); return false; }
     await load(); return true;
   };
-  const saveTable = async (id: string, t: { label: string; section: string; capacity: number }) => {
-    const { error: e } = await sb.from('dining_tables').update(t).eq('id', id);
+  const addTable = async (t: { label: string; section: string; capacity: number; shape?: string; size?: string }) => {
+    const id = `tbl-${slug}-${Date.now().toString(36)}`;
+    const { error: e } = await sb.from('dining_tables').insert({ id, restaurant_id: slug, label: t.label, section: t.section, capacity: t.capacity, sort_order: tables.length + 1, layout: layoutWith({}, t) });
+    if (e) { setError(e.message); return false; }
+    await load(); return true;
+  };
+  const saveTable = async (id: string, t: { label: string; section: string; capacity: number; shape?: string; size?: string }) => {
+    const old = tables.find((x) => x.id === id)?.layout;
+    const { shape, size, ...rest } = t;
+    const { error: e } = await sb.from('dining_tables').update({ ...rest, layout: layoutWith(old, { shape, size }) }).eq('id', id);
     if (e) { setError(e.message); return false; }
     await load(); return true;
   };
@@ -153,5 +175,5 @@ export function useFloor(slug: string | null) {
     await load(); return data as string;
   };
 
-  return { me: me.current, plan, team, approve, decline, setWaiter, moveParty, joinTables, splitTable, closeTable, tableReady, reserve, unreserve, saveFloor, renameZone, deleteZone, addTable, saveTable, deleteTable, rotateCode, tables, orders, loading, error, now, live, reload: load, ackWaiter, seat, askBill, freeTable, moveOrder, clearError: () => setError(null) };
+  return { me: me.current, plan, team, approve, decline, setWaiter, moveParty, joinTables, splitTable, closeTable, tableReady, reserve, unreserve, saveFloor, renameZone, deleteZone, addTable, addTables, saveTable, deleteTable, rotateCode, tables, orders, loading, error, now, live, reload: load, ackWaiter, seat, askBill, freeTable, moveOrder, clearError: () => setError(null) };
 }
