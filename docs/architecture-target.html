@@ -65,6 +65,25 @@ code{background:#f1ede3;padding:1px 6px;border-radius:6px;font-size:13.5px}
 <div class="card"><h3>Reliability and record</h3><p>Retries with backoff, a dead-letter queue for failures, delivery status from the providers, rate limits, and a log of every message sent. This is also what lets the owner's one-tap WhatsApp flow become fully automatic per restaurant later.</p></div>
 </div>
 
+<h2>Discover: NFC tags and BLE beacons</h2>
+<p class="sub">Two different jobs, so two different tools. Both feed the same Discovery Service in the backend.</p>
+<table>
+<tr><th></th><th>NFC tag (tap)</th><th>BLE beacon (passing by)</th></tr>
+<tr><td><b>Guest does</b></td><td>Taps their phone on a sticker or table piece</td><td>Nothing; the phone notices the venue nearby</td></tr>
+<tr><td><b>Works in</b></td><td>The web app today. The tag holds a link; iPhone XS and newer and Android open it with no app</td><td>A native app only (we already have Capacitor in the repo). A website cannot scan beacons on iPhone</td></tr>
+<tr><td><b>Background alerts</b></td><td>No, the guest must tap</td><td>iPhone: needs "Always" location permission, up to 20 venues per app. Android: Bluetooth and background-location permissions</td></tr>
+<tr><td><b>Cost</b></td><td>About ₹30 to ₹100 per tag</td><td>About ₹500 to ₹1,500 per beacon, plus batteries</td></tr>
+<tr><td><b>Trust</b></td><td>Use NTAG 424 DNA tags: each tap carries a signed, one-time code, so a copied tag cannot be replayed</td><td>Beacon IDs can be copied, so use them only to suggest a venue, never to give a reward</td></tr>
+<tr><td><b>Best for</b></td><td>"Discover this restaurant", check-in, the unique table piece</td><td>"You are near Le Plaisir" notifications</td></tr>
+</table>
+<p></p>
+<div class="grid g2">
+<div class="card"><h3>Discovery Service (new, in the cluster)</h3><p>Holds the registry of tags and beacons (which venue, which table, which ID). Checks the signed NFC taps. Receives "beacon seen" events from the native app. Publishes <code>NfcTapped</code> and <code>BeaconSeen</code> to the broker.</p></div>
+<div class="card"><h3>How it connects</h3><p>Discovery Service → broker → Notification Service sends the "you are near…" push (FCM / APNs). Phone alerts are push or local notifications, not WhatsApp or SMS.</p></div>
+</div>
+<p></p>
+<div class="note"><b>Honest limits.</b> Passive "passing by" alerts only reach guests who installed the native app and allowed always-on location, so expect a small share of guests at first. Apple Wallet cards can also wake on an iBeacon, but only on iPhone. Because of this, NFC comes first: it works today and gives the wow moment on the table. BLE follows with the native app.</div>
+
 <h2>What changes compared with today</h2>
 <table>
 <tr><th>Today</th><th>Target</th></tr>
@@ -81,7 +100,7 @@ code{background:#f1ede3;padding:1px 6px;border-radius:6px;font-size:13.5px}
 <div class="card"><b>Phase 0 · now</b><p>Launch on the current system. Move the SQL into migration files in the repo. Upgrade Supabase for backups.</p></div>
 <div class="card"><b>Phase 1</b><p>.NET solution, Dockerfile, CI, a staging cluster, health checks. First endpoints: birthday queue, the Notification Service and the scheduled sender. Validate Supabase sign-in tokens in .NET so nobody has to sign in again.</p></div>
 <div class="card"><b>Phase 2</b><p>Move orders, guests, prizes and customers behind the API one area at a time, each with tests. Add SignalR; retire Supabase Realtime.</p></div>
-<div class="card"><b>Phase 3</b><p>Wallet cards, WhatsApp Business and SMS verification through the Notification Service, payments. Retire <code>menuz-api</code> and the SQL-only logic. Consider moving off Supabase Postgres to a managed one.</p></div>
+<div class="card"><b>Phase 3</b><p>NFC tags (works in the web app) first, then the native app with BLE beacons. Wallet cards, WhatsApp Business and SMS verification through the Notification Service, payments. Retire <code>menuz-api</code> and the SQL-only logic. Consider moving off Supabase Postgres to a managed one.</p></div>
 </div>
 
 <h2>Honest notes</h2>
