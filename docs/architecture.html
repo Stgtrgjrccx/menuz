@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menuz architecture</title>
+<style>
+:root{--ink:#141414;--grey:#6b6b6b;--green:#2D4A3E;--orange:#F4511E;--line:#e6e1d6;--bg:#faf7f0;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:980px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:30px;margin:0 0 4px}h2{font-size:21px;margin:36px 0 10px}h3{font-size:16px;margin:0 0 6px}
+p.sub{color:var(--grey);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.grid{display:grid;gap:12px}.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#eef3ef;color:var(--green);margin:2px 4px 2px 0}
+.tag.o{background:#fde5dd;color:#b33a12}.tag.g{background:#eee;color:#555}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f3efe6;font-size:13px}
+tr:last-child td{border-bottom:0}
+svg{width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:18px}
+.note{background:#fff7e6;border:1px solid #f1d9a3;border-radius:14px;padding:12px 14px;font-size:14.5px}
+code{background:#f1ede3;padding:1px 6px;border-radius:6px;font-size:13.5px}
+ol{padding-left:20px;margin:6px 0}li{margin:3px 0}
+</style></head><body><main>
+<h1>Menuz architecture</h1>
+<p class="sub">Three apps, one shared server. Everything the guest and the restaurant see is stored in one Supabase project. Updated 22 Dec 2026.</p>
+
+<h2>The big picture</h2>
+<svg viewBox="0 0 960 520" role="img" aria-label="Architecture diagram" font-family="-apple-system,Segoe UI,Roboto,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b6b6b"/></marker></defs>
+<g font-size="13" fill="#141414">
+<text x="20" y="28" font-weight="700" font-size="14" fill="#6b6b6b">PEOPLE &amp; DEVICES</text>
+<rect x="20" y="40" width="270" height="62" rx="14" fill="#fde5dd" stroke="#f4511e"/><text x="34" y="66" font-weight="700">Guest's phone</text><text x="34" y="86" fill="#555">scans table QR, orders, plays, wins prizes</text>
+<rect x="345" y="40" width="270" height="62" rx="14" fill="#fde5dd" stroke="#f4511e"/><text x="359" y="66" font-weight="700">Restaurant team (phone / tablet)</text><text x="359" y="86" fill="#555">floor, orders, guests, customers, menu</text>
+<rect x="670" y="40" width="270" height="62" rx="14" fill="#eee" stroke="#999"/><text x="684" y="66" font-weight="700">Menuz HQ (parked)</text><text x="684" y="86" fill="#555">owner command centre for all venues</text>
+
+<text x="20" y="140" font-weight="700" font-size="14" fill="#6b6b6b">THE THREE APPS (static websites on Render)</text>
+<rect x="20" y="152" width="270" height="84" rx="14" fill="#eef3ef" stroke="#2D4A3E"/><text x="34" y="178" font-weight="700">Customer app</text><text x="34" y="198" fill="#555">menuz-8bha.onrender.com</text><text x="34" y="218" fill="#555">React · Mapbox · QR scanner</text>
+<rect x="345" y="152" width="270" height="84" rx="14" fill="#eef3ef" stroke="#2D4A3E"/><text x="359" y="178" font-weight="700">Restaurant app</text><text x="359" y="198" fill="#555">menuz-restaurant on Render</text><text x="359" y="218" fill="#555">React · live floor · Customers</text>
+<rect x="670" y="152" width="270" height="84" rx="14" fill="#f4f4f4" stroke="#999"/><text x="684" y="178" font-weight="700">HQ app</text><text x="684" y="198" fill="#555">menuz-hq on Render</text><text x="684" y="218" fill="#555">React (not in use yet)</text>
+
+<text x="20" y="280" font-weight="700" font-size="14" fill="#6b6b6b">THE SHARED SERVER: SUPABASE (project rlrgyouynsydtwvwtvxb)</text>
+<rect x="20" y="290" width="920" height="120" rx="16" fill="#fff" stroke="#2D4A3E" stroke-width="2"/>
+<rect x="34" y="304" width="170" height="92" rx="10" fill="#eef3ef"/><text x="46" y="328" font-weight="700">Auth</text><text x="46" y="348" fill="#555">email + password</text><text x="46" y="366" fill="#555">(Google, Apple later)</text>
+<rect x="214" y="304" width="210" height="92" rx="10" fill="#eef3ef"/><text x="226" y="328" font-weight="700">Postgres database</text><text x="226" y="348" fill="#555">restaurants, tables, orders,</text><text x="226" y="366" fill="#555">guests, prizes, birthdays</text>
+<rect x="434" y="304" width="170" height="92" rx="10" fill="#eef3ef"/><text x="446" y="328" font-weight="700">Rules &amp; functions</text><text x="446" y="348" fill="#555">row security + RPCs</text><text x="446" y="366" fill="#555">decide who sees what</text>
+<rect x="614" y="304" width="150" height="92" rx="10" fill="#eef3ef"/><text x="626" y="328" font-weight="700">Realtime</text><text x="626" y="348" fill="#555">live updates</text><text x="626" y="366" fill="#555">(WebSocket)</text>
+<rect x="774" y="304" width="152" height="92" rx="10" fill="#eef3ef"/><text x="786" y="328" font-weight="700">Storage + Edge</text><text x="786" y="348" fill="#555">photos, logos;</text><text x="786" y="366" fill="#555">quiz function</text>
+
+<text x="20" y="450" font-weight="700" font-size="14" fill="#6b6b6b">OUTSIDE SERVICES (Mapbox: called by the customer app. WhatsApp: opens on the owner's phone. GitHub: sends code to Render.)</text>
+<rect x="20" y="462" width="190" height="44" rx="12" fill="#fff" stroke="#999"/><text x="34" y="489">Google Gemini (quiz AI)</text>
+<rect x="225" y="462" width="190" height="44" rx="12" fill="#fff" stroke="#999"/><text x="239" y="489">Mapbox (maps, nearby)</text>
+<rect x="430" y="462" width="230" height="44" rx="12" fill="#fff" stroke="#999"/><text x="444" y="489">WhatsApp (owner's own app)</text>
+<rect x="675" y="462" width="265" height="44" rx="12" fill="#fff" stroke="#999"/><text x="689" y="489">GitHub → Render (auto deploy)</text>
+</g>
+<g stroke="#6b6b6b" stroke-width="1.6" fill="none" marker-end="url(#a)">
+<path d="M155 102V152"/><path d="M480 102V152"/><path d="M805 102V152"/>
+<path d="M155 236V290" marker-start="url(#a)"/><path d="M480 236V290" marker-start="url(#a)"/>
+<path d="M805 236V290" stroke-dasharray="5 4" marker-start="url(#a)"/>
+<path d="M850 396V428H115V462" stroke-dasharray="5 4"/>
+</g>
+<text x="165" y="262" font-size="11" fill="#6b6b6b">HTTPS + WebSocket</text><text x="490" y="262" font-size="11" fill="#6b6b6b">HTTPS + WebSocket</text>
+</svg>
+
+<h2>How the pieces talk to each other</h2>
+<div class="grid g2">
+<div class="card"><h3>1. App ↔ server (every screen)</h3><p>Each app is a static website. In the browser it uses the Supabase library (<code>supabase-js</code>) to call the server over HTTPS. It uses a <b>publishable key</b> (safe to be public); what you are allowed to do depends on who is signed in.</p></div>
+<div class="card"><h3>2. Rules live in the database</h3><p>Guests and staff never read tables directly. They call <b>functions</b> (RPCs) like <code>place_order</code>, <code>staff_customers</code>, <code>birthday_queue</code>. Each function checks the role first (guest, waiter, manager/owner, HQ). That is why a waiter can never see phone numbers.</p></div>
+<div class="card"><h3>3. Live updates</h3><p>The restaurant floor, guest list and a guest's prizes subscribe to <b>Realtime</b> (a WebSocket). When an order or prize changes, the other phone updates within about a second. A timer refreshes as a backup.</p></div>
+<div class="card"><h3>4. Table QR → customer app</h3><p>A table QR is a link: <code>…onrender.com/#/r/&lt;restaurant&gt;/menu?t=&lt;token&gt;</code>. The token proves which table it is. Changing a table's code stops the old printed code working.</p></div>
+<div class="card"><h3>5. AI quiz</h3><p>The restaurant app calls the <b>Edge Function</b> <code>generate-quiz</code> on Supabase. The function holds the Gemini key (never in the browser), asks Gemini for questions and returns them.</p></div>
+<div class="card"><h3>6. Birthday message</h3><p>The server decides who has a birthday today and builds the list. The owner taps Send: the app opens a <code>wa.me</code> link, so the message goes from the <b>owner's own WhatsApp</b> on their phone. Menuz only records "sent" and creates the same-day reward.</p></div>
+</div>
+
+<h2>Example: a guest orders, the kitchen sees it</h2>
+<div class="card"><ol>
+<li>Guest scans the table QR; the customer app reads the table token.</li>
+<li>Guest signs in; the app calls <code>guest_checkin</code> so the team can greet them.</li>
+<li>Guest places an order: the app calls <code>place_order</code> over HTTPS; the function checks the table token and saves the order.</li>
+<li>Postgres announces the new row on Realtime; the restaurant app's floor screen updates and chimes.</li>
+<li>The team moves it to Cooking → Ready → Served; the guest's phone follows through the same channel.</li>
+</ol></div>
+
+<h2>Tool stack</h2>
+<table>
+<tr><th>Layer</th><th>What we use</th><th>Why</th></tr>
+<tr><td>Front end</td><td>React 18, TypeScript, Vite 6, Tailwind CSS 3, React Router (hash links), Zustand, Framer Motion, lucide icons</td><td>One codebase, three builds (customer, restaurant, HQ)</td></tr>
+<tr><td>Look &amp; feel</td><td>Liquid Glass styles (<code>.glass</code>, <code>.rs-btn</code>)</td><td>Same look across apps</td></tr>
+<tr><td>Maps &amp; QR</td><td>Mapbox GL, <code>qrcode</code> (make codes), <code>jsqr</code> (read/check codes), Three.js (3D bits)</td><td>Nearby venues, table QR</td></tr>
+<tr><td>Server</td><td>Supabase: Postgres, Auth, Realtime, Storage, Edge Functions (Deno)</td><td>No servers for us to run; free tier for now</td></tr>
+<tr><td>AI</td><td>Google Gemini through an Edge Function</td><td>Quiz questions</td></tr>
+<tr><td>Hosting</td><td>Render static sites (<code>Menuz</code>, <code>menuz-restaurant</code>, <code>menuz-hq</code>)</td><td>Auto-deploys when <code>main</code> changes on GitHub</td></tr>
+<tr><td>Code &amp; releases</td><td>GitHub (<code>Stgtrgjrccx/menuz</code>): branch → pull request → squash merge to <code>main</code></td><td>Each merge deploys</td></tr>
+<tr><td>Testing</td><td>Plain TypeScript tests run with <code>tsx</code>, Playwright for screenshots, a scratch Postgres for SQL checks</td><td>Check before it goes live</td></tr>
+<tr><td>Phone apps (later)</td><td>Capacitor (Android / iOS), an Expo folder in <code>mobile/</code></td><td>Not the launch path</td></tr>
+</table>
+
+<h2>Who can do what</h2>
+<table>
+<tr><th>Person</th><th>Can</th><th>Cannot</th></tr>
+<tr><td>Guest</td><td>Browse, order, play, see own prizes, edit own phone and birthday</td><td>See other guests' details</td></tr>
+<tr><td>Waiter (staff)</td><td>Floor, orders, guest cards, mark prizes used, add a guest's birthday</td><td>Customers screen, phone numbers, birthday settings</td></tr>
+<tr><td>Manager / owner</td><td>Everything above, plus Customers, birthday message, reward and sending</td><td>Another restaurant's data</td></tr>
+<tr><td>HQ admin</td><td>Every restaurant</td><td>—</td></tr>
+</table>
+
+<h2>Honest notes</h2>
+<div class="note"><b>Older layer still in the repo.</b> <code>render.yaml</code> and <code>server.js</code> still describe an older Express + SQLite server (<code>menuz-api</code>) and a sync layer that the HQ app and parts of the customer app still import. The live guest, order, prize and birthday features use Supabase only. We should confirm whether that older server is still running and retire it so there is one source of truth.</div>
+<p></p>
+<div class="note"><b>Not built yet:</b> Google and Apple sign-in, phone-number SMS check, wallet card (Apple and Google Wallet), automatic WhatsApp sending through a business provider, paid Supabase plan. Each is a later add-on that fits this same structure.</div>
+</main></body></html>
