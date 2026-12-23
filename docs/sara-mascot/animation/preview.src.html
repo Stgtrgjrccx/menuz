@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sara in motion</title>
+<style>
+:root{--cream:#F5F1E8;--ink:#141414;--mute:#5F5B53;--line:#E3DDCF;--orange:#C93C0E;--green:#2D4A3E}
+*{box-sizing:border-box;margin:0}
+body{background:var(--cream);color:var(--ink);font:400 16px/1.45 Rubik,"Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1120px;min-height:100vh;margin:auto;padding:32px 24px;display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:56px;align-items:center}
+.stage{display:flex;flex-direction:column;align-items:center}
+.stage canvas{width:min(100%,460px);aspect-ratio:1;display:block}
+.what{min-height:48px;text-align:center;color:var(--mute);max-width:36ch;margin:4px 0 20px;text-wrap:balance}
+.states{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.states button{min-height:44px;padding:0 18px;border-radius:22px;background:#fff;border:1px solid var(--line);font-weight:500;transition:background .15s,color .15s}
+.states button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+:focus-visible{outline:3px solid #2F7A4F;outline-offset:2px}
+.side{display:flex;flex-direction:column;align-items:center;gap:14px}
+.phone{position:relative;width:100%;max-width:372px;height:720px;background:#FBF9F4;border-radius:40px;border:7px solid var(--ink);overflow:hidden}
+.phone>canvas{position:absolute;z-index:6;aspect-ratio:1;transition:left .7s cubic-bezier(.3,1.1,.4,1),top .7s cubic-bezier(.3,1.1,.4,1),width .7s cubic-bezier(.3,1.1,.4,1);pointer-events:none}
+.hdr{position:absolute;inset:0 0 auto;height:86px;background:#fff;border-bottom:1px solid var(--line);padding:24px 16px 0 88px;opacity:0;transition:opacity .4s .25s}
+.hdr b{display:block;font-weight:600;font-size:17px;line-height:1.2}.hdr span{font-size:13px;color:var(--mute)}
+.hi{position:absolute;inset:404px 28px auto;text-align:center;transition:opacity .25s}
+.hi b{display:block;font-size:26px;font-weight:600;line-height:1.2;margin-bottom:8px}.hi span{color:var(--mute)}
+.log{position:absolute;inset:86px 0 0;padding:18px 16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:264px;padding:11px 15px;border-radius:18px;font-size:15px;animation:in .3s cubic-bezier(.2,.8,.3,1)}
+.m.s{background:#fff;border:1px solid var(--line);align-self:flex-start;border-top-left-radius:5px}
+.m.u{background:var(--green);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
+.dish{align-self:flex-start;width:264px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 13px 13px 16px;display:flex;align-items:center;justify-content:space-between;animation:in .3s cubic-bezier(.2,.8,.3,1)}
+.dish b{display:block;font-weight:600;font-size:15px}.dish small{color:var(--mute);font-size:13px}
+.add{min-width:84px;height:40px;border-radius:20px;background:var(--orange);color:#fff;font-weight:600;font-size:14px;display:grid;place-items:center;transition:background .2s,transform .15s}
+.add.hit{transform:scale(.93)}.add.ok{background:var(--green)}
+.dots{display:flex;gap:5px;padding:16px}.dots i{width:7px;height:7px;border-radius:50%;background:#8CBFA6;animation:dot 1.1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+.veil{position:absolute;inset:0;z-index:5;background:rgba(20,20,20,.42);opacity:0;pointer-events:none;transition:opacity .3s}
+.pop{position:absolute;left:20px;right:20px;top:270px;z-index:5;background:#fff;border-radius:26px;padding:92px 22px 20px;text-align:center;opacity:0;transform:translateY(24px);transition:opacity .3s,transform .45s cubic-bezier(.2,.9,.3,1);pointer-events:none}
+.pop p{margin-bottom:18px}.pop div{height:50px;border-radius:25px;background:var(--orange);color:#fff;font-weight:600;display:grid;place-items:center}.pop small{display:block;margin-top:14px;font-size:14px;color:var(--mute)}
+.chat .hdr{opacity:1}.chat .hi{opacity:0}.ask .veil{opacity:1}.ask .pop{opacity:1;transform:none}
+.replay{min-height:44px;padding:0 16px;color:var(--green);font-weight:500;text-decoration:underline;text-underline-offset:4px}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+@keyframes dot{0%,60%,100%{transform:none}30%{transform:translateY(-5px)}}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:40px;padding:20px 16px}.stage canvas{width:min(100%,340px)}}
+@media(prefers-reduced-motion:reduce){*,.phone>canvas{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<section class="stage" aria-label="Sara's animations">
+  <canvas id="big" role="img" aria-label="Sara, a mint green jelly character"></canvas>
+  <p class="what" id="what" aria-live="polite"></p>
+  <div class="states" id="states"></div>
+</section>
+<section class="side" aria-label="Sara in the chat">
+  <div class="phone" id="phone">
+    <div class="hdr"><b>Sara</b><span>Your digital host, Table 4</span></div>
+    <div class="hi"><b>Good evening, Rahul</b><span>I'm Sara, your host tonight.</span></div>
+    <div class="log" id="log"></div>
+    <div class="veil"></div>
+    <div class="pop"><p>I'd like our waiter to help with this, so you can be completely sure.</p><div>Call the waiter</div><small>Keep chatting</small></div>
+    <canvas id="small" aria-hidden="true"></canvas>
+  </div>
+  <button class="replay" id="replay">Replay the chat</button>
+</section>
+</main>
+<script>/*ENGINE*/</script>
+<script>
+const LAYERS=/*LAYERS*/{};
+const INFO={
+  idle:['Resting','Breathes, blinks and glances around while the diner reads the menu.'],
+  hello:['Hello','A small hop and a sway when the diner opens the chat.'],
+  thinking:['Thinking','Looks up while she works out an answer.'],
+  talking:['Talking','Speaks while her reply appears.'],
+  delighted:['Item added','A happy bounce when the diner taps Add.'],
+  waiter:['Call the waiter','Leans in, calm and caring, when she is not sure.']};
+const $=id=>document.getElementById(id), B={};
+for(const k in INFO){const b=document.createElement('button');b.textContent=INFO[k][0];b.onclick=()=>big.play(k);$('states').append(b);B[k]=b}
+const big=new SaraMascot($('big'),LAYERS,{onstate:s=>{for(const k in B)B[k].setAttribute('aria-pressed',k===s);$('what').textContent=INFO[s][1]}});
+big.ready.then(()=>big.play('hello'));
+
+const phone=$('phone'),log=$('log'),cv=$('small');
+const spot=(w,l,t)=>{cv.style.width=w+'px';cv.style.left=l+'px';cv.style.top=t+'px'};
+const big0=()=>spot(290,(phone.clientWidth-290)/2,108);
+big0();
+const mini=new SaraMascot(cv,LAYERS,{seed:23});
+let run=0;
+async function chat(){
+  const me=++run, wait=ms=>new Promise((ok)=>setTimeout(()=>{if(me===run)ok()},ms));
+  const put=(c,h)=>{const e=document.createElement('div');e.className=c;e.innerHTML=h;log.append(e);return e};
+  const say=async(text,think=1300)=>{
+    mini.play('thinking');const d=put('m s dots','<i></i><i></i><i></i>');await wait(think);d.remove();
+    mini.play('talking');const e=put('m s',''),w=text.split(' ');
+    for(let i=0;i<w.length;i++){e.textContent=w.slice(0,i+1).join(' ');await wait(75)}
+    mini.play('idle')};
+  phone.className='phone';log.innerHTML='';big0();await wait(350);
+  mini.play('hello');await wait(2900);
+  phone.classList.add('chat');spot(78,8,4);await wait(800);
+  await say('Last time you loved the Butter Chicken. We make a lovely one here too. Shall I add it?',900);await wait(700);
+  put('m u','Yes please');await wait(500);
+  await say('Good choice. It is rich, so a cold Masala Chaas goes beautifully with it.');await wait(150);
+  const d=put('dish','<div><b>Masala Chaas</b><small>₹120</small></div><span class="add">Add</span>'),a=d.querySelector('.add');await wait(1500);
+  a.classList.add('hit');await wait(140);a.className='add ok';a.textContent='Added';mini.play('delighted');await wait(2500);
+  put('m u','Is the paneer free of nuts?');await wait(500);
+  mini.play('thinking');const t=put('m s dots','<i></i><i></i><i></i>');await wait(1500);t.remove();
+  phone.classList.add('ask');spot(190,(phone.clientWidth-190)/2,176);mini.play('waiter');await wait(5200);
+  chat();
+}
+$('replay').onclick=chat; mini.ready.then(chat);
+</script></body></html>

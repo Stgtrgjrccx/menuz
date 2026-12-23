@@ -21,7 +21,7 @@ Soft, warm, professional, personal. Short messages, no lists of bullet points in
 
 ### Look: the mascot
 
-Sara has a mascot, chosen by the owner: a mint-green translucent jelly dome with large glossy eyes, lashes, blush and a small smile (`docs/sara-mascot/sara-final.png`). It is one character with one look in every restaurant, so diners recognise her everywhere (her memory of a diner spans restaurants). It appears as the chat avatar, the greeting, and above the call-waiter popup. Mockup: `docs/sara-mascot/chat-mockup.png`. Still to produce: a transparent-background version and a small set of expressions (happy, thinking, waving, apologetic).
+Sara has a mascot, chosen by the owner: a mint-green translucent jelly dome with large glossy eyes, lashes, blush and a small smile (`docs/sara-mascot/sara-final.png`). It is one character with one look in every restaurant, so diners recognise her everywhere (her memory of a diner spans restaurants). It appears as the chat avatar, the greeting, and above the call-waiter popup. Mockup: `docs/sara-mascot/chat-mockup.png`. Transparent version: `docs/sara-mascot/sara-transparent.png`. Motion prototype (awaiting owner approval): `docs/sara-mascot/animation/`, with six states tied to the chat: resting, hello, thinking (reply loading), talking (reply appearing), item added, call the waiter. She holds still for diners who have reduced motion switched on.
 
 ## 4. Reply format
 
