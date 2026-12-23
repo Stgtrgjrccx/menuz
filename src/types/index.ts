@@ -394,6 +394,8 @@ export interface Order {
   tax_amount: number;
   total_amount: number;
   customer_notes?: string;
+  /** The server's id, once the restaurant has received the order. */
+  server_id?: string;
   /** Who ordered: the diner's profile id (built from their mobile number) and first name. */
   diner_id?: string;
   diner_name?: string;

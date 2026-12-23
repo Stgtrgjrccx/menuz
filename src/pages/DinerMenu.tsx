@@ -312,6 +312,7 @@ export const DinerMenu: React.FC = () => {
   };
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [waiterCalled, setWaiterCalled] = useState(false);
+  const waiterAsking = useRef(false);
   const [waiterToast, setWaiterToast] = useState<string | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const savedNow = useSaved();
@@ -576,12 +577,17 @@ export const DinerMenu: React.FC = () => {
       }));
   }, [currentRestCategories, filteredDishes, selectedCategory]);
 
-  const handleCallWaiter = () => {
+  const handleCallWaiter = async () => {
     const restId = restaurant?.id || '';
     const tblId = activeTable?.id || 'tbl-01';
     const tblLabel = activeTable?.label || 'Table 1';
+    if (waiterAsking.current) return;
+    waiterAsking.current = true;
+    // Only say so once the restaurant really has the call. If it fails, the guest is told to wave instead.
+    const told = !activeTable?.public_token || await callWaiterOnServer(targetRestaurant.slug, activeTable.public_token);
+    waiterAsking.current = false;
+    if (!told) return;
     callWaiter(restId, tblId, tblLabel);
-    if (activeTable?.public_token) callWaiterOnServer(targetRestaurant.slug, activeTable.public_token);
     setWaiterCalled(true);
     setWaiterToast(`🛎️ Waiter alerted for ${tblLabel}! A team member is heading to your table.`);
     setTimeout(() => setWaiterToast(null), 4500);
@@ -1540,13 +1546,15 @@ export const DinerMenu: React.FC = () => {
       )}
 
       {/* AI Assistant Drawer */}
-      {saraTrial && (
+      {saraTrial && tableCheck.status !== 'checking' && (
         <React.Suspense fallback={null}>
         <SaraChat
           slug={targetRestaurant.slug}
           restaurantId={targetRestaurant.id}
           restaurantName={targetRestaurant.name || ''}
           raised={totalCartCount > 0}
+          table={scannedTable?.public_token ? { token: scannedTable.public_token, label: scannedTable.label } : null}
+          onReview={() => setIsCartOpen(true)}
         />
         </React.Suspense>
       )}

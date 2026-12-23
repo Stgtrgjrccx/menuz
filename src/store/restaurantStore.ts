@@ -1333,7 +1333,8 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
           const lines = newOrder.items.map((it) => ({ id: it.menu_item_id, qty: it.quantity }));
           const slug = currentRest.slug;
           const token = currentTable.public_token;
-          import('../lib/serverSync').then((m) => m.sendOrderToServer(slug, token, lines, notes || state.customerNotes));
+          import('../lib/serverSync').then((m) => m.sendOrderToServer(slug, token, lines, notes || state.customerNotes))
+            .then((serverId) => { if (serverId) set((s) => ({ orders: s.orders.map((o) => (o.id === orderId ? { ...o, server_id: serverId } : o)) })); });
         }
 
         return newOrder;

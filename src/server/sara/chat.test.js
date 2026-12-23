@@ -243,3 +243,36 @@ test('a declined dish asked for again by its everyday name comes back', async ()
   const { json } = await run(body({ message: 'actually show me the sourdough bread again', declined: [BREAD], declineCount: 1 }), model(reply({ text: 'Here it is.', cards: [{ dishId: BREAD, reason: 'Warm.' }] })));
   assert.equal(json.source, 'model');
 });
+
+// Real tables
+test('served, but only a drink so far: she stays quiet and does not use the model', async () => {
+  let asked = 0;
+  const { json } = await run(body({ message: undefined, moment: 'served', served: [id('x17')], cart: [{ id: id('x17'), qty: 1 }, { id: PASTA, qty: 1 }] }), async () => { asked++; return ''; });
+  assert.deepEqual([json.text, json.cards, asked], ['', [], 0]);
+});
+test('served with a main course: dessert is offered', async () => {
+  const { json } = await run(body({ message: undefined, moment: 'served', served: [PASTA], cart: [{ id: PASTA, qty: 1 }] }), model(voice('4')));
+  assert.equal(json.cards.length, 1);
+});
+test('she is told which dishes the guest has already sent', async () => {
+  let system = '';
+  await run(body({ message: 'tell me about the soup', cart: [{ id: BREAD, qty: 1 }, { id: PASTA, qty: 1, sent: true }] }), async (m) => { system = m[0].content; return reply({ text: 'It is warming.' }); });
+  assert.match(system, /In their order, not sent yet: Sourdough Cheese Bread\./);
+  assert.match(system, /Already sent by the guest: Three Cheese White Pasta\./);
+});
+const SENT = [{ id: PASTA, qty: 1, sent: true }];
+for (const message of ['did my order go through?', 'has the kitchen got my order?', 'where is my food', 'how long will my pasta take?', 'is my order ready', "we've been waiting for 30 minutes", 'when will the food come', 'order status?'])
+  test(`order progress is never guessed: ${message}`, async () => {
+    const m = model(reply({ text: 'It is with the kitchen.' }));
+    const sent = (await run(body({ message, cart: SENT }), m)).json;
+    assert.equal(sent.callWaiter, true);
+    assert.match(sent.text, /can't see the kitchen/);
+    assert.equal(m.calls.length, 0);
+  });
+test('asked about an order that was never sent, she says so', async () => {
+  const { json } = await run(body({ message: 'has the kitchen got my order?', cart: [{ id: PASTA, qty: 1 }] }), model(reply()));
+  assert.equal(json.callWaiter, false);
+  assert.match(json.text, /hasn't been sent yet/);
+});
+for (const message of ['what goes with my order', 'can I see the desserts while waiting', 'how long have you been open?', 'add it to my order', 'I am ready to order', 'where is the soup on the menu'])
+  test(`not a question about progress: ${message}`, async () => assert.equal((await run(body({ message, cart: SENT }), model(reply()))).json.source, 'model'));

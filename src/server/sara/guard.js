@@ -11,7 +11,7 @@ const HUMAN = [
 ];
 const ADDED = /\b(I've|I have|I'll|I will|we've|has been|have been)\b[^.!?]{0,12}\b(add(ed)?|ordered|booked|placed)\b|consider it done|\b(it's|that's|is|are) (now )?in your order|\btold the (kitchen|chef)|\basked the (waiter|kitchen|staff|team)|\border (is|has been) (confirmed|placed)|^\W*(all )?(done|added)\b/i;
 
-const COOKING = /\bon (its|the|their) way\b|\bbeing (made|prepared|cooked)\b|\bcoming right up\b|\b(get|getting) (that|it|this) (started|ready)\b|\bwhile you wait\b/i;
+const COOKING = /\bon (its|the|their) way\b|\bbeing (made|prepared|cooked)\b|\bcoming right up\b|\b(get|getting) (that|it|this) (started|ready)\b|\bwhile you wait\b|\b(with|in|to|at) the kitchen\b|\bthe kitchen (has|have|got|is|knows)\b/i;
 
 const core = (dish) => dish.name.toLowerCase().split(/ with | \(/)[0].split(/\s+/).slice(-2).join(' ');
 /** True when text names the dish, in full or the short way people say it ("panna cotta"). */

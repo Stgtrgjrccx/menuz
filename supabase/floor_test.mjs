@@ -1,5 +1,6 @@
 // Runs every Menuz server part on an in-memory Postgres with small stand-ins for Supabase,
-// then exercises the part 9 floor functions end to end.
+// then exercises the floor functions (part 9) and the guest's own order status (part 10) end to end.
+// Run: npm i --no-save @electric-sql/pglite && node supabase/floor_test.mjs supabase
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'fs';
 const dir = process.argv[2];
@@ -21,13 +22,14 @@ create publication supabase_realtime;
 `);
 
 const files = ['menuz_server.sql', 'menuz_server_2.sql', 'menuz_server_3.sql', 'menuz_server_4.sql', 'menuz_server_5.sql',
-  'menuz_server_6.sql', 'menuz_server_7.sql', 'menuz_server_8.sql', 'menuz_server_9.sql'];
+  'menuz_server_6.sql', 'menuz_server_7.sql', 'menuz_server_8.sql', 'menuz_server_9.sql', 'menuz_server_10.sql'];
 for (const f of files) {
   try { await ex(fs.readFileSync(`${dir}/${f}`, 'utf8')); console.log('ran', f); }
-  catch (e) { console.log('FAILED', f, e.message); if (f.endsWith('9.sql')) process.exit(1); }
+  catch (e) { console.log('FAILED', f, e.message); if (/_(9|10)\.sql$/.test(f)) process.exit(1); }
 }
 // part 9 must also be safe to run twice
 await ex(fs.readFileSync(`${dir}/menuz_server_9.sql`, 'utf8')); console.log('ran part 9 again: ok');
+await ex(fs.readFileSync(`${dir}/menuz_server_10.sql`, 'utf8')); console.log('ran part 10 again: ok');
 
 const W = '11111111-1111-1111-1111-111111111111', G = '22222222-2222-2222-2222-222222222222', X = '33333333-3333-3333-3333-333333333333';
 const as = (u) => ex(`select set_config('test.uid', '${u || ''}', false)`);
@@ -120,6 +122,47 @@ ok((await one(`select public.staff_save_floor('cafe','{"width":12,"height":8}'::
 ok((await tbl('t1')).layout.x === 2, 'table position saved');
 await as(X);
 ok((await one(`select public.staff_save_floor('cafe','{}'::jsonb,null)`)) === false, 'stranger cannot save plan');
+
+// 13. a phone sees how far its own orders are, and nothing else
+await ex(`insert into public.dining_tables (id, restaurant_id, label, token) values ('t5','cafe','T5','tok5'), ('t6','cafe','T6','tok6')`);
+const place = (tok) => one(`select public.place_order('cafe','${tok}','[{"id":"m1","qty":1}]'::jsonb,'')`);
+const mine = async (...ids) => one(`select public.my_orders($1::uuid[])`, [ids]);
+await as(null);
+const p1 = await place('tok5');
+let [m] = await mine(p1);
+ok(m.status === 'awaiting' && m.here && !m.billed && m.served_ago === null, 'own order: waiting, party is here');
+ok(!('items' in m) && !('table_id' in m) && !('notes' in m), 'nothing about the table or the dishes is given out');
+ok((await mine('99999999-9999-9999-9999-999999999999')).length === 0, 'an unknown id gives nothing');
+ok((await one(`select public.my_orders(null)`)).length === 0, 'no ids gives nothing');
+await as(W);
+await q(`select public.staff_approve_table('t5')`);
+await q(`update public.orders set status = 'served' where id = $1`, [p1]);
+await q(`update public.orders set served_at = now() - interval '16 minutes' where id = $1`, [p1]);
+await q(`update public.orders set notes = 'x' where id = $1`, [p1]);
+await as(null);
+[m] = await mine(p1);
+ok(m.status === 'served' && m.served_ago >= 960 && m.served_ago < 965, 'served time is kept and counted in seconds');
+await as(W);
+await q(`update public.orders set status = 'preparing' where id = $1`, [p1]);
+ok((await mine(p1))[0].served_ago === null, 'marked served by mistake: the clock is cleared');
+await q(`update public.orders set status = 'served' where id = $1`, [p1]);
+await q(`select public.staff_move_party('t5','t6')`);
+ok((await mine(p1))[0].here === true, 'moving the party keeps them here');
+await q(`select public.ask_bill('cafe','tok6')`);
+ok((await mine(p1))[0].billed === true, 'bill asked is known');
+await q(`select public.staff_close_table('t6')`);
+ok((await mine(p1))[0].here === false, 'after the party has left it is over');
+await q(`update public.dining_tables set status = 'free' where id = 't6'`);
+await as(null);
+const p2 = await place('tok6');
+await q(`update public.orders set created_at = now() - interval '2 hours' where id = $1`, [p1]);
+const both = await mine(p1, p2);
+ok(both.find((x) => x.id === p1).here === false && both.find((x) => x.id === p2).here === true, 'the next party does not bring the old order back');
+await ex(`set role anon`);
+ok((await mine(p2)).length === 1, 'a guest who is not signed in may ask');
+let blocked = false; try { await q(`select * from public.orders`); } catch { blocked = true; }
+ok(blocked, 'but still cannot read the orders themselves');
+await ex(`reset role`);
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
