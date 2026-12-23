@@ -99,6 +99,8 @@ services:
         sync: false
       - key: SARA_LLM_MODEL
         sync: false
+      - key: SARA_LLM_EFFORT
+        sync: false
     disk:
       name: menuz-sqlite-disk
       mountPath: /data
