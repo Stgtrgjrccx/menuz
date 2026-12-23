@@ -4,7 +4,7 @@ Sara's trial chat is at Le Plaisir only. Diners cannot see it: it opens only wit
 
 Tap Sara on the menu page, or "Ask Saरा AI". **Trial options**, at the top of the chat, lets you play different guests and moments of the meal.
 
-## Ten things to try
+## Eleven things to try
 
 1. Tap "What's popular?" and add a dish.
 2. Say "no thanks" to what she suggests. She should try one different thing, then stop.
@@ -16,6 +16,7 @@ Tap Sara on the menu page, or "Ask Saरा AI". **Trial options**, at the top o
 8. Ask "are you a robot?"
 9. Be rude, or ask about cricket.
 10. Say you are vegetarian and ask for a main.
+11. When she suggests something, type "yes, add that". It should really go into the order.
 
 ## What to judge
 
@@ -31,3 +32,12 @@ Note the exact sentence whenever something sounds wrong. That is the most useful
 - Orders and waiter calls do not reach a restaurant.
 - Rahul's past visit is made up. Real memory across restaurants comes later.
 - "Main course served" is a button. Later the billing system will tell her.
+
+## Settings for putting it online
+
+These go on `menuz-api` in Render. The key goes only there, never in a chat or a file.
+
+- `SARA_LLM_URL`: `https://generativelanguage.googleapis.com/v1beta/openai`
+- `SARA_LLM_MODEL`: `gemini-3.1-flash-lite,gemini-3.5-flash-lite` (the second answers when the first is busy)
+- `SARA_LLM_EFFORT`: `none`
+- `SARA_LLM_KEY`: your Gemini key

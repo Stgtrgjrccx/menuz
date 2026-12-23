@@ -225,3 +225,21 @@ test('model down: an unrelated question is not answered with a dish', async () =
   const { json } = await run(body({ message: 'how big is the pizza?', cart: [{ id: PASTA, qty: 1 }] }), down);
   assert.equal(json.callWaiter, true);
 });
+
+// Found in rehearsal with a real model.
+const wants = (dishId) => reply({ text: 'Lovely.', add: [{ dishId, qty: 1 }] });
+const three = [BREAD, PASTA, id('4')];
+test('"that one" with three dishes shown: she asks which, she does not guess', async () => {
+  const m = model(wants(PASTA), reply({ text: 'Which one caught your eye?' }));
+  const { json } = await run(body({ message: 'ok that one sounds nice', shown: three }), m);
+  assert.deepEqual(json.add, []);
+  assert.equal(json.text, 'Which one caught your eye?');
+});
+for (const [message, dish, shown] of [['the pasta please', PASTA, three], ['cold please', id('x17'), [id('x16'), id('x17')]], ['that one please, thanks a lot', BREAD, [BREAD]], ['add a flat white', id('x16'), []], ["I'll take all three", BREAD, three], ['the first one', BREAD, three]])
+  test(`clear enough to add: ${message}`, async () => assert.deepEqual((await run(body({ message, shown }), model(wants(dish)))).json.add, [{ dishId: dish, qty: 1 }]));
+test('"the pasta" with two pastas shown is not clear', async () =>
+  assert.deepEqual((await run(body({ message: "I'll have the pasta", shown: [PASTA, id('x10')] }), model(wants(PASTA), reply({ text: 'Which pasta?' })))).json.add, []));
+test('a declined dish asked for again by its everyday name comes back', async () => {
+  const { json } = await run(body({ message: 'actually show me the sourdough bread again', declined: [BREAD], declineCount: 1 }), model(reply({ text: 'Here it is.', cards: [{ dishId: BREAD, reason: 'Warm.' }] })));
+  assert.equal(json.source, 'model');
+});

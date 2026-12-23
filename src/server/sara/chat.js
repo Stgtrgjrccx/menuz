@@ -4,7 +4,7 @@ import { needsStaff } from '../../utils/dietarySafety.js';
 import lePlaisir from './blueprints/le-plaisir.js';
 import { nextOffer } from './offers.js';
 import { buildMessages } from './prompt.js';
-import { checkReply, mentions } from './guard.js';
+import { asksFor, checkReply, mentions } from './guard.js';
 
 const load = (blueprint) => ({ blueprint, menu: JSON.parse(readFileSync(new URL(`./menus/${blueprint.slug}.json`, import.meta.url), 'utf8')) });
 const RESTAURANTS = new Map([lePlaisir].map((b) => [b.slug, load(b)]));
@@ -104,7 +104,7 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
     memory.lastOfferId = null;
   };
   if (refused) decline();
-  else memory.declined = memory.declined.filter((id) => !(byId.has(id) && mentions(message, byId.get(id)))); // they changed their mind
+  else memory.declined = memory.declined.filter((id) => !(byId.has(id) && asksFor(message, byId.get(id)))); // they changed their mind
 
   // She never pushes in two replies running, unless the guest just said no and there is one more to try.
   // After an allergy or diet question she does not push at all.
@@ -133,8 +133,8 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
 
   /** The model is down or over its limit: everyday messages still get a sensible answer. */
   const fallback = () => {
-    const show = (text, wanted, reason) => {
-      const cards = wanted.filter((id) => menu.some((d) => d.id === id && (!vegOnly || d.veg)) && !memory.declined.includes(id)).slice(0, 3).map((id) => ({ dishId: id, reason }));
+    const show = (text, wanted) => {
+      const cards = wanted.filter((id) => menu.some((d) => d.id === id && (!vegOnly || d.veg)) && !memory.declined.includes(id)).slice(0, 3).map((id) => ({ dishId: id, reason: byId.get(id).about.slice(0, 120) }));
       return cards.length ? say({ text, cards }, 'fallback') : waiter(CALL);
     };
     if (offer && (moment !== 'chat' || refused || /\b(goes?|pairs?) with|with my order|\bdrinks?\b|\bsides?\b/i.test(message))) {
@@ -146,12 +146,12 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
     if (refused || (REFUSAL.test(message) && !ACCEPTS.test(message))) return say({ text: "Of course. I'm here if you'd like anything else." }, 'fallback');
     if (/^\s*(hi+|hello|hey+|namaste|good (morning|afternoon|evening))\b[\s\w.!]{0,12}$/i.test(message)) return say({ text: 'Hello, and welcome. Are you in the mood for something light, or something rich and comforting?' }, 'fallback');
     if (/^\s*(thanks|thank you|thx|ty|dhanyavaad|shukriya)\b/i.test(message)) return say({ text: "You're very welcome. I'm here if you'd like anything else." }, 'fallback');
-    if (/\b(light|lighter)\b/i.test(message)) return show('These are on the lighter side, and lovely to begin with.', blueprint.light, 'One of our lighter plates.');
-    if (/\b(rich|comfort\w*)\b|^\s*yes,? show me/i.test(message)) return show('These are the rich, comforting ones.', blueprint.rich, 'Warm and comforting.');
+    if (/\b(light|lighter)\b/i.test(message)) return show('These are on the lighter side, and lovely to begin with.', blueprint.light);
+    if (/\b(rich|comfort\w*)\b|^\s*yes,? show me/i.test(message)) return show('These are the rich, comforting ones.', blueprint.rich);
     const mains = menu.filter((d) => d.kind === 'main');
-    if (/\b(not|no|non|less|mild)\b.{0,6}(spic\w*|spice|teekha)|\bmild\b/i.test(message)) return show('These are gentle, with no heat at all.', mains.filter((d) => d.spice === 0).map((d) => d.id), 'Mild and easy to enjoy.');
-    if (ASKS_VEG.test(message) && vegOnly) return show('These are our vegetarian mains.', mains.filter((d) => d.veg).map((d) => d.id), 'Vegetarian, and a guest favourite.');
-    if (/popular|best|recommend|suggest|favou?rite|what is good|what's good/i.test(message)) return show('These are the ones our guests come back for.', blueprint.popular, 'A favourite with our guests.');
+    if (/\b(not|no|non|less|mild)\b.{0,6}(spic\w*|spice|teekha)|\bmild\b/i.test(message)) return show('These are gentle, with no heat at all.', mains.filter((d) => d.spice === 0).map((d) => d.id));
+    if (ASKS_VEG.test(message) && vegOnly) return show('These are our vegetarian mains.', mains.filter((d) => d.veg).map((d) => d.id));
+    if (/popular|best|recommend|suggest|favou?rite|what is good|what's good/i.test(message)) return show('These are the ones our guests come back for.', blueprint.popular);
     return waiter(CALL);
   };
 
@@ -166,7 +166,7 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
     let messages = buildMessages({ menu, blueprint, cart, history, message, offer, profile, declined: memory.declined, moment, shown, careful: memory.careful });
     for (let attempt = 0; attempt < 2; attempt++) {
       const text = await Promise.race([callModel(messages, { signal: abort.signal }), timeout]);
-      const checked = checkReply(text, { menu, declined: memory.declined, vegOnly, facts: blueprint.facts.join(' ') });
+      const checked = checkReply(text, { menu, declined: memory.declined, vegOnly, facts: blueprint.facts.join(' '), message, shown: ids(body.shown) });
       if (checked.ok) return checked.reply.callWaiter ? waiter(CALL, refused) : say(checked.reply, 'model');
       messages = [...messages, { role: 'user', content: `[Your last answer could not be shown: ${checked.why}. Answer the guest again, within your rules.]` }];
     }

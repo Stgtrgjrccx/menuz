@@ -79,3 +79,5 @@ test('emoji and markdown are cleaned away', () => assert.equal(check({ ...good, 
       assert.equal(check({ text }).ok, true, text);
   });
 }
+for (const text of ['The herb-roasted chicken is on its way.', "I'll get that started for you right away.", 'While you wait for your tagliatelle, try the bread.', 'Your pasta is being prepared.', 'Coming right up.'])
+  test(`rejected, nothing has gone to the kitchen: ${text}`, () => assert.equal(check({ ...good, cards: [], text }).ok, false));

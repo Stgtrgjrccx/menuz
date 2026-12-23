@@ -11,11 +11,27 @@ const HUMAN = [
 ];
 const ADDED = /\b(I've|I have|I'll|I will|we've|has been|have been)\b[^.!?]{0,12}\b(add(ed)?|ordered|booked|placed)\b|consider it done|\b(it's|that's|is|are) (now )?in your order|\btold the (kitchen|chef)|\basked the (waiter|kitchen|staff|team)|\border (is|has been) (confirmed|placed)|^\W*(all )?(done|added)\b/i;
 
+const COOKING = /\bon (its|the|their) way\b|\bbeing (made|prepared|cooked)\b|\bcoming right up\b|\b(get|getting) (that|it|this) (started|ready)\b|\bwhile you wait\b/i;
+
 const core = (dish) => dish.name.toLowerCase().split(/ with | \(/)[0].split(/\s+/).slice(-2).join(' ');
 /** True when text names the dish, in full or the short way people say it ("panna cotta"). */
 export function mentions(text, dish) {
   const hay = String(text).toLowerCase();
   return hay.includes(dish.name.toLowerCase()) || hay.includes(core(dish));
+}
+
+const nameWords = (dish) => dish.name.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 2 && w !== 'with');
+const hits = (message, dish) => nameWords(dish).filter((w) => new RegExp(`(?<!\\p{L})${w}s?(?!\\p{L})`, 'iu').test(message)).length;
+/** True when the guest's own words point at this dish: "the sourdough bread", or just "tiramisu". */
+export const asksFor = (message, dish) => mentions(message, dish) || hits(message, dish) >= Math.min(2, nameWords(dish).length);
+/** True when a guest's "yes" can only mean this dish. Otherwise she must ask which one. */
+export function clearlyWants(message, dish, shown, menu) {
+  const pool = shown.includes(dish.id) ? menu.filter((d) => shown.includes(d.id)) : menu;
+  if (pool.length === 1) return true;
+  if (shown.includes(dish.id) && /\b(both|all|everything|first|second|third|last)\b/i.test(message)) return true;
+  const mine = hits(message, dish);
+  // "The pasta" also means the tagliatelle, whose description says pasta.
+  return mine > 0 && pool.every((d) => d.id === dish.id || hits(message, shown.includes(d.id) ? { name: `${d.name} ${d.about ?? ''}` } : d) < mine);
 }
 
 const clean = (s) =>
@@ -46,7 +62,7 @@ function pricesRight(text, named, facts) {
 
 const fail = (why) => ({ ok: false, why });
 
-export function checkReply(rawText, { menu, declined = [], vegOnly = false, facts = '' }) {
+export function checkReply(rawText, { menu, declined = [], vegOnly = false, facts = '', message = '', shown = [] }) {
   let raw;
   try {
     const s = String(rawText);
@@ -74,6 +90,7 @@ export function checkReply(rawText, { menu, declined = [], vegOnly = false, fact
   for (const a of callWaiter || !Array.isArray(raw.add) ? [] : raw.add.slice(0, 5)) {
     const dish = byId.get(a?.dishId);
     if (problem(dish)) return fail(problem(dish));
+    if (message && !clearlyWants(message, dish, shown, menu)) return fail('it is not clear which dish they want; ask them which one');
     const qty = a.qty ?? 1;
     if (!Number.isInteger(qty) || qty < 1 || qty > 10) return fail('odd quantity');
     if (!add.some((k) => k.dishId === dish.id)) add.push({ dishId: dish.id, qty });
@@ -86,6 +103,8 @@ export function checkReply(rawText, { menu, declined = [], vegOnly = false, fact
   if (parts.some((p) => claimsSafety(p, names))) return fail('claim about allergies, diets or ingredients');
   if (/\{\{(?!name\}\})/.test(said) || /https?:|www\./i.test(said)) return fail('unknown placeholder or link');
   if (!add.length && ADDED.test(text)) return fail('says something was added or arranged when it was not; use "add" or ask them to tap Add');
+
+  if (!add.length && COOKING.test(text)) return fail('nothing has been sent to the kitchen yet');
 
   const spoken = menu.filter((d) => mentions(said, d));
   if (spoken.some((d) => declined.includes(d.id))) return fail('declined dish');

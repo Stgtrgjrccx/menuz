@@ -128,7 +128,7 @@ await Promise.all([
   test('saying yes in words really adds it', async () => {
     const page = await chat();
     await say(page, 'What is popular?');
-    await say(page, 'ok add that, two please');
+    await say(page, 'ok add that white pasta, two please');
     await sara(page).getByText(/^Done, 2 .* added!$/).waitFor();
     await sara(page).locator(`[data-dish="${id('x5')}"]`).last().waitFor();
     await page.keyboard.press('Escape');
