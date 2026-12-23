@@ -3,6 +3,7 @@ import { X, Send, Sparkles, Plus, AlertTriangle, Flame, ShieldAlert, Check } fro
 import { MenuItem } from '../types';
 import { useRestaurantStore } from '../store/restaurantStore';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { claimsSafety, needsStaff, STAFF_REPLY } from '../utils/dietarySafety';
 import { generateCuisineMenu } from '../data/cuisineMenuGenerator';
 
 
@@ -23,7 +24,7 @@ interface Message {
   }>;
 }
 
-const ALLERGY_DISCLAIMER = "Allergen information is supplied by the restaurant. Cross-contamination may occur in commercial kitchens. Please tell staff about severe allergies.";
+const ALLERGY_DISCLAIMER = "Allergies or a special diet? Please tell our staff before you order. This chat cannot confirm what is safe for you.";
 
 /**
  * Context-aware quick actions:
@@ -38,7 +39,6 @@ function getQuickActionsForDish(dish: MenuItem | null): Array<{ label: string; q
       { label: "🍷 Drink Pairings", query: "What drinks or coolers does the owner recommend pairing with curries?", icon: "🍷" },
       { label: "👨‍👩‍👧‍👦 Table of 4 Feast", query: "Recommend a complete feast for a table of 4 people", icon: "👨‍👩‍👧‍👦" },
       { label: "🌶️ Mild & Kid-Friendly", query: "What are your mildest, non-spicy dishes suitable for kids?", icon: "🌶️" },
-      { label: "🛡️ Jain & Vegan Options", query: "Show 100% Jain and Vegan safe dishes prepared with isolated cookware", icon: "🛡️" },
       { label: "⚡ Fast 15-Min Starters", query: "We are hungry, which dishes come out of the kitchen fastest?", icon: "⚡" },
       { label: "🍮 Best Desserts", query: "What are your signature desserts to end the meal?", icon: "🍮" }
     ];
@@ -93,15 +93,6 @@ function getQuickActionsForDish(dish: MenuItem | null): Array<{ label: string; q
     });
   }
 
-  // Dietary & Allergens
-  if (dish.allergens && dish.allergens.length > 0) {
-    actions.push({
-      label: `⚠️ Allergens Check`,
-      query: `What allergens are in ${dish.name} and how is cross-contamination prevented?`,
-      icon: "⚠️"
-    });
-  }
-
   // Portion
   actions.push({
     label: `📏 Portion Size`,
@@ -151,7 +142,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
       if (initialQuery) {
         handleSendQuery(initialQuery, focusDish);
       } else if (focusDish) {
-        handleSendQuery(`Tell me about ${focusDish.name} — flavor profile, ingredients, and allergens.`, focusDish);
+        handleSendQuery(`Tell me about ${focusDish.name} — what is it like?`, focusDish);
       } else if (messages.length === 0) {
         const p = restaurant?.ai_persona;
         const greetingPrefix = p?.greeting_tone === 'bistro_cozy'
@@ -165,7 +156,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
         setMessages([
           {
             role: 'assistant',
-            content: `${greetingPrefix} I am your dining concierge at ${restaurant?.name || 'our restaurant'}, trained directly by ${chefTag} & ${ownerTag}.\n\nI know our kitchen's secret recipes, true spice calibrations (1-5), allergen guidelines, and signature pairings. How may I guide your table today?`
+            content: `${greetingPrefix} I am your dining concierge at ${restaurant?.name || 'our restaurant'}, trained directly by ${chefTag} & ${ownerTag}.\n\nI know our kitchen's secret recipes, spice levels, and signature pairings. How may I guide your table today?`
           }
         ]);
       }
@@ -180,6 +171,12 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
     const newMsgs: Message[] = [...messages, { role: 'user', content: queryText }];
     setMessages(newMsgs);
     setInput('');
+
+    // Allergies and special diets are never answered from menu data: staff only.
+    if (needsStaff(queryText, availableItems.map((i) => i.name))) {
+      setMessages([...newMsgs, { role: 'assistant', content: STAFF_REPLY }]);
+      return;
+    }
     setLoading(true);
 
     try {
@@ -196,6 +193,11 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
 
         if (resp.error) throw new Error(resp.error.message);
         const { reply, recommendations } = resp.data;
+        const names = availableItems.map((i) => i.name);
+        if ([reply, ...(recommendations || []).map((r: any) => r.reason)].some((t) => claimsSafety(t, names))) {
+          setMessages([...newMsgs, { role: 'assistant', content: STAFF_REPLY }]);
+          return;
+        }
         const matched = (recommendations || []).map((r: any) => ({
           item: availableItems.find(i => i.id === r.id) || r,
           reason: r.reason
@@ -215,9 +217,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
       // ── Dish-specific queries ─────────────────────────────
       if (targetDish) {
         const dishName = targetDish.name || 'This specialty';
-        const dishAllergens = Array.isArray(targetDish.allergens) ? targetDish.allergens : [];
         const dishFlags = Array.isArray(targetDish.dietary_flags) ? targetDish.dietary_flags : [];
-        const dishIngredients = Array.isArray(targetDish.ingredients) ? targetDish.ingredients : [];
         const isTargetVeg = dishFlags.some(f => {
           const lf = String(f).toLowerCase();
           return lf === 'veg' || lf === 'vegetarian' || lf === 'vegan' || lf === 'jain';
@@ -244,10 +244,6 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
               }));
             }
           }
-        } else if (lower.includes('allergen') || lower.includes('allergy')) {
-          reply = dishAllergens.length > 0
-            ? `⚠️ ${dishName} contains: ${dishAllergens.join(', ')}.\n\n${ALLERGY_DISCLAIMER}`
-            : `${dishName} has no declared allergens. However, ${ALLERGY_DISCLAIMER}`;
         } else if (lower.includes('vegetarian alternative') || lower.includes('veg alternative') || lower.includes('non-veg alternative')) {
           const alternatives = availableItems.filter(i => {
             if (i.id === targetDish.id || i.category_id !== targetDish.category_id) return false;
@@ -265,7 +261,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
 
           recs = alternatives.map(item => ({
             item,
-            reason: `${(item.dietary_flags || []).join(', ') || 'Alternative'} — ${(item.short_description || '').slice(0, 50)}`
+            reason: `${isTargetVeg ? 'Non-vegetarian' : 'Vegetarian'} — ${(item.short_description || '').slice(0, 50)}`
           }));
 
           if (alternatives.length === 0) {
@@ -312,10 +308,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
           }
         } else {
           // General dish info
-          reply = `**${dishName}**\n${targetDish.full_description || targetDish.short_description || ''}\n\n• Ingredients: ${dishIngredients.length > 0 ? dishIngredients.join(', ') : 'Chef signature recipe'}\n• Spice Level: ${targetDish.spice_level || 0}/5\n• Serving: ${targetDish.serving_size || '1 portion'}\n• Diet: ${dishFlags.join(', ') || 'Freshly prepared'}`;
-          if (dishAllergens.length > 0) {
-            reply += `\n• ⚠️ Allergens: ${dishAllergens.join(', ')}`;
-          }
+          reply = `**${dishName}**\n${targetDish.full_description || targetDish.short_description || ''}\n\n• Spice Level: ${targetDish.spice_level || 0}/5\n• Serving: ${targetDish.serving_size || '1 portion'}`;
           if (targetDish.chef_notes) {
             reply += `\n• Chef's Note: ${targetDish.chef_notes}`;
           }
@@ -356,70 +349,6 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
             item,
             reason: `Core Feast Dish — ${item.serving_size} • ${item.short_description.slice(0, 50)}`
           }));
-        } else if (lower.includes('jain')) {
-          const jainSafe = availableItems.filter(i => {
-            const flags = Array.isArray(i.dietary_flags) ? i.dietary_flags : [];
-            const ings = Array.isArray(i.ingredients) ? i.ingredients : [];
-            return (
-              flags.some(f => String(f).toLowerCase() === 'jain') ||
-              (flags.some(f => String(f).toLowerCase() === 'veg' || String(f).toLowerCase() === 'vegetarian') &&
-               !ings.some(ing => /onion|garlic|ginger|potato|root/i.test(ing)))
-            );
-          }).slice(0, 3);
-
-          reply = `🌱 **100% Jain Dining Safe Protocol**:\n\nOur kitchen maintains dedicated cookware and preparation stations without onion, garlic, or root vegetables.\n\nHere are verified Jain-friendly preparations:`;
-          recs = jainSafe.map(item => ({
-            item,
-            reason: `100% Jain Safe • Prepared with isolated utensils & zero root vegetables`
-          }));
-        } else if (lower.includes('gluten') || lower.includes('celiac')) {
-          const glutenFree = availableItems.filter(i => {
-            const allergens = Array.isArray(i.allergens) ? i.allergens : [];
-            const ings = Array.isArray(i.ingredients) ? i.ingredients : [];
-            return (
-              !allergens.some(a => /gluten|wheat|flour|maida/i.test(a)) &&
-              !ings.some(ing => /wheat|maida|semolina|soy sauce/i.test(ing))
-            );
-          }).slice(0, 3);
-
-          reply = `🌾 **Gluten-Free & Celiac Safe Guide**:\n\nAll tandoori grills, basmati rice preparations, and select gravies are naturally wheat-free. Avoid tandoori rotis/naans and fried battered starters.\n\nRecommended Gluten-Free dishes:`;
-          recs = glutenFree.map(item => ({
-            item,
-            reason: `Verified Wheat-Free • Cooked with pure rice, corn, or gram flour`
-          }));
-        } else if (lower.includes('nut') || lower.includes('peanut')) {
-          const nutFree = availableItems.filter(i => {
-            const allergens = Array.isArray(i.allergens) ? i.allergens : [];
-            const ings = Array.isArray(i.ingredients) ? i.ingredients : [];
-            return (
-              !allergens.some(a => /nut|peanut|cashew|almond|walnut/i.test(a)) &&
-              !ings.some(ing => /cashew|almond|pista|nut|peanut/i.test(ing))
-            );
-          }).slice(0, 3);
-
-          reply = `🥜 **Nut Allergy Safe Protocol**:\n\nWe tag nut-allergy tickets in bold red on the kitchen KOT. These dishes are prepared without cashew paste, peanuts, or nut oils:`;
-          recs = nutFree.map(item => ({
-            item,
-            reason: `100% Nut-Free Recipe • Zero peanuts, cashews, or almond paste`
-          }));
-        } else if (lower.includes('vegan')) {
-          const veganSafe = availableItems.filter(i => {
-            const flags = Array.isArray(i.dietary_flags) ? i.dietary_flags : [];
-            const allergens = Array.isArray(i.allergens) ? i.allergens : [];
-            const ings = Array.isArray(i.ingredients) ? i.ingredients : [];
-            return (
-              flags.some(f => String(f).toLowerCase() === 'vegan') ||
-              (!allergens.some(a => /dairy|milk|cheese|butter|ghee/i.test(a)) &&
-               !ings.some(ing => /paneer|butter|cream|ghee|curd|yogurt|honey/i.test(ing)) &&
-               !flags.some(f => String(f).toLowerCase() === 'non-veg'))
-            );
-          }).slice(0, 3);
-
-          reply = `🥬 **100% Plant-Based Vegan Selections**:\n\nPrepared using cold-pressed oils, zero dairy makkhan, zero paneer, and zero ghee:`;
-          recs = veganSafe.map(item => ({
-            item,
-            reason: `Pure Plant-Based Vegan • Zero dairy, makkhan, cream, or ghee`
-          }));
         } else if (lower.includes('kid') || lower.includes('child') || lower.includes('mildest')) {
           const kidSafe = availableItems.filter(i => (i.spice_level || 0) === 0 || ((i.spice_level || 0) === 1 && i.item_type !== 'drink')).slice(0, 3);
           reply = `👶 **Kid-Friendly & Gentle Flavors**:\n\nThese dishes have zero harsh chilies or pungent spices, focusing on creamy, naturally sweet, or buttery notes that kids love:`;
@@ -447,7 +376,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
           reply = "Here are our finest vegetarian offerings:";
           recs = vegDishes.map(item => ({
             item,
-            reason: `100% Vegetarian — ${(item.short_description || '').slice(0, 50)}`
+            reason: `Vegetarian — ${(item.short_description || '').slice(0, 50)}`
           }));
         } else if (lower.includes('light') || lower.includes('healthy') || lower.includes('salad')) {
           const light = availableItems.filter(i => {
@@ -457,7 +386,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
           reply = "Looking for lighter fare? Here are our gentler options:";
           recs = light.map(item => ({
             item,
-            reason: `Light & fresh — ${(item.dietary_flags || []).join(', ') || 'Gentle flavors'}`
+            reason: 'Light & fresh, with gentle flavours'
           }));
         } else if (lower.includes('chef') || lower.includes('favourite') || lower.includes('favorite')) {
           const chefPicks = availableItems.filter(i => i.is_chef_recommended);
@@ -493,7 +422,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
             reason: `${item.short_description.slice(0, 60)}`
           }));
         } else {
-          reply = `Namaste! As Head Chef ${chefLabel} & Owner ${ownerLabel} ensure: "${persona?.owner_hospitality_note || 'We treat every guest as family.'}"\n\nAsk me about:\n• Chef's Favourites & House Specials\n• Cooking secrets & 18-hour preparation techniques\n• Spice levels (0-5) & milder options\n• Beverage and artisan bread pairings\n• Dietary safety (Jain, Vegan, Gluten-Free, Allergens)`;
+          reply = `Namaste! As Head Chef ${chefLabel} & Owner ${ownerLabel} ensure: "${persona?.owner_hospitality_note || 'We treat every guest as family.'}"\n\nAsk me about:\n• Chef's Favourites & House Specials\n• Cooking secrets & 18-hour preparation techniques\n• Spice levels (0-5) & milder options\n• Beverage and artisan bread pairings`;
         }
       }
 
@@ -533,7 +462,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
               <p className="text-[11px] text-[#6E6E6E]">
                 {focusDish
                   ? `Focused on: ${focusDish.name}`
-                  : `Ask about ingredients, wine pairings, and dietary safety`}
+                  : `Ask about our dishes, spice levels and pairings`}
               </p>
             </div>
           </div>
@@ -566,42 +495,6 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
           <p>
             {ALLERGY_DISCLAIMER}
           </p>
-        </div>
-
-        {/* Dedicated 1-Tap Dietary & Allergen Safety Concierge Bar */}
-        <div className="py-1">
-          <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 scrollbar-none">
-            <button
-              onClick={() => handleSendQuery("Which dishes are 100% Jain safe with isolated prep?")}
-              className="px-2.5 py-1 rounded-full bg-[#F5F1E8] hover:bg-[#F5F1E8] text-[#141414] text-[11px] font-bold border border-black/10 flex-shrink-0 transition-colors cursor-pointer shadow-xs"
-            >
-              🌱 100% Jain Safe
-            </button>
-            <button
-              onClick={() => handleSendQuery("Which dishes are strictly Gluten-Free and celiac safe?")}
-              className="px-2.5 py-1 rounded-full bg-[#F5F1E8] hover:bg-[#F5F1E8] text-[#141414] text-[11px] font-bold border border-black/10 flex-shrink-0 transition-colors cursor-pointer shadow-xs"
-            >
-              🌾 Gluten-Free / Celiac
-            </button>
-            <button
-              onClick={() => handleSendQuery("Which dishes are completely free of peanuts, tree nuts, and nut oils?")}
-              className="px-2.5 py-1 rounded-full bg-[#F5F1E8] hover:bg-[#F5F1E8] text-[#141414] text-[11px] font-bold border border-black/10 flex-shrink-0 transition-colors cursor-pointer shadow-xs"
-            >
-              🥜 Nut-Allergy Safe
-            </button>
-            <button
-              onClick={() => handleSendQuery("Which dishes are 100% Plant-Based Vegan with zero dairy or ghee?")}
-              className="px-2.5 py-1 rounded-full bg-[#F5F1E8] hover:bg-[#F5F1E8] text-[#141414] text-[11px] font-bold border border-black/10 flex-shrink-0 transition-colors cursor-pointer shadow-xs"
-            >
-              🥬 Pure Vegan
-            </button>
-            <button
-              onClick={() => handleSendQuery("What are your zero-spice, mild dishes suitable for kids?")}
-              className="px-2.5 py-1 rounded-full bg-[#F5F1E8] hover:bg-[#F5F1E8] text-[#141414] text-[11px] font-bold border border-black/10 flex-shrink-0 transition-colors cursor-pointer shadow-xs"
-            >
-              👶 Kid-Friendly Mild
-            </button>
-          </div>
         </div>
 
         {/* Messages */}
@@ -637,7 +530,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center space-x-1 mb-0.5">
                           <span className="text-[10px] text-[#2D4A3E] font-bold uppercase tracking-wider">
-                            Verified Match
+                            Suggested
                           </span>
                         </div>
                         <h4 className="font-serif font-bold text-xs text-[#141414] truncate">
@@ -697,7 +590,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSendQuery(input)}
-            placeholder={focusDish ? `Ask about ${focusDish.name}...` : "Ask about ingredients, pairings, dietary options..."}
+            placeholder={focusDish ? `Ask about ${focusDish.name}...` : "Ask about dishes, spice or pairings..."}
             className="flex-1 bg-[#F5F1E8] border border-black/10 rounded-full px-4 py-2.5 text-xs text-[#141414] focus:outline-none focus:border-[#F4511E] placeholder-[#2D4A3E]/40 shadow-xs"
           />
           <button

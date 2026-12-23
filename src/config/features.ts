@@ -29,3 +29,17 @@ export const hasTableOrder = (slug?: string): boolean => {
   const list = TABLE_ORDER_RESTAURANTS;
   return list === 'all' || (!!slug && list.includes(slug));
 };
+
+/** Sara's new chat is on trial at one restaurant, for the owner only: open its menu with ?browse=1&sara=trial (sara=off ends it). */
+export const SARA_TRIAL_SLUG = 'le-plaisir';
+export const isSaraTrial = (slug?: string): boolean => {
+  if (slug !== SARA_TRIAL_SLUG || typeof window === 'undefined') return false;
+  try {
+    // Pages live after a # in the address, so the link may carry it on either side.
+    const asked = /[?&]sara=(\w+)/.exec(window.location.search + window.location.hash)?.[1];
+    if (asked) sessionStorage.setItem('menuz_sara', asked);
+    return sessionStorage.getItem('menuz_sara') === 'trial';
+  } catch {
+    return false;
+  }
+};

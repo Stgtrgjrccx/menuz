@@ -1,0 +1,155 @@
+[
+  {
+    "id": "item-le-plaisir-1",
+    "name": "Warm Goat Cheese & Fig Tartine",
+    "price": 440,
+    "kind": "starter",
+    "veg": true,
+    "spice": 0,
+    "about": "Artisanal crusty sourdough loaf topped with creamy warm chèvre goat cheese, macerated Purandar figs, crushed walnuts, and wild honey drizzle."
+  },
+  {
+    "id": "item-le-plaisir-2",
+    "name": "Classic Hazelnut Chocolate Mousse",
+    "price": 360,
+    "kind": "dessert",
+    "veg": true,
+    "spice": 0,
+    "about": "Silky smooth 54% dark Callebaut chocolate mousse layered over crunchy toasted hazelnut praline feulletine."
+  },
+  {
+    "id": "item-le-plaisir-3",
+    "name": "Three Cheese Macaroni with Truffle Oil",
+    "price": 510,
+    "kind": "main",
+    "veg": true,
+    "spice": 1,
+    "about": "Elbow macaroni baked in rich fondue of sharp Cheddar, Parmesan, and Emmental, infused with white truffle essence."
+  },
+  {
+    "id": "item-le-plaisir-4",
+    "name": "Espresso Panna Cotta",
+    "price": 320,
+    "kind": "dessert",
+    "veg": false,
+    "spice": 0,
+    "about": "Wobbly Italian vanilla cream infused with freshly pulled double espresso, served with salted caramel drizzle."
+  },
+  {
+    "id": "item-le-plaisir-x5",
+    "name": "Sourdough Cheese Bread",
+    "price": 280,
+    "kind": "side",
+    "veg": true,
+    "spice": 0,
+    "about": "Warm sourdough baked with three cheeses and garlic butter."
+  },
+  {
+    "id": "item-le-plaisir-x6",
+    "name": "Paprika Potato Wedges",
+    "price": 240,
+    "kind": "side",
+    "veg": true,
+    "spice": 1,
+    "about": "Crisp wedges tossed in smoked paprika, with aioli."
+  },
+  {
+    "id": "item-le-plaisir-x7",
+    "name": "French Onion Soup",
+    "price": 290,
+    "kind": "starter",
+    "veg": false,
+    "spice": 0,
+    "about": "Slow-cooked onion broth topped with a gruyère crouton."
+  },
+  {
+    "id": "item-le-plaisir-x8",
+    "name": "Mushroom Bruschetta",
+    "price": 320,
+    "kind": "starter",
+    "veg": true,
+    "spice": 0,
+    "about": "Garlic mushrooms on toasted baguette with herbs."
+  },
+  {
+    "id": "item-le-plaisir-x9",
+    "name": "Three Cheese White Pasta",
+    "price": 440,
+    "kind": "main",
+    "veg": true,
+    "spice": 0,
+    "about": "Penne in a creamy blend of three cheeses."
+  },
+  {
+    "id": "item-le-plaisir-x10",
+    "name": "Tagliatelle Alfredo with Chicken",
+    "price": 480,
+    "kind": "main",
+    "veg": false,
+    "spice": 0,
+    "about": "Ribbon pasta in garlic cream with grilled chicken."
+  },
+  {
+    "id": "item-le-plaisir-x11",
+    "name": "Herb Roasted Chicken with Mash",
+    "price": 520,
+    "kind": "main",
+    "veg": false,
+    "spice": 0,
+    "about": "Roast chicken breast, buttery mash and pan jus."
+  },
+  {
+    "id": "item-le-plaisir-x12",
+    "name": "Margherita Pizza",
+    "price": 420,
+    "kind": "main",
+    "veg": true,
+    "spice": 0,
+    "about": "Thin-crust pizza with tomato, basil and mozzarella."
+  },
+  {
+    "id": "item-le-plaisir-x13",
+    "name": "Pan-Seared Fish with Lemon Butter",
+    "price": 560,
+    "kind": "main",
+    "veg": false,
+    "spice": 0,
+    "about": "Fillet of fish with lemon butter and sautéed vegetables."
+  },
+  {
+    "id": "item-le-plaisir-x14",
+    "name": "Tiramisu",
+    "price": 340,
+    "kind": "dessert",
+    "veg": false,
+    "spice": 0,
+    "about": "Espresso-soaked sponge and mascarpone cream."
+  },
+  {
+    "id": "item-le-plaisir-x15",
+    "name": "Almond Croissant",
+    "price": 190,
+    "kind": "dessert",
+    "veg": true,
+    "spice": 0,
+    "about": "Buttery croissant filled with almond cream."
+  },
+  {
+    "id": "item-le-plaisir-x16",
+    "name": "Flat White",
+    "price": 190,
+    "kind": "drink",
+    "veg": true,
+    "spice": 0,
+    "about": "Double espresso with velvety steamed milk."
+  },
+  {
+    "id": "item-le-plaisir-x17",
+    "name": "Iced Cold Coffee",
+    "price": 210,
+    "kind": "drink",
+    "veg": true,
+    "spice": 0,
+    "about": "Chilled coffee blended with ice cream."
+  }
+]

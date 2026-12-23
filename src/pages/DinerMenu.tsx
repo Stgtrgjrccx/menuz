@@ -2,7 +2,9 @@ import { Logo } from '../components/Logo';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useSwipeBack } from '../utils/useSwipeBack';
-import { hasSaraAi, hasTableOrder } from '../config/features';
+import { hasSaraAi, isSaraTrial, hasTableOrder } from '../config/features';
+import { sara } from '../components/sara/saraSession';
+import saraStill from '../assets/sara/still.webp';
 import { AboutBlurb, StorySection } from '../components/menu/RestaurantAbout';
 import { togglePlace, toggleDish, useSaved } from '../utils/saved';
 import { MenuFab } from '../components/menu/MenuFab';
@@ -68,6 +70,7 @@ const DishDetailModal = lazyModal(() => import('../components/DishDetailModal'),
 const SpatialDishShowroomModal = lazyModal(() => import('../components/SpatialDishShowroomModal'), 'SpatialDishShowroomModal');
 const ImageLightboxModal = lazyModal(() => import('../components/ImageLightboxModal'), 'ImageLightboxModal');
 const CartDrawer = lazyModal(() => import('../components/CartDrawer'), 'CartDrawer');
+const SaraChat = React.lazy(() => import('../components/sara/SaraChat').then((m) => ({ default: m.SaraChat }))); // trial only
 const AiAssistantDrawer = lazyModal(() => import('../components/AiAssistantDrawer'), 'AiAssistantDrawer');
 const OrderTrackerModal = lazyModal(() => import('../components/OrderTrackerModal'), 'OrderTrackerModal');
 const QrScannerModal = lazyModal(() => import('../components/QrScannerModal'), 'QrScannerModal');
@@ -197,7 +200,8 @@ export const DinerMenu: React.FC = () => {
   const currentRestMenuItems = useMemo(() => {
     let rawList: MenuItem[] = [];
     // 1. Check if this is an authentic Pune landmark with a scanned real-world menu blueprint
-    const blueprint = findAuthenticPuneMenu(targetRestaurant.name, targetRestaurant.slug);
+    // Sara knows the restaurant's full menu, so in her trial the page shows all of it too.
+    const blueprint = isSaraTrial(targetRestaurant.slug) ? null : findAuthenticPuneMenu(targetRestaurant.name, targetRestaurant.slug);
     if (blueprint) {
       rawList = generateCuisineMenu(
         targetRestaurant.id,
@@ -237,7 +241,8 @@ export const DinerMenu: React.FC = () => {
 
   const currentRestCategories = useMemo(() => {
     // 1. Check if an authentic scanned blueprint exists
-    const blueprint = findAuthenticPuneMenu(targetRestaurant.name, targetRestaurant.slug);
+    // Sara knows the restaurant's full menu, so in her trial the page shows all of it too.
+    const blueprint = isSaraTrial(targetRestaurant.slug) ? null : findAuthenticPuneMenu(targetRestaurant.name, targetRestaurant.slug);
     if (blueprint) {
       return generateCuisineMenu(
         targetRestaurant.id,
@@ -296,6 +301,15 @@ export const DinerMenu: React.FC = () => {
   const [aiFocusDish, setAiFocusDish] = useState<MenuItem | null>(null);
   const [aiInitialQuery, setAiInitialQuery] = useState<string | null>(null);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
+  const saraTrial = isSaraTrial(targetRestaurant.slug);
+  const openAi = (dish?: MenuItem) => {
+    if (saraTrial) {
+      sara.open({ slug: targetRestaurant.slug, restaurantId: targetRestaurant.id, restaurantName: targetRestaurant.name || '' }, dish?.name);
+      return;
+    }
+    if (dish) setAiFocusDish(dish);
+    setIsAiOpen(true);
+  };
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [waiterCalled, setWaiterCalled] = useState(false);
   const [waiterToast, setWaiterToast] = useState<string | null>(null);
@@ -997,15 +1011,15 @@ export const DinerMenu: React.FC = () => {
           </div>
         )}
 
-        {hasSaraAi(targetRestaurant.slug) && (
+        {(saraTrial || hasSaraAi(targetRestaurant.slug)) && (
           <button
             type="button"
-            onClick={() => setIsAiOpen(true)}
+            onClick={() => openAi()}
             className="glass-strong w-full mt-5 rounded-[24px] p-4 flex items-center gap-3.5 text-left cursor-pointer active:scale-[0.99] transition-transform"
           >
-            <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style={{ background: 'linear-gradient(145deg,#3C6354,#24402F)' }}>
+            {saraTrial ? <img src={saraStill} alt="" className="w-14 shrink-0" /> : <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shrink-0" style={{ background: 'linear-gradient(145deg,#3C6354,#24402F)' }}>
               <span className="material-symbols-outlined text-[26px]">auto_awesome</span>
-            </span>
+            </span>}
             <span className="min-w-0 flex-1">
               <span className="block text-[17px] font-semibold">Ask Saरा AI</span>
               <span className="block text-[14px] text-[#6E6E6E]">Not sure what to order? Tell Saरा what you feel like.</span>
@@ -1304,7 +1318,7 @@ export const DinerMenu: React.FC = () => {
           <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
             {hasSaraAi(targetRestaurant.slug) && <button
               type="button"
-              onClick={() => setIsAiOpen(true)}
+              onClick={() => openAi()}
               className="px-3 py-1.5 rounded-full bg-[#EFE9DD] hover:bg-[#EFE9DD] text-[#141414] text-xs border border-black/10 active:scale-95 transition-transform flex items-center gap-1 cursor-pointer"
             >
               <span className="material-symbols-outlined text-sm text-[#2D4A3E]">auto_awesome</span>
@@ -1500,8 +1514,7 @@ export const DinerMenu: React.FC = () => {
           onClose={() => setSpatialDish(null)}
           onAskAi={hasSaraAi(targetRestaurant.slug) ? (dish) => {
             setSpatialDish(null);
-            setAiFocusDish(dish);
-            setIsAiOpen(true);
+            openAi(dish);
           } : undefined}
           onOpenCart={() => setIsCartOpen(true)}
           isFavourite={favorites.has(spatialDish.id)}
@@ -1520,14 +1533,23 @@ export const DinerMenu: React.FC = () => {
           onClose={() => setActiveDish(null)}
           onAskAi={hasSaraAi(targetRestaurant.slug) ? (dish) => {
             setActiveDish(null);
-            setAiFocusDish(dish);
-            setIsAiOpen(true);
+            openAi(dish);
           } : undefined}
           onOpenCart={() => setIsCartOpen(true)}
         />
       )}
 
       {/* AI Assistant Drawer */}
+      {saraTrial && (
+        <React.Suspense fallback={null}>
+        <SaraChat
+          slug={targetRestaurant.slug}
+          restaurantId={targetRestaurant.id}
+          restaurantName={targetRestaurant.name || ''}
+          raised={totalCartCount > 0}
+        />
+        </React.Suspense>
+      )}
       <AiAssistantDrawer
         isOpen={isAiOpen}
         onClose={() => {

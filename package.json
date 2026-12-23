@@ -13,7 +13,7 @@
     "build:all": "npm run build:customer && npm run build:owner && npm run build:hq && node scripts/assemble-dist-combined.js",
     "typecheck": "tsc -b",
     "lint": "oxlint -c .oxlintrc.json src",
-    "test": "tsx src/tests/floor.test.ts && tsx src/tests/birthday.test.ts && tsx src/tests/dataPreservation.test.ts",
+    "test": "tsx src/tests/floor.test.ts && tsx src/tests/birthday.test.ts && tsx src/tests/dataPreservation.test.ts && node --test \"src/**/*.test.js\"",
     "test:separation": "npm run build:all && tsx src/tests/applicationSeparation.test.ts",
     "db:migrate": "node scripts/migrate-to-postgres.js",
     "start": "node server.js",
