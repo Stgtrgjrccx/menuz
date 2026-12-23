@@ -1,6 +1,6 @@
 # Sara AI — Design
 
-Status: draft for approval. Date: 2026-12-03.
+Status: reviewed against the code on 2026-12-23, awaiting owner approval. Date: 2026-12-03.
 
 ## 1. Goal
 
@@ -21,7 +21,7 @@ Soft, warm, professional, personal. Short messages, no lists of bullet points in
 
 ### Look: the mascot
 
-Sara has a mascot, chosen by the owner: a mint-green translucent jelly dome with large glossy eyes, lashes, blush and a small smile (`docs/sara-mascot/sara-final.png`). It is one character with one look in every restaurant, so diners recognise her everywhere (her memory of a diner spans restaurants). It appears as the chat avatar, the greeting, and above the call-waiter popup. Mockup: `docs/sara-mascot/chat-mockup.png`. Transparent version: `docs/sara-mascot/sara-transparent.png`. Motion prototype (awaiting owner approval): `docs/sara-mascot/animation/`, with six states tied to the chat: resting, hello, thinking (reply loading), talking (reply appearing), item added, call the waiter. She holds still for diners who have reduced motion switched on.
+Sara has a mascot, chosen by the owner: a mint-green translucent jelly dome with large glossy eyes, lashes, blush and a small smile (`docs/sara-mascot/sara-final.png`). It is one character with one look in every restaurant, so diners recognise her everywhere (her memory of a diner spans restaurants). It appears as the chat avatar, the greeting, and above the call-waiter popup. Mockup: `docs/sara-mascot/chat-mockup.png`. Transparent version: `docs/sara-mascot/sara-transparent.png`. Motion prototype (approved by owner 2026-12-23): `docs/sara-mascot/animation/`, with six states tied to the chat: resting, hello, thinking (reply loading), talking (reply appearing), item added, call the waiter. She holds still for diners who have reduced motion switched on.
 
 ## 4. Reply format
 
@@ -83,13 +83,33 @@ Attribution: an item counts as Sara's when added from a Sara card, or suggested 
 
 Sources agree on the general order: drinks and starters early, add-ons with the main, dessert once the table is cleared, a last prompt at checkout. Naming a specific dish beats asking generically; prompts work best when the suggestion complements the chosen main. Larger groups add shared starters, drinks and desserts. Cart/checkout prompts are claimed to convert best. Pune-specific data is thin: mastani is a strong local dessert culture; veg and Jain thali restaurants are common (Jain thalis without onion/garlic, upwas items), so diet filters matter; weekend and holiday dinner peaks. No independent study of timing or Pune attach rates was found, and most figures are vendor claims. Treat timings as hypotheses; Sara's own events data (section 8, 10) is the real source and the nudge delay is configurable for that reason.
 
-## 13. Build order
+## 13. What the code does today (review, 2026-12-23)
 
-1. Sara chat on a hand-written blueprint for one restaurant, with cards, chips, call-waiter, voice, honest identity. Judge how human she sounds.
-2. Questionnaire generator from an uploaded menu.
-3. Event tracking, learning job, profiles, dashboard.
+- **Orders stay on the diner's phone.** `placeOrder` (`src/store/restaurantStore.ts`) only updates local state. The sync payload (`src/lib/cloudSyncManager.ts`) carries restaurants, menus, tables and categories, not orders. The kitchen screen on another device never receives them.
+- **Waiter calls stay on the diner's phone.** `callWaiter` only adds a local notification. Sara's call-waiter popup would tell the diner help is coming when nobody was told.
+- **Diner accounts are per phone** (`src/utils/dinerProfile.ts`). Memory cannot follow a diner to a new phone.
+- **All POS pushes are simulated** (Petpooja, RoyalPOS, Recaho, RanceLab).
+- **Security: `POST /api/state` in `server.js` has no login check**, so anyone who knows the address can change restaurants, menus and prices.
+- The current drawer calls a Supabase function that is not in the repo, and falls back to keyword matching.
 
-## 14. Open items
+Useful things already there: menu items carry `allergens`, `dietary_flags`, `spice_level`, `pairing_item_ids`, `pairing_reason` and `item_type`; orders carry `diner_id`.
+
+## 14. Build order (proposed)
+
+1. **Sara's chat, trial version.** One restaurant, hand-written blueprint, cards, chips, call-waiter popup, voice, animated mascot. For the owner to judge how human she sounds. Not shown to real diners.
+2. **Live link.** Orders, order status, waiter calls and diner accounts go through the server to the restaurant's screen; `/api/state` requires a login. Required before any real diner uses Sara, and required by Petpooja too.
+3. **Questionnaire** generated from an uploaded menu.
+4. **Petpooja**, once partner access is granted (own design).
+5. **Memory across restaurants, tracking, learning, dashboard.**
+
+Reviewer's calls, open to correction:
+- The model never sees the diner's name. It writes a placeholder and our server fills the name in. Past dishes are sent without identity.
+- The server checks every reply before showing it: only dishes on this menu, menu prices only, nothing previously declined. A reply that fails becomes a call-waiter popup.
+- Allergy questions always go to the waiter, whatever the model says.
+- A nudge while the chat is closed appears as a small bubble beside Sara, never a full-screen interruption.
+- If the AI service is down or over its free limit, Sara still offers the restaurant's own pairings and the call-waiter button.
+
+## 15. Open items
 
 - Privacy and consent wording for cross-restaurant profiling.
 - Which free LLM, once data sensitivity is settled.
