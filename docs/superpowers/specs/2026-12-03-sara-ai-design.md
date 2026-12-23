@@ -19,6 +19,10 @@ Sara is a paid "AI mode plan" digital host for diners at a restaurant. She answe
 
 Soft, warm, professional, personal. Short messages, no lists of bullet points in speech, no "As an AI". Uses the diner's name (when known) and table number. Reasons for a pairing are one human sentence ("The Butter Chicken is rich, so a cold Masala Chaas cuts through it").
 
+### Look: the mascot
+
+Sara has a mascot, chosen by the owner: a mint-green translucent jelly dome with large glossy eyes, lashes, blush and a small smile (`docs/sara-mascot/sara-final.png`). It is one character with one look in every restaurant, so diners recognise her everywhere (her memory of a diner spans restaurants). It appears as the chat avatar, the greeting, and above the call-waiter popup. Mockup: `docs/sara-mascot/chat-mockup.png`. Still to produce: a transparent-background version and a small set of expressions (happy, thinking, waving, apologetic).
+
 ## 4. Reply format
 
 Every reply is structured: `{text, cards[{dishId, reason}], callWaiter, suggestedChips}`.
@@ -49,6 +53,8 @@ Evidence behind this is directional only (see section 12).
 
 Sara knows who she is talking to. A profile is built over time from real interactions, **across all restaurants on the plan**: stated and observed preferences, likes, dislikes (e.g. veg/non-veg, spice level, Jain, favourite cuisines, declined items, accepted pairings). Used to personalise greetings and suggestions ("Your usual Masala Chaas?").
 
+Owner decision: profile memory spans all restaurants on the plan. Sara may say "Last time at X you had Y; here we have something similar, would you like to try it?" Owner's instruction: do what is best and keep Sara looking professional. My calls: only taste tags (veg, spice level, liked dishes) go to the free LLM, never names or phone numbers; diners get a short notice in their first chat.
+
 Privacy requirements (to confirm before launch, not optional): disclose profiling in the privacy policy and at first chat; diner can view and delete their profile; guests (no login) get only in-session personalisation; no sharing of one diner's profile with a restaurant beyond aggregate stats; allergy data is advisory only and never a substitute for the waiter (existing disclaimer stays).
 
 ## 8. Learning (patterns per restaurant)
@@ -70,7 +76,7 @@ Attribution: an item counts as Sara's when added from a Sara card, or suggested 
 - Server endpoint in `server.js` (Render) holds the LLM API key, injects menu, blueprint, profile and cart state into the prompt, and returns the structured reply. Provider-agnostic; start on a free hosted model, switch to paid when multiple restaurants are onboarded. Note: free tiers have rate limits and some may use prompts for improvement; the profile data question (section 7) must be settled before sending real diner data to a free provider.
 - Client: rework `src/components/AiAssistantDrawer.tsx` (card replies, suggestion chips, call-waiter popup, greeting). The existing keyword fallback remains as a degraded mode.
 - Supabase tables (to be designed in the plan): blueprints, diner_profiles, sara_events (suggested/added/placed), learned_rankings.
-- Events from Menuz Order/POS feed order status.
+- Events from Menuz Order/POS feed order status. Owner decision: integrate directly with Petpooja (many target restaurants use it); do not replace the POS. Menuz pushes orders into Petpooja and receives status callbacks. This is a separate project with its own design. Menuz must apply for Petpooja partner access first (draft email in `docs/petpooja-partner-email-draft.md`). Today the Petpooja push in `src/services/petpoojaService.ts` is simulated and nothing comes back. If Petpooja has no "served" status, use "ready" plus the restaurant's delay.
 - Feature flag by restaurant slug stays, to be replaced by the plan flag.
 
 ## 12. Market research notes (honest limits)
