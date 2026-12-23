@@ -9,7 +9,7 @@ import { callModel as realModel } from './src/server/sara/llm.js';
 
 const MAX_BYTES = 32 * 1024;
 const PER_MINUTE = 20;
-const SITES = (process.env.SARA_ALLOWED_ORIGINS || 'https://menuz-8bha.onrender.com').split(',').map((s) => s.trim());
+const SITES = (process.env.SARA_ALLOWED_ORIGINS || 'https://menuz.co.in,https://menuz-8bha.onrender.com').split(',').map((s) => s.trim());
 const mayAsk = (origin) => SITES.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin || '');
 const HOPS = Math.max(1, parseInt(process.env.TRUSTED_PROXY_HOPS || '2', 10) || 2);
 

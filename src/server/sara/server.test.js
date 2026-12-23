@@ -17,6 +17,7 @@ test('answers the Menuz site', async () => {
   assert.equal(res.headers.get('access-control-allow-origin'), SITE);
   assert.ok((await res.json()).text);
 });
+test('answers the menuz.co.in address too', async () => assert.equal((await chat(hello, { Origin: 'https://menuz.co.in' })).headers.get('access-control-allow-origin'), 'https://menuz.co.in'));
 test('other websites are not given access', async () => assert.equal((await chat(hello, { Origin: 'https://example.com' })).headers.get('access-control-allow-origin'), null));
 test('the browser may ask first', async () => {
   const res = await fetch(`${url}/api/sara/chat`, { method: 'OPTIONS', headers: { Origin: SITE } });

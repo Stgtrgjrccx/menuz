@@ -5,7 +5,7 @@ import type { DiningTable, TableShape } from './server';
 import { SHAPES, SIZES, autoSize } from './tableLook';
 import { SeatIcon } from './TableGrid';
 
-export const CUSTOMER_URL: string = ((import.meta as any).env?.VITE_CUSTOMER_URL as string) || 'https://menuz-8bha.onrender.com';
+export const CUSTOMER_URL: string = ((import.meta as any).env?.VITE_CUSTOMER_URL as string) || 'https://menuz.co.in';
 const linkFor = (slug: string, t: DiningTable) => `${CUSTOMER_URL}/#/r/${slug}/menu?t=${t.token}`;
 
 function useQr(text: string, size = 480) {
