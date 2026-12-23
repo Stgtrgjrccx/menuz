@@ -8,8 +8,8 @@ tables and orders from a staff app. Menuz HQ manages all restaurants.
 
 | App | Who uses it | Folder | Live site (Render) |
 |---|---|---|---|
-| **Customer app** | Diners | `src/apps/customer` | `menuz-8bha.onrender.com` |
-| **Restaurant app** | Owners, managers, waiters | `src/apps/restaurant` | `menuz-restaurant.onrender.com` |
+| **Customer app** | Diners | `src/apps/customer` | `menuz.co.in` (also `menuz-8bha.onrender.com`) |
+| **Restaurant app** | Owners, managers, waiters | `src/apps/restaurant` | `restaurant.menuz.co.in` (also `menuz-restaurant.onrender.com`) |
 | **HQ app** | Menuz team (master admin) | `src/apps/hq` | `menuz-hq.onrender.com` |
 | **Sync server** (optional, old) | HQ / customer sync | `server.js` | not deployed today |
 
