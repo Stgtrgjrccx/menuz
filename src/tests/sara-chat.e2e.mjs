@@ -128,9 +128,24 @@ await Promise.all([
     const page = await chat();
     await say(page, 'What is popular?');
     await say(page, 'ok add that white pasta, two please');
-    await sara(page).getByText(/^Done, 2 .* added!$/).waitFor();
+    await sara(page).getByText(/^Done, 2 .* are added!$/).waitFor();
     await sara(page).locator(`[data-dish="${id('x5')}"]`).last().waitFor();
     await sara(page).getByText(/^Trial order: 2 x /).waitFor();
+    return page;
+  }),
+  test('tapping Sara keeps the chat, the draft and the keyboard', async () => {
+    const page = await chat();
+    await sara(page).locator('[data-from=sara]').first().waitFor();
+    await page.waitForTimeout(700);
+    const input = sara(page).getByRole('textbox');
+    await input.fill('half a mess');
+    const face = () => page.locator('.sara-mascot').screenshot();
+    const before = await face();
+    await sara(page).locator('.sara-touch').click();
+    await page.waitForTimeout(300);
+    assert.ok(!before.equals(await face()), 'she reacts');
+    assert.equal(await input.inputValue(), 'half a mess');
+    assert.ok(await input.evaluate((el) => el === document.activeElement));
     return page;
   }),
   test('typing on when the waiter popup opens does not call the waiter', async () => {

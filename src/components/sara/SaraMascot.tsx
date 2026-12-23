@@ -35,5 +35,14 @@ export const SaraMascot: React.FC<{ mood: SaraMood; moodKey?: number; size: numb
 
   useEffect(() => { engine.current?.play(mood); }, [mood, moodKey]);
 
-  return <div ref={host} aria-hidden="true" style={{ width: size, height: size }} />;
+  const poke = (e: React.PointerEvent) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    engine.current?.poke(((e.clientX - r.left) / r.width) * 2 - 1);
+  };
+  return (
+    <div ref={host} aria-hidden="true" style={{ position: 'relative', width: size, height: size }}>
+      {/* Just her body, not the empty corners. Keeping the focus means the phone keyboard stays up. */}
+      <span className="sara-touch" onPointerDown={poke} onMouseDown={(e) => e.preventDefault()} />
+    </div>
+  );
 };
