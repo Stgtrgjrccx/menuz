@@ -32,7 +32,7 @@ Then:
 3. Add a dish through her, tap **Check and send**, and send it. In the restaurant app, approve the table and move the order along.
 4. Ask "is this nut free?" and tap **Call the waiter**. The call should show in the restaurant app.
 5. Mark the order as served and keep the menu open. About 15 minutes later she suggests one dessert.
-6. Cancel the test orders in the restaurant app afterwards.
+6. Clear up afterwards, so test orders don't count in the restaurant's numbers. The restaurant app can decline an order only before it is approved, so for the rest run this in Supabase's SQL Editor: `update public.orders set status = 'cancelled' where restaurant_id = 'le-plaisir' and table_label = 'Sara test';`
 
 To switch her off on a phone, open the link with `sara=off`.
 

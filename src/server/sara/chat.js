@@ -19,6 +19,7 @@ const PLAIN_YES = /^\s*(ok(ay)?|yes|yeah|yep|sure|haan?|ji|perfect|great|please|
 const SAID_VEG = /\b(?:i|we)(?: am|'?m| are|'?re)\b[^.?!]{0,12}\bveg|\b(?:i|we)\b[^.?!]{0,8}\b(?:eat|have)\b[^.?!]{0,8}\b(?:only|pure) veg|\bonly (?:eat )?veg\b|\b(?:don'?t|do not|never|no|without)\b[^.?!]{0,10}\b(?:non[\s-]?veg|meat|chicken)\b|\bsha[ck]ahari\b|\bpure veg\b/i;
 const NOT_VEG = /\b(?:not|n'?t)\b[^.?!]{0,6}\bveg(etarian)?\b|(?:am|'m|are|'re) (?:a )?non[\s-]?veg/i;
 const ASKS_VEG = /\bveg(etarian)?\b/i;
+const PROGRESS = /\border status\b|\b(did|has|have|is|was)\b[^.?!]{0,20}\b(my|our|the) (order|food)\b[^.?!]{0,20}\b(go through|gone|sent|received|ready|coming|done|placed|on its way)\b|\bkitchen\b[^.?!]{0,16}\b(got|get|have|has|received?|see|seen)\b[^.?!]{0,12}\border\b|\bwhere(?:'s| is| are)\b[^.?!]{0,6}\b(my|our) \w+|\bwhere(?:'s| is) the (food|order)\b|\bhow (long|much longer)\b[^.?!]{0,30}\b(take|order|food|wait|ready|come)\b|\b(been|still|are) waiting\b|\bwhen (will|is)\b[^.?!]{0,24}\b(come|coming|ready|arrive|here|served)\b/i;
 const CALL = "I'd like someone from our team to help you with that properly. Shall I call them over?";
 const REMINDER = 'Please do check with our staff before you order, as you asked about something only they can confirm.';
 
@@ -81,6 +82,10 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
     return waiter("I'd like our staff to answer that one, so you can be completely sure. Shall I call someone over?");
   if (message && WANTS_PERSON.test(message)) return waiter('Of course. Shall I call someone over to you?');
   const before = (r) => history.some((h) => h.role === 'sara' && r.test(h.text));
+  if (PROGRESS.test(message)) {
+    if (cart.length && !cart.some((c) => c.sent)) return answer({ text: "It hasn't been sent yet. It's only on your phone for now, so check it over and send it whenever you're ready." }, 'fixed');
+    return waiter("I can't see the kitchen from here, so I'd rather not guess. Shall I call someone to check on that for you?");
+  }
   if (IDENTITY.test(message))
     return answer({ text: before(/digital host\b.*menu/i) || before(/digital host/i)
       ? "I'm Sara, the restaurant's digital host, not a person. I do know this menu well, though, and I can call someone from the team whenever you like."
