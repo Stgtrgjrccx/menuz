@@ -1,6 +1,6 @@
 # Trying Sara
 
-Sara's trial chat is at Le Plaisir only. Diners cannot see it: it opens only with this ending on the menu link, `/#/r/le-plaisir/menu?browse=1&sara=trial`. Opening the same link with `?browse=1&sara=off` hides it again.
+Sara's trial chat is at Le Plaisir only. Diners cannot see it: it opens only with this link: `https://menuz.co.in/#/r/le-plaisir/menu?browse=1&sara=trial`. Use menuz.co.in, because the table QR codes use it and the phone remembers the trial for that address only. Opening the same link with `?browse=1&sara=off` hides it again.
 
 Tap Sara on the menu page, or "Ask Saरा AI". **Trial options**, at the top of the chat, lets you play different guests and moments of the meal.
 
