@@ -92,6 +92,13 @@ services:
         sync: false
       - key: RESTAURANT_PARTNER_PIN
         sync: false
+      # Sara's language model: any provider with an OpenAI-style chat endpoint
+      - key: SARA_LLM_URL
+        sync: false
+      - key: SARA_LLM_KEY
+        sync: false
+      - key: SARA_LLM_MODEL
+        sync: false
     disk:
       name: menuz-sqlite-disk
       mountPath: /data

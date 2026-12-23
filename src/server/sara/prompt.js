@@ -2,7 +2,7 @@
 const oneLine = (s, max) => String(s ?? '').replace(/[\r\n{}<>]+/g, ' ').trim().slice(0, max);
 
 const EVENTS = {
-  added: "[The guest just added a dish to their order. Say \"Done, added!\" in your own warm way.]",
+  added: '[The guest just added a dish to their order. You have already told them it is added, so do not say it again.]',
   served: "[The guest's main course was served a little while ago. Check in on them gently.]",
   checkout: '[The guest is about to finish ordering.]',
 };

@@ -3,6 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import * as db from './src/server/db/dataAdapter.js';
+import { handleChat } from './src/server/sara/chat.js';
+import { callModel } from './src/server/sara/llm.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,9 +70,25 @@ function checkRateLimit(ip, userAgent = '') {
   return true;
 }
 
+// Sara's chat costs money per message, so its limit applies to every user agent.
+const saraLimitMap = new Map();
+const SARA_MAX_PER_MINUTE = 20;
+function saraMayAskModel(ip) {
+  const now = Date.now();
+  const entry = saraLimitMap.get(ip);
+  if (!entry || now > entry.resetTime) {
+    saraLimitMap.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  return ++entry.count <= SARA_MAX_PER_MINUTE;
+}
+
 // Clean up stale rate limit entries every 5 minutes
 setInterval(() => {
   const now = Date.now();
+  for (const [ip, entry] of saraLimitMap.entries()) {
+    if (now > entry.resetTime) saraLimitMap.delete(ip);
+  }
   for (const [ip, entry] of rateLimitMap.entries()) {
     if (now > entry.resetTime) rateLimitMap.delete(ip);
   }
@@ -371,6 +389,38 @@ const server = http.createServer(async (req, res) => {
       } catch (err) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ success: false, error: 'Invalid JSON payload' }));
+      }
+    });
+    return;
+  }
+
+  // POST /api/sara/chat: one turn of Sara's chat. Over the limit she uses her own suggestions, not an error.
+  if (url.pathname === '/api/sara/chat' && req.method === 'POST') {
+    const started = Date.now();
+    const chunks = [];
+    let size = 0;
+    const send = (status, json) => {
+      if (res.writableEnded) return;
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(json));
+    };
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size <= 32 * 1024) chunks.push(chunk);
+    });
+    req.on('end', async () => {
+      if (size > 32 * 1024) return send(413, { error: 'Too much text' });
+      try {
+        const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        const overLimit = !saraMayAskModel(clientIp);
+        const ask = overLimit ? async () => { throw new Error('Too many messages'); } : async (...args) => {
+          try { return await callModel(...args); } catch (e) { console.error('[sara] model:', e.message); throw e; }
+        };
+        const { status, json } = await handleChat(body, { callModel: ask });
+        if (status === 200) console.log(`[sara] ${body.slug} ${body.moment || 'chat'} ${json.source} ${Date.now() - started}ms`);
+        send(status, json);
+      } catch {
+        send(400, { error: 'Bad request' });
       }
     });
     return;
