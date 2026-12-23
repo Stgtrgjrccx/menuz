@@ -18,6 +18,24 @@ Tap Sara on the menu page, or "Ask Saरा AI". **Trial options**, at the top o
 10. Say you are vegetarian and ask for a main.
 11. When she suggests something, type "yes, add that". It should really go into the order.
 
+## At a real table
+
+Practice (above) sends nothing. At a real table everything is real.
+
+One time only:
+1. In Supabase, open **SQL Editor**, paste all of `supabase/menuz_server_10.sql`, and press **Run**. It lets a phone see when its own order was served.
+2. In the restaurant app, add a table called "Sara test" and open its QR code.
+
+Then:
+1. Open the trial link once on your phone. The phone remembers it.
+2. Scan the "Sara test" QR code. Sara shows the table's name, and "orders and waiter calls are real".
+3. Add a dish through her, tap **Check and send**, and send it. In the restaurant app, approve the table and move the order along.
+4. Ask "is this nut free?" and tap **Call the waiter**. The call should show in the restaurant app.
+5. Mark the order as served and keep the menu open. About 15 minutes later she suggests one dessert.
+6. Cancel the test orders in the restaurant app afterwards.
+
+To switch her off on a phone, open the link with `sara=off`.
+
 ## What to judge
 
 - Does she sound like a warm person who works there, or like a machine?
@@ -29,9 +47,9 @@ Note the exact sentence whenever something sounds wrong. That is the most useful
 ## What is pretend for now
 
 - The pairings are samples written for the trial, not Le Plaisir's own answers.
-- Sara keeps her own pretend order, shown at the top of the chat. Orders and waiter calls do not reach a restaurant.
+- Sara keeps her own pretend order, shown at the top of the chat. In practice, orders and waiter calls do not reach a restaurant.
 - Rahul's past visit is made up. Real memory across restaurants comes later.
-- "Main course served" is a button. Later the billing system will tell her.
+- In practice, "Main course served" is a button. At a real table, staff marking the order as served tells her.
 
 ## Settings for putting it online
 

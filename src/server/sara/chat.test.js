@@ -243,3 +243,20 @@ test('a declined dish asked for again by its everyday name comes back', async ()
   const { json } = await run(body({ message: 'actually show me the sourdough bread again', declined: [BREAD], declineCount: 1 }), model(reply({ text: 'Here it is.', cards: [{ dishId: BREAD, reason: 'Warm.' }] })));
   assert.equal(json.source, 'model');
 });
+
+// Real tables
+test('served, but only a drink so far: she stays quiet and does not use the model', async () => {
+  let asked = 0;
+  const { json } = await run(body({ message: undefined, moment: 'served', served: [id('x17')], cart: [{ id: id('x17'), qty: 1 }, { id: PASTA, qty: 1 }] }), async () => { asked++; return ''; });
+  assert.deepEqual([json.text, json.cards, asked], ['', [], 0]);
+});
+test('served with a main course: dessert is offered', async () => {
+  const { json } = await run(body({ message: undefined, moment: 'served', served: [PASTA], cart: [{ id: PASTA, qty: 1 }] }), model(voice('4')));
+  assert.equal(json.cards.length, 1);
+});
+test('she is told which dishes the guest has already sent', async () => {
+  let system = '';
+  await run(body({ message: 'tell me about the soup', cart: [{ id: BREAD, qty: 1 }, { id: PASTA, qty: 1, sent: true }] }), async (m) => { system = m[0].content; return reply({ text: 'It is warming.' }); });
+  assert.match(system, /In their order, not sent yet: Sourdough Cheese Bread\./);
+  assert.match(system, /Already sent by the guest: Three Cheese White Pasta\./);
+});

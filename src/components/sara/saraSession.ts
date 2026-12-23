@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { useRestaurantStore } from '../../store/restaurantStore';
 import type { MenuItem } from '../../types';
-import { askSara, type SaraCard, type SaraMemory, type SaraGuest, type SaraMoment } from './saraApi';
+import { callWaiterOnServer, myOrders, type MyOrder } from '../../lib/serverSync';
+import { askSara, type SaraCard, type SaraMemory, type SaraGuest, type SaraMoment, type SaraReply, type SaraRequest } from './saraApi';
 import type { SaraMood } from './mascotEngine';
 
 /** One visit's conversation. It lives outside the chat window, so closing and reopening keeps it. */
@@ -14,7 +15,11 @@ const GUESTS: Record<TrialGuest, SaraGuest> = {
 };
 const STARTERS = ["What's popular?", 'Something not spicy', 'Vegetarian options', 'What goes with my order?'];
 
+/** A table the server has confirmed. Without one she only practises. */
+export interface SaraTable { token: string; label: string }
+
 interface SaraState {
+  table: SaraTable | null;
   open: boolean;
   slug: string;
   restaurantId: string;
@@ -29,7 +34,7 @@ interface SaraState {
   mood: SaraMood;
   moodKey: number;
   added: string[];
-  /** The trial's pretend order. It never touches the real one, so nothing can reach a kitchen. */
+  /** The pretend order, used only without a real table, so practice never reaches a kitchen. */
   order: { id: string; name: string; qty: number }[];
 }
 
@@ -43,7 +48,7 @@ let nextId = 1;
 let calm: ReturnType<typeof setTimeout> | undefined;
 
 export const useSara = create<SaraState>(() => ({
-  open: false, slug: '', restaurantId: '', restaurantName: '', guest: 'new', moodKey: 0, ...blankTalk,
+  open: false, table: null, slug: '', restaurantId: '', restaurantName: '', guest: 'new', moodKey: 0, ...blankTalk,
 }));
 const set = useSara.setState;
 const get = useSara.getState;
@@ -66,12 +71,38 @@ function speak(text: string, cards: SaraCard[] = []) {
 
 export const dishesOf = (all: MenuItem[], restaurantId: string) => all.filter((m) => m.restaurant_id === restaurantId);
 
-function putInOrder(dish: MenuItem, quantity: number) {
+const inCart = (id: string) => useRestaurantStore.getState().cart.reduce((n, c) => n + (c.menu_item_id === id ? c.quantity : 0), 0);
+
+/** Says whether it really went in. */
+function putInOrder(dish: MenuItem, quantity: number): boolean {
+  if (get().table) {
+    const before = inCart(dish.id);
+    useRestaurantStore.getState().addItemToCart({ menu_item_id: dish.id, name: dish.name, price: dish.price, quantity, image_url: dish.image_url, selected_options: [] });
+    return inCart(dish.id) > before;
+  }
   set(({ order }) => ({
     order: order.some((o) => o.id === dish.id)
       ? order.map((o) => (o.id === dish.id ? { ...o, qty: o.qty + quantity } : o))
       : [...order, { id: dish.id, name: dish.name, qty: quantity }],
   }));
+  return true;
+}
+const NOT_ADDED = "I'm sorry, I couldn't add that just now. You can add it from the menu, or I can call someone over.";
+
+let visit: Record<string, MyOrder> = {}; // what the server last said about this phone's orders
+const HOURS_6 = 6 * 3600_000;
+/** Orders this phone has sent during this visit. */
+const sentOrders = () => useRestaurantStore.getState().orders.filter((o) =>
+  o.server_id && o.restaurant_id === get().restaurantId && Date.now() - +new Date(o.created_at) < HOURS_6
+  && visit[o.server_id]?.here !== false && visit[o.server_id]?.status !== 'cancelled');
+
+/** Everything the guest has chosen: the pretend order, or the real one including what was already sent. */
+function currentOrder(): SaraRequest['cart'] {
+  if (!get().table) return get().order.map(({ id, qty }) => ({ id, qty }));
+  return [
+    ...useRestaurantStore.getState().cart.map((c) => ({ id: c.menu_item_id, qty: c.quantity })),
+    ...sentOrders().flatMap((o) => o.items.map((i) => ({ id: i.menu_item_id, qty: i.quantity, sent: true }))),
+  ];
 }
 
 /** The guest said yes in words. She only says "added" for what really went into the order. */
@@ -81,7 +112,7 @@ async function addSpoken(wanted: { dishId: string; qty: number }[]) {
   for (const { dishId, qty } of wanted) {
     const dish = dishes.find((d) => d.id === dishId && d.is_available !== false);
     if (!dish) continue;
-    putInOrder(dish, qty);
+    if (!putInOrder(dish, qty)) return speak(NOT_ADDED);
     done.push(qty > 1 ? `${qty} ${dish.name}` : `the ${dish.name}`);
   }
   if (!done.length) return speak("I'm sorry, that one has just sold out. Shall we find you something else?");
@@ -90,7 +121,7 @@ async function addSpoken(wanted: { dishId: string; qty: number }[]) {
   await ask('added');
 }
 
-async function ask(moment: SaraMoment, message?: string) {
+async function ask(moment: SaraMoment, message?: string, served?: string[]): Promise<SaraReply | undefined> {
   const mine = talk;
   const s = get();
   const store = useRestaurantStore.getState();
@@ -104,7 +135,8 @@ async function ask(moment: SaraMoment, message?: string) {
     slug: s.slug,
     message,
     moment,
-    cart: s.order.map(({ id, qty }) => ({ id, qty })),
+    cart: currentOrder(),
+    served,
     history: history.slice(-10),
     ...memory,
     shown: [...s.messages].reverse().find((m) => m.cards.length)?.cards.map((c) => c.dishId) ?? [],
@@ -112,6 +144,7 @@ async function ask(moment: SaraMoment, message?: string) {
     profile: GUESTS[s.guest],
   });
   if (mine !== talk) return;
+  if (served && reply.unreachable) { set({ busy: false }); feel('idle'); return; } // nobody asked, so no apology
 
   // Tapped Add while she was answering? Then that offer is settled, whatever the server still thinks.
   if (reply.memory) memory = { ...reply.memory, lastOfferId: settled === reply.memory.lastOfferId ? null : reply.memory.lastOfferId };
@@ -120,8 +153,8 @@ async function ask(moment: SaraMoment, message?: string) {
   const said = new Set([...get().messages.filter((m) => m.from === 'guest').map((m) => m.text), message]);
   const chips = [...new Set([...(reply.chips || []), ...STARTERS])].filter((c) => !said.has(c)).slice(0, 3);
   set({ busy: false, chips });
-  if (reply.add?.length) return addSpoken(reply.add);
-  if (!reply.text) return feel('idle');
+  if (reply.add?.length) { await addSpoken(reply.add); return reply; }
+  if (!reply.text) { feel('idle'); return reply; }
   speak(reply.text, reply.cards);
   if (reply.callWaiter) {
     set({ popup: true });
@@ -129,6 +162,39 @@ async function ask(moment: SaraMoment, message?: string) {
   } else if (!get().open) {
     set({ nudge: { text: reply.text, dishId: reply.cards[0]?.dishId } });
   }
+  return reply;
+}
+
+const DESSERT_AFTER = 15 * 60;
+const TOO_LATE = 90 * 60;
+let typing = false;
+let checking = false;
+/** Orders she has already thought about, and whether she has offered dessert this visit. Survives a reload. */
+const seen = {
+  read: (): Record<string, 'quiet' | 'offered'> => { try { return JSON.parse(sessionStorage.getItem('menuz_sara_served') || '{}'); } catch { return {}; } },
+  add(ids: string[], what: 'quiet' | 'offered') { try { sessionStorage.setItem('menuz_sara_served', JSON.stringify({ ...seen.read(), ...Object.fromEntries(ids.map((i) => [i, what])) })); } catch { /* she may ask once more */ } },
+};
+
+/** Asks how the guest's orders are doing. Dessert comes up once, a while after the last dish was served. */
+async function checkOrders() {
+  const { table } = get();
+  const orders = table ? sentOrders() : [];
+  if (!orders.length || checking) return;
+  checking = true;
+  const rows = await myOrders(orders.map((o) => o.server_id!)).finally(() => { checking = false; });
+  if (!rows || get().table !== table) return;
+  visit = Object.fromEntries(rows.map((r) => [r.id, r]));
+  const here = rows.filter((r) => r.here && r.status !== 'cancelled');
+  const known = seen.read();
+  const due = here.filter((r) => !known[r.id]);
+  if (!due.length || here.some((r) => r.billed || r.status !== 'served' || known[r.id] === 'offered')) return;
+  const last = Math.min(...here.map((r) => r.served_ago ?? 0));
+  const { busy, popup } = get();
+  if (last < DESSERT_AFTER || last > TOO_LATE || busy || popup || typing || useRestaurantStore.getState().cart.length) return;
+  const ids = due.map((r) => r.id);
+  sara.greet();
+  const reply = await ask('served', undefined, orders.filter((o) => ids.includes(o.server_id!)).flatMap((o) => o.items.map((i) => i.menu_item_id)));
+  if (reply) seen.add(ids, reply.text ? 'offered' : 'quiet');
 }
 
 function greeting(): string {
@@ -142,6 +208,18 @@ function greeting(): string {
 }
 
 export const sara = {
+  /** Tells her which table she is at. Moving between practice and a real table starts a fresh talk. */
+  sitAt(place: { slug: string; restaurantId: string; restaurantName: string }, table: SaraTable | null) {
+    if (get().slug !== place.slug || get().table?.token !== table?.token) { talk++; memory = blankMemory(); visit = {}; set({ ...blankTalk }); }
+    set({ ...place, table });
+    if (!table) return () => {};
+    const check = () => { if (!document.hidden) void checkOrders(); };
+    check();
+    const timer = setInterval(check, 45_000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', check); };
+  },
+  typing(now: boolean) { typing = now; },
   open(place: { slug: string; restaurantId: string; restaurantName: string }, about?: string) {
     if (get().slug !== place.slug) { talk++; memory = blankMemory(); set({ ...blankTalk }); }
     set({ ...place, open: true, nudge: null });
@@ -164,8 +242,8 @@ export const sara = {
   async add(messageId: number, dish: MenuItem) {
     const key = `${messageId}:${dish.id}`;
     if (get().added.includes(key) || dish.is_available === false) return;
+    if (!putInOrder(dish, 1)) return speak(NOT_ADDED);
     set((s) => ({ added: [...s.added, key] }));
-    putInOrder(dish, 1);
     if (memory.lastOfferId === dish.id) memory.lastOfferId = null; // a yes, not something left hanging
     if (get().busy) settled = dish.id;
     put('sara', 'Done, added!');
@@ -179,9 +257,14 @@ export const sara = {
     await ask(moment);
   },
   keepChatting() { set({ popup: false }); feel('idle'); },
-  callWaiter() { // pretend, like the order
+  async callWaiter() {
+    const { table, slug } = get();
+    const mine = talk;
     set({ popup: false });
-    speak("Someone will be with you shortly. I'm still here if you need me.");
+    const told = !table || await callWaiterOnServer(slug, table.token, true); // without a table it is pretend, like the order
+    if (mine !== talk) return;
+    speak(told ? "Someone will be with you shortly. I'm still here if you need me."
+      : "I'm sorry, I couldn't reach the team just now. Please wave to someone nearby and they'll help you straight away.");
   },
   dismissNudge() { set({ nudge: null }); },
   restart(guest: TrialGuest) {

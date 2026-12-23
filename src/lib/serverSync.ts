@@ -127,9 +127,10 @@ export function useTableCheck(slug: string, token: string, retry = 0): TableChec
 // ---------- guest actions ----------
 const fail = (what: string) => window.dispatchEvent(new CustomEvent('menuz-server-error', { detail: what }));
 
-export async function callWaiterOnServer(slug: string, token: string): Promise<boolean> {
+/** quiet: the caller tells the guest itself if it fails. */
+export async function callWaiterOnServer(slug: string, token: string, quiet = false): Promise<boolean> {
   try { const { data, error } = await sbc.rpc('call_waiter', { p_slug: slug, p_token: token }); if (error || !data) throw new Error('x'); return true; }
-  catch { fail('We couldn’t alert the waiter. Please wave to a team member.'); return false; }
+  catch { if (!quiet) fail('We couldn’t alert the waiter. Please wave to a team member.'); return false; }
 }
 
 export async function askBillOnServer(slug: string, token: string): Promise<boolean> {
@@ -137,7 +138,7 @@ export async function askBillOnServer(slug: string, token: string): Promise<bool
   catch { fail('We couldn’t send your bill request. Please ask a team member.'); return false; }
 }
 
-export async function sendOrderToServer(slug: string, token: string, lines: Array<{ id: string; qty: number }>, notes: string): Promise<boolean> {
+export async function sendOrderToServer(slug: string, token: string, lines: Array<{ id: string; qty: number }>, notes: string): Promise<string | null> {
   try {
     const { data, error } = await sbc.rpc('place_order', { p_slug: slug, p_token: token, p_items: lines, p_notes: notes || '' });
     if (error || !data) throw new Error('x');
@@ -148,8 +149,15 @@ export async function sendOrderToServer(slug: string, token: string, lines: Arra
         window.dispatchEvent(new CustomEvent('menuz-server-info', { detail: 'Order sent. Your waiter will confirm it in a moment, then it goes straight to the kitchen.' }));
       }
     }, () => {});
-    return true;
-  } catch { fail('Your order could not reach the kitchen. Please call the waiter.'); return false; }
+    return String(data);
+  } catch { fail('Your order could not reach the kitchen. Please call the waiter.'); return null; }
+}
+
+/** How far this phone's own orders are. Null when the server could not be asked. */
+export interface MyOrder { id: string; status: string; served_ago: number | null; here: boolean; billed: boolean }
+export async function myOrders(ids: string[]): Promise<MyOrder[] | null> {
+  try { const { data, error } = await sbc.rpc('my_orders', { p_ids: ids.slice(0, 20) }); return error || !Array.isArray(data) ? null : (data as MyOrder[]); }
+  catch { return null; }
 }
 
 /** Send a diner's star rating to the restaurant. Quiet if the server is unreachable. */

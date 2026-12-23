@@ -48,7 +48,7 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
   const unavailable = ids(body.unavailable);
   const menu = place.menu.filter((d) => !unavailable.includes(d.id));
   const byId = new Map(place.menu.map((d) => [d.id, d]));
-  const cart = list(body.cart, 50).filter((c) => byId.has(c?.id)).map((c) => ({ id: c.id, qty: Number(c.qty) || 1 }));
+  const cart = list(body.cart, 50).filter((c) => byId.has(c?.id)).map((c) => ({ id: c.id, qty: Number(c.qty) || 1, sent: c.sent === true }));
   const history = list(body.history, 200).filter((h) => typeof h?.text === 'string');
   const raw = body.profile && typeof body.profile === 'object' ? body.profile : {};
   const words = [...history.filter((h) => h.role === 'guest').map((h) => h.text), message];
@@ -71,6 +71,10 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
     return { status: 200, json: { cards: [], callWaiter: false, declinedLast: false, chips: [], add: [], ...reply, offerId, source, memory } };
   };
   const waiter = (text, declinedLast = false) => answer({ text, callWaiter: true, declinedLast }, 'waiter');
+
+  // At a real table the app says which dishes were served. Dessert follows a main course, not a coffee.
+  if (moment === 'served' && Array.isArray(body.served) && !ids(body.served).some((id) => byId.get(id)?.kind === 'main'))
+    return answer({ text: '' }, 'fixed');
 
   // Some answers are always ours, never the model's.
   if (message && needsStaff(message, names))

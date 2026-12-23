@@ -30,15 +30,18 @@ export const hasTableOrder = (slug?: string): boolean => {
   return list === 'all' || (!!slug && list.includes(slug));
 };
 
-/** Sara's new chat is on trial at one restaurant, for the owner only: open its menu with ?browse=1&sara=trial (sara=off ends it). */
+/**
+ * Sara's new chat is on trial at one restaurant, for the owner only: open its menu with ?browse=1&sara=trial (sara=off ends it).
+ * The phone remembers it, so scanning a table's QR code afterwards brings her to that table.
+ */
 export const SARA_TRIAL_SLUG = 'le-plaisir';
 export const isSaraTrial = (slug?: string): boolean => {
   if (slug !== SARA_TRIAL_SLUG || typeof window === 'undefined') return false;
   try {
     // Pages live after a # in the address, so the link may carry it on either side.
     const asked = /[?&]sara=(\w+)/.exec(window.location.search + window.location.hash)?.[1];
-    if (asked) sessionStorage.setItem('menuz_sara', asked);
-    return sessionStorage.getItem('menuz_sara') === 'trial';
+    if (asked) localStorage.setItem('menuz_sara', asked);
+    return localStorage.getItem('menuz_sara') === 'trial';
   } catch {
     return false;
   }

@@ -5,7 +5,7 @@ import type { MenuItem } from '../../types';
 import still from '../../assets/sara/still.webp';
 import { SaraMascot } from './SaraMascot';
 import { SaraTrialPanel } from './SaraTrialPanel';
-import { dishesOf, sara, useSara, wordMs, type SaraMessage } from './saraSession';
+import { dishesOf, sara, useSara, wordMs, type SaraMessage, type SaraTable } from './saraSession';
 import { wakeSara } from './saraApi';
 import './sara.css';
 
@@ -55,11 +55,24 @@ const Message: React.FC<{ message: SaraMessage; dishes: Map<string, MenuItem>; f
   );
 };
 
-const Dialog: React.FC = () => {
+/** The guest's real order so far. She adds to it; only the guest sends it. */
+const OrderBar: React.FC<{ onReview: () => void }> = ({ onReview }) => {
+  const cart = useRestaurantStore((s) => s.cart);
+  if (!cart.length) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 px-4 py-1.5 shrink-0 bg-white border-b border-[#E3DDCF] text-[13px]">
+      <p className="line-clamp-2">Your order: {cart.map((c) => `${c.quantity} x ${c.name}`).join(', ')}</p>
+      <button type="button" onClick={() => { sara.close(); onReview(); }} className="shrink-0 min-h-[44px] px-4 rounded-full bg-[#C93C0E] text-white font-semibold">Check and send</button>
+    </div>
+  );
+};
+
+const Dialog: React.FC<{ onReview: () => void }> = ({ onReview }) => {
   const s = useSara();
   const all = useRestaurantStore((st) => st.menuItems);
   const dishes = useMemo(() => new Map(dishesOf(all, s.restaurantId).map((d) => [d.id, d])), [all, s.restaurantId]);
   const [draft, setDraft] = useState('');
+  useEffect(() => { sara.typing(!!draft.trim()); return () => sara.typing(false); }, [draft]);
   const box = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -114,11 +127,11 @@ const Dialog: React.FC = () => {
         <header className="sara-header" {...behind}>
           <div className={`transition-opacity duration-300 ${s.greeted ? 'opacity-100' : 'opacity-0'}`}>
             <h2 className="text-[17px] font-semibold leading-tight">Sara</h2>
-            <p className="text-[13px] text-[#5F5B53]">Your digital host</p>
+            <p className="text-[13px] text-[#5F5B53]">Your digital host{s.table && `, ${s.table.label}`}</p>
           </div>
           <button type="button" aria-label="Close chat" onClick={sara.close} className="w-11 h-11 -mr-2 grid place-items-center rounded-full"><X size={22} /></button>
         </header>
-        <div {...behind}><SaraTrialPanel /></div>
+        <div {...behind}><SaraTrialPanel />{s.table && <OrderBar onReview={onReview} />}</div>
 
         <div ref={log} role="log" aria-live="polite" className="sara-log" {...behind}>
           {!s.greeted && (
@@ -156,12 +169,14 @@ const Dialog: React.FC = () => {
 };
 
 /** Sara on a restaurant's menu page: her button, her gentle nudge, and the chat. */
-export const SaraChat: React.FC<{ slug: string; restaurantId: string; restaurantName: string; raised: boolean }> = ({ slug, restaurantId, restaurantName, raised }) => {
+export const SaraChat: React.FC<{ slug: string; restaurantId: string; restaurantName: string; raised: boolean; table: SaraTable | null; onReview: () => void }> = ({ slug, restaurantId, restaurantName, raised, table, onReview }) => {
+  const token = table?.token, label = table?.label;
+  useEffect(() => sara.sitAt({ slug, restaurantId, restaurantName }, token && label ? { token, label } : null), [slug, restaurantId, restaurantName, token, label]);
   useEffect(wakeSara, []);
   const open = useSara((s) => s.open);
   const nudge = useSara((s) => s.nudge);
   const dish = useRestaurantStore((s) => nudge?.dishId ? s.menuItems.find((m) => m.id === nudge.dishId)?.name : undefined);
-  if (open) return <Dialog />;
+  if (open) return <Dialog onReview={onReview} />;
   const show = () => sara.open({ slug, restaurantId, restaurantName });
   return (
     <div className="sara-dock" style={{ bottom: raised ? 160 : 92 }}>

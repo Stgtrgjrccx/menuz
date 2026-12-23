@@ -8,7 +8,9 @@ export interface SaraRequest extends SaraMemory {
   slug: string;
   message?: string;
   moment: SaraMoment;
-  cart: { id: string; qty: number }[];
+  cart: { id: string; qty: number; sent?: boolean }[];
+  /** At a real table: the dishes staff have just served. */
+  served?: string[];
   history: { role: 'sara' | 'guest'; text: string }[];
   /** Dishes on the last cards she showed, so "that one" makes sense to her. */
   shown: string[];
@@ -25,6 +27,7 @@ export interface SaraReply {
   add: { dishId: string; qty: number }[];
   memory?: SaraMemory;
   source: 'model' | 'fallback' | 'waiter' | 'fixed';
+  unreachable?: boolean;
 }
 
 /** Sara's own small server (sara-server.js). Empty until it is set up for the live site. */
@@ -36,7 +39,7 @@ export const wakeSara = () => { if (base) fetch(`${base}/health`, { mode: 'no-co
 /** What she says if our own server cannot be reached. She never shows an error. */
 const UNREACHABLE: SaraReply = {
   text: "I'm having a little trouble just now, and I'd rather not keep you waiting. Shall I call someone over?",
-  cards: [], callWaiter: true, declinedLast: false, chips: [], add: [], offerId: null, source: 'waiter',
+  cards: [], callWaiter: true, declinedLast: false, chips: [], add: [], offerId: null, source: 'waiter', unreachable: true,
 };
 
 export async function askSara(request: SaraRequest): Promise<SaraReply> {
