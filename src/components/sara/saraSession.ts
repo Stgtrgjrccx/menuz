@@ -85,7 +85,7 @@ async function addSpoken(wanted: { dishId: string; qty: number }[]) {
     done.push(qty > 1 ? `${qty} ${dish.name}` : `the ${dish.name}`);
   }
   if (!done.length) return speak("I'm sorry, that one has just sold out. Shall we find you something else?");
-  put('sara', `Done, ${done.join(' and ')} added!${memory.careful ? ' Please do check with our staff before you order, as you asked about something only they can confirm.' : ''}`);
+  put('sara', `Done, ${done.join(' and ')} ${done.length > 1 || /^\d/.test(done[0]) ? 'are' : 'is'} added!${memory.careful ? ' Please do check with our staff before you order, as you asked about something only they can confirm.' : ''}`);
   feel('delighted', 1600);
   await ask('added');
 }

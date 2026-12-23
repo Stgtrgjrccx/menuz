@@ -4,6 +4,7 @@
  *   const sara = new SaraMascot(canvas, layerUrls);
  *   await sara.ready;
  *   sara.play('hello');   // idle | hello | thinking | talking | delighted | waiter
+ *   sara.poke(-1);        // a tap: -1 left edge .. 1 right edge
  *
  * The face is composed in 2D (eyes, lids and mouth are separate layers), then
  * drawn onto a soft mesh driven by springs, which is what makes her jelly.
@@ -59,7 +60,7 @@ export class SaraMascot {
     this.t = 0; this.st = 0; this.state = 'idle'; this.cues = []; this.seed = opts.seed || 7;
     this.cur = { ...NEUTRAL }; this.over = {};
     this.s = { y: spring(1.5, 0.62), sq: spring(2.5, 0.17), l1: spring(1.7, 0.3), l2: spring(2.3, 0.13), fx: spring(1.9, 0.5), fy: spring(1.9, 0.5) };
-    this.blinkAt = 1.6; this.blinkT = 9; this.glance = [0, 0]; this.glanceAt = 3.4; this.sweepT = 9;
+    this.blinkAt = 1.6; this.blinkT = 9; this.glance = [0, 0]; this.glanceAt = 3.4; this.sweepT = 9; this.pokeT = 9;
     this.face = document.createElement('canvas');
     this.g = this.face.getContext('2d');
     this.ready = this.load(urls).then(() => { if (this.dead) return this; this.initGL(); this.render(); if (!this.manual) this.run(); return this; });
@@ -104,6 +105,16 @@ export class SaraMascot {
     this.onstate(state);
   }
   blink() { this.blinkT = 0; }
+  /** A tap. It pushes the jelly itself, so it works in any mood and quick taps add up. */
+  poke(side = 0) {
+    this.pokeT = 0;
+    if (this.calm) return;
+    const s = this.s, k = clamp(side, -1, 1);
+    s.sq.v = clamp(s.sq.v + 2.6, -3.4, 3.4);
+    s.l1.v = clamp(s.l1.v - k * 1700, -1800, 1800);
+    s.y.v = clamp(s.y.v + 260, -600, 600);
+    this.sweepT = 0;
+  }
 
   /* ---------- time ---------- */
   update(dt) {
@@ -111,7 +122,7 @@ export class SaraMascot {
     while (this.cues.length && this.cues[0][0] <= this.st) this.cues.shift()[1]();
     if (LENGTH[this.state] && this.st > LENGTH[this.state]) this.play('idle');
 
-    this.blinkT += dt; this.blinkAt -= dt; this.glanceAt -= dt; this.sweepT += dt;
+    this.blinkT += dt; this.blinkAt -= dt; this.glanceAt -= dt; this.sweepT += dt; this.pokeT += dt;
     if (this.blinkAt <= 0) { if (this.over.up === undefined || this.over.up === 1) this.blink(); this.blinkAt = this.rnd() < 0.18 ? 0.32 : 2.4 + this.rnd() * 2.6; }
     if (this.glanceAt <= 0) {
       const away = this.state === 'idle' && !this.glance[0] && this.rnd() < 0.7;
@@ -124,6 +135,9 @@ export class SaraMascot {
     if (this.state === 'talking') {
       const syll = Math.abs(Math.sin(this.t * 8.6)) * (0.55 + 0.45 * Math.sin(this.t * 3.1 + 1)) * (Math.sin(this.t * 1.7) > -0.75 ? 1 : 0);
       goal.mo = 0.62 * syll; goal.mw = 60 + 8 * Math.sin(this.t * 5.3); goal.lean = 16 * Math.sin(this.t * 1.9);
+    }
+    if (this.pokeT < 0.75 && this.state !== 'waiter') { // a giggle: eyes squeezed shut, open smile
+      goal.up = goal.low = 0.5; goal.mo = 0.85; goal.mc = 36; goal.mw = 76;
     }
     if (this.state === 'thinking' && !this.calm) goal.lean += 12 * Math.sin(this.t * 2);
     const c = this.cur;
@@ -139,6 +153,7 @@ export class SaraMascot {
       step(s.fx, c.lx * 13 + s.l1.x * 0.1, h); step(s.fy, c.ly * 11, h);
     }
     s.sq.x = clamp(s.sq.x, -0.2, 0.22);
+    s.l1.x = clamp(s.l1.x, -150, 150); s.l2.x = clamp(s.l2.x, -170, 170);
   }
 
   /* ---------- face ---------- */
