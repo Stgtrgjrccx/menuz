@@ -13,8 +13,10 @@ const SITES = (process.env.SARA_ALLOWED_ORIGINS || 'https://menuz-8bha.onrender.
 const mayAsk = (origin) => SITES.includes(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin || '');
 const HOPS = Math.max(1, parseInt(process.env.TRUSTED_PROXY_HOPS || '2', 10) || 2);
 
-// Visitors can write anything at the start of x-forwarded-for; the host adds the real address near the end.
+// On Render, cf-connecting-ip is the visitor: Cloudflare sets it and refuses requests that try to fake it.
+// x-forwarded-for is only for other hosts. Visitors can write anything at its start; the host adds to its end.
 function visitor(req) {
+  if (req.headers['cf-connecting-ip']) return req.headers['cf-connecting-ip'];
   const parts = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
   return parts.length ? parts[Math.max(0, parts.length - HOPS)] : req.socket.remoteAddress || 'unknown';
 }
