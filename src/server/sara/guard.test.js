@@ -8,10 +8,10 @@ const id = (n) => `item-le-plaisir-${n}`;
 const check = (reply, over = {}) => checkReply(typeof reply === 'string' ? reply : JSON.stringify(reply), { menu, declined: [], offer: null, ...over });
 const good = { text: 'The sourdough cheese bread is lovely with that.', cards: [{ dishId: id('x5'), reason: 'Warm and garlicky.' }], callWaiter: false, declinedLast: false, chips: ['Something sweet?'] };
 
-test('a good reply passes unchanged', () => assert.deepEqual(check(good), { ok: true, reply: good }));
+test('a good reply passes unchanged', () => assert.deepEqual(check(good), { ok: true, reply: { ...good, add: [] } }));
 test('JSON inside a code fence is read', () => assert.equal(check('```json\n' + JSON.stringify(good) + '\n```').ok, true));
 test('missing optional fields get safe defaults', () =>
-  assert.deepEqual(check({ text: 'Of course.' }).reply, { text: 'Of course.', cards: [], callWaiter: false, declinedLast: false, chips: [] }));
+  assert.deepEqual(check({ text: 'Of course.' }).reply, { text: 'Of course.', cards: [], callWaiter: false, declinedLast: false, chips: [], add: [] }));
 
 const rejected = {
   'not JSON': 'Sure! Try the bread.',
@@ -57,3 +57,25 @@ test('calling the waiter never comes with dish cards, and may mention the allerg
 });
 test('calling the waiter does not excuse a false safety claim', () => assert.equal(check({ ...good, text: 'It is nut free, but I will call someone.', callWaiter: true }).ok, false));
 test('emoji and markdown are cleaned away', () => assert.equal(check({ ...good, text: '**Lovely** choice 😊' }).reply.text, 'Lovely choice'));
+
+// Putting a dish in the order when the guest says yes in words.
+{
+  const menu = [{ id: 'a', name: 'Sourdough Cheese Bread', price: 300, veg: true }, { id: 'b', name: 'Creamy Chicken Pasta', price: 450, veg: false }];
+  const check = (o, extra = {}) => checkReply(JSON.stringify({ text: 'Lovely.', cards: [], ...o }), { menu, ...extra });
+  test('add: known dishes with a sensible quantity get through', () => {
+    assert.deepEqual(check({ add: [{ dishId: 'a', qty: 2 }, { dishId: 'b' }] }).reply.add, [{ dishId: 'a', qty: 2 }, { dishId: 'b', qty: 1 }]);
+    assert.deepEqual(check({}).reply.add, []);
+  });
+  test('add: unknown, declined, non-vegetarian or silly amounts do not', () => {
+    assert.equal(check({ add: [{ dishId: 'zzz' }] }).ok, false);
+    assert.equal(check({ add: [{ dishId: 'a' }] }, { declined: ['a'] }).ok, false);
+    assert.equal(check({ add: [{ dishId: 'b' }] }, { vegOnly: true }).ok, false);
+    for (const qty of [0, -1, 1.5, 500, 'two']) assert.equal(check({ add: [{ dishId: 'a', qty }] }).ok, false, String(qty));
+  });
+  test('she cannot say a dish was added when it was not', () => {
+    for (const text of ["I've added the Sourdough Cheese Bread for you.", 'Consider it done! I have added it to your order.', "I'll add that for you.", 'Your bread has been added.', "It's in your order now."])
+      assert.equal(check({ text }).ok, false, text);
+    for (const text of ['Would you like to add the bread?', 'You could add a coffee to your order.', 'Just tap Add when you are ready.'])
+      assert.equal(check({ text }).ok, true, text);
+  });
+}

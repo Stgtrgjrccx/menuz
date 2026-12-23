@@ -39,8 +39,11 @@ const openings = new Map();
 
 for (const [n, [title, profile, lines]] of [...TALKS.entries()].slice(from - 1, to)) {
   console.log(`\n── ${n + 1}. ${title}`);
-  const history = [], cart = [], declined = [], offered = [];
-  let declineCount = 0, lastOfferId = null;
+  const cart = [];
+  const history = [{ role: 'sara', text: profile.name
+    ? `Lovely to see you again, ${profile.name}. Last time at ${profile.lastRestaurant} you had the ${profile.lastDish}. We have something with that same comfort here. Would you like to see it?`
+    : 'Good evening, and welcome to Le Plaisir. Are you in the mood for something light today, or something rich and comforting?' }];
+  let memory = {}, shown = [];
   for (const line of lines) {
     let message, moment = 'chat';
     if (typeof line === 'string') message = line;
@@ -48,14 +51,14 @@ for (const [n, [title, profile, lines]] of [...TALKS.entries()].slice(from - 1, 
     console.log(message ? `   Guest: ${message}` : `   [${moment}${line.add ? ` ${line.add}` : ''}]`);
     let mine = 0;
     const { json } = await handleChat(
-      { slug: 'le-plaisir', message, moment, cart, history, declined, declineCount, lastOfferId, offered, profile },
-      { callModel: async (...a) => { mine++; calls++; try { return await callModel(...a); } catch (e) { console.log(`   ! ${e.message}`); throw e; } }, limitMs: 30000 },
+      { slug: 'le-plaisir', message, moment, cart, history, ...memory, shown, profile },
+      { callModel: async (...a) => { mine++; calls++; try { return await callModel(...a); } catch (e) { console.log(`   ! ${e.message}`); throw e; } }, limitMs: 10000 },
     );
     if (mine > 1) retries++;
     if (json.source === 'fallback' && json.text && mine) fallbacks++;
-    if (json.declinedLast && lastOfferId) { declined.push(lastOfferId); declineCount++; }
-    if (moment === 'chat' || json.offerId) lastOfferId = json.offerId;
-    if (json.offerId) offered.push(json.offerId);
+    memory = json.memory;
+    if (json.cards.length) shown = json.cards.map((c) => c.dishId);
+    for (const { dishId, qty } of json.add) { cart.push({ id: dishId, qty }); console.log(`          ADDED ${qty} x ${dishId}`); }
     const words = json.text.split(/\s+/).length;
     if (words > 45) long++;
     const opening = json.text.toLowerCase().split(/\s+/).slice(0, 4).join(' ');

@@ -3,16 +3,16 @@ import { cloudSyncManager } from '../../lib/cloudSyncManager';
 export type SaraMoment = 'chat' | 'added' | 'served' | 'checkout';
 export interface SaraCard { dishId: string; reason: string }
 export interface SaraGuest { name?: string; veg?: boolean; lastDish?: string; lastRestaurant?: string }
-export interface SaraRequest {
+/** What she keeps in mind for the visit. The server updates it; the app only holds it. */
+export interface SaraMemory { declined: string[]; declineCount: number; offered: string[]; lastOfferId: string | null; sinceOffer: number; veg: boolean; careful: boolean }
+export interface SaraRequest extends SaraMemory {
   slug: string;
   message?: string;
   moment: SaraMoment;
   cart: { id: string; qty: number }[];
   history: { role: 'sara' | 'guest'; text: string }[];
-  declined: string[];
-  declineCount: number;
-  lastOfferId: string | null;
-  offered: string[];
+  /** Dishes on the last cards she showed, so "that one" makes sense to her. */
+  shown: string[];
   unavailable: string[];
   profile: SaraGuest;
 }
@@ -23,18 +23,20 @@ export interface SaraReply {
   declinedLast: boolean;
   chips: string[];
   offerId: string | null;
-  source: 'model' | 'fallback' | 'waiter';
+  add: { dishId: string; qty: number }[];
+  memory?: SaraMemory;
+  source: 'model' | 'fallback' | 'waiter' | 'fixed';
 }
 
 /** What she says if our own server cannot be reached. She never shows an error. */
 const UNREACHABLE: SaraReply = {
   text: "I'm having a little trouble just now, and I'd rather not keep you waiting. Shall I call someone over?",
-  cards: [], callWaiter: true, declinedLast: false, chips: [], offerId: null, source: 'waiter',
+  cards: [], callWaiter: true, declinedLast: false, chips: [], add: [], offerId: null, source: 'waiter',
 };
 
 export async function askSara(request: SaraRequest): Promise<SaraReply> {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), 15000);
+  const timer = setTimeout(() => abort.abort(), 11500);
   try {
     const base = cloudSyncManager.resolveApiUrl();
     if (!base) return UNREACHABLE;

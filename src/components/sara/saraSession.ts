@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useRestaurantStore } from '../../store/restaurantStore';
 import type { MenuItem } from '../../types';
-import { askSara, type SaraCard, type SaraGuest, type SaraMoment } from './saraApi';
+import { askSara, type SaraCard, type SaraMemory, type SaraGuest, type SaraMoment } from './saraApi';
 import type { SaraMood } from './mascotEngine';
 
 /** One visit's conversation. It lives outside the chat window, so closing and reopening keeps it. */
@@ -31,11 +31,11 @@ interface SaraState {
   added: string[];
 }
 
-interface Memory { declined: string[]; declineCount: number; offered: string[]; lastOfferId: string | null }
-const blankMemory = (): Memory => ({ declined: [], declineCount: 0, offered: [], lastOfferId: null });
+const blankMemory = (): SaraMemory => ({ declined: [], declineCount: 0, offered: [], lastOfferId: null, sinceOffer: 0, veg: false, careful: false });
 const blankTalk = { greeted: false, messages: [], chips: STARTERS.slice(0, 3), busy: false, popup: false, nudge: null, mood: 'idle' as SaraMood, added: [] };
 
 let memory = blankMemory();
+let settled: string | null = null;
 let talk = 0; // goes up on "Start again", so a late answer to the old conversation is dropped
 let nextId = 1;
 let calm: ReturnType<typeof setTimeout> | undefined;
@@ -64,6 +64,28 @@ function speak(text: string, cards: SaraCard[] = []) {
 
 export const dishesOf = (all: MenuItem[], restaurantId: string) => all.filter((m) => m.restaurant_id === restaurantId);
 
+function putInOrder(dish: MenuItem, quantity: number) {
+  useRestaurantStore.getState().addItemToCart({
+    menu_item_id: dish.id, name: dish.name, price: dish.price, quantity, image_url: dish.image_url, selected_options: [],
+  });
+}
+
+/** The guest said yes in words. She only says "added" for what really went into the order. */
+async function addSpoken(wanted: { dishId: string; qty: number }[]) {
+  const dishes = dishesOf(useRestaurantStore.getState().menuItems, get().restaurantId);
+  const done: string[] = [];
+  for (const { dishId, qty } of wanted) {
+    const dish = dishes.find((d) => d.id === dishId && d.is_available !== false);
+    if (!dish) continue;
+    putInOrder(dish, qty);
+    done.push(qty > 1 ? `${qty} ${dish.name}` : `the ${dish.name}`);
+  }
+  if (!done.length) return speak("I'm sorry, that one has just sold out. Shall we find you something else?");
+  put('sara', `Done, ${done.join(' and ')} added!${memory.careful ? ' Please do check with our staff before you order, as you asked about something only they can confirm.' : ''}`);
+  feel('delighted', 1600);
+  await ask('added');
+}
+
 async function ask(moment: SaraMoment, message?: string) {
   const mine = talk;
   const s = get();
@@ -81,21 +103,20 @@ async function ask(moment: SaraMoment, message?: string) {
     cart: store.cart.map((c) => ({ id: c.menu_item_id, qty: c.quantity })),
     history: history.slice(-10),
     ...memory,
+    shown: [...s.messages].reverse().find((m) => m.cards.length)?.cards.map((c) => c.dishId) ?? [],
     unavailable: dishesOf(store.menuItems, s.restaurantId).filter((d) => d.is_available === false).map((d) => d.id),
     profile: GUESTS[s.guest],
   });
   if (mine !== talk) return;
 
-  if (reply.declinedLast && memory.lastOfferId) {
-    memory.declined = [...memory.declined, memory.lastOfferId];
-    memory.declineCount += 1;
-  }
-  if (moment === 'chat' || reply.offerId) memory.lastOfferId = reply.offerId;
-  if (reply.offerId) memory.offered = [...memory.offered, reply.offerId];
+  // Tapped Add while she was answering? Then that offer is settled, whatever the server still thinks.
+  if (reply.memory) memory = { ...reply.memory, lastOfferId: settled === reply.memory.lastOfferId ? null : reply.memory.lastOfferId };
+  settled = null;
 
   const said = new Set([...get().messages.filter((m) => m.from === 'guest').map((m) => m.text), message]);
   const chips = [...new Set([...(reply.chips || []), ...STARTERS])].filter((c) => !said.has(c)).slice(0, 3);
   set({ busy: false, chips });
+  if (reply.add?.length) return addSpoken(reply.add);
   if (!reply.text) return feel('idle');
   speak(reply.text, reply.cards);
   if (reply.callWaiter) {
@@ -140,10 +161,9 @@ export const sara = {
     const key = `${messageId}:${dish.id}`;
     if (get().added.includes(key) || dish.is_available === false) return;
     set((s) => ({ added: [...s.added, key] }));
-    useRestaurantStore.getState().addItemToCart({
-      menu_item_id: dish.id, name: dish.name, price: dish.price, quantity: 1, image_url: dish.image_url, selected_options: [],
-    });
+    putInOrder(dish, 1);
     if (memory.lastOfferId === dish.id) memory.lastOfferId = null; // a yes, not something left hanging
+    if (get().busy) settled = dish.id;
     put('sara', 'Done, added!');
     feel('delighted', 1600);
     if (!get().busy) await ask('added');

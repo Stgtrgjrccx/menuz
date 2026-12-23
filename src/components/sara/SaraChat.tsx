@@ -78,7 +78,13 @@ const Dialog: React.FC<{ tableId: string; tableLabel: string }> = ({ tableId, ta
     return () => clearTimeout(t);
   }, [s.greeted, s.moodKey]);
 
-  useEffect(() => { (s.popup ? popup.current?.querySelector('button') : box.current)?.focus(); }, [s.popup]);
+  // The popup itself takes focus, never its button: someone still typing must not call the waiter with a space.
+  const hadPopup = useRef(false);
+  useEffect(() => {
+    if (s.popup) popup.current?.focus();
+    else if (hadPopup.current) box.current?.querySelector('input')?.focus();
+    hadPopup.current = s.popup;
+  }, [s.popup]);
 
   useLayoutEffect(() => {
     const el = log.current;
@@ -91,7 +97,7 @@ const Dialog: React.FC<{ tableId: string; tableLabel: string }> = ({ tableId, ta
     const area = s.popup ? popup.current! : box.current!;
     const stops = [...area.querySelectorAll<HTMLElement>('button, input')].filter((el) => el.offsetParent);
     const first = stops[0], last = stops[stops.length - 1];
-    if (e.shiftKey && (document.activeElement === first || document.activeElement === area)) { e.preventDefault(); last?.focus(); }
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === area || document.activeElement === popup.current)) { e.preventDefault(); last?.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
   };
 
@@ -136,7 +142,7 @@ const Dialog: React.FC<{ tableId: string; tableLabel: string }> = ({ tableId, ta
 
         {s.popup && (
           <div className="sara-veil">
-            <div ref={popup} role="alertdialog" aria-modal="true" aria-label="Call the waiter?" aria-describedby="sara-popup-text" className="sara-popup">
+            <div ref={popup} tabIndex={-1} role="alertdialog" aria-modal="true" aria-label="Call the waiter?" aria-describedby="sara-popup-text" className="sara-popup">
               <p id="sara-popup-text">{s.messages[s.messages.length - 1]?.text}</p>
               <button type="button" onClick={() => sara.callWaiter(tableId, tableLabel)} className="w-full min-h-[50px] rounded-full bg-[#C93C0E] text-white font-semibold">Call the waiter</button>
               <button type="button" onClick={sara.keepChatting} className="w-full min-h-[44px] mt-1.5 text-[15px] font-medium text-[#2D4A3E]">Keep chatting</button>

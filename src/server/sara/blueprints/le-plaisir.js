@@ -14,6 +14,8 @@ export default {
     'Guests come for the sourdough cheese bread, the three cheese pasta and the espresso panna cotta.',
   ],
   popular: [id('x5'), id('x9'), id('4')],
+  light: [id('x8'), id('x13'), id('x7')],
+  rich: [id('x9'), id('3'), id('x11')],
   pairings: {
     [id('3')]: [bread('Warm, garlicky bread to scoop up the last of that cheese.'), coldCoffee('Something cold and smooth beside a rich, baked macaroni.')],
     [id('x9')]: [bread('Warm garlic sourdough, perfect for the last of the cheese sauce.'), coldCoffee('Cold and smooth, a nice break from the creamy sauce.')],

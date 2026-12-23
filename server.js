@@ -412,9 +412,10 @@ const server = http.createServer(async (req, res) => {
       if (size > 32 * 1024) return send(413, { error: 'Too much text' });
       try {
         const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        const overLimit = !saraMayAskModel(clientIp);
+        // The host's own header first: a visitor can write anything into x-forwarded-for.
+        const overLimit = !saraMayAskModel(req.headers['cf-connecting-ip'] || clientIp);
         const ask = overLimit ? async () => { throw new Error('Too many messages'); } : async (...args) => {
-          try { return await callModel(...args); } catch (e) { console.error('[sara] model:', e.message); throw e; }
+          try { return await callModel(...args); } catch (e) { console.error('[sara] model:', /^(Language model answered \d+|Daily limit reached|Sara has no language model set up)$/.test(e.message) ? e.message : e.name); throw e; }
         };
         const { status, json } = await handleChat(body, { callModel: ask });
         if (status === 200) console.log(`[sara] ${body.slug} ${body.moment || 'chat'} ${json.source} ${Date.now() - started}ms`);

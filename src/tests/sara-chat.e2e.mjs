@@ -28,8 +28,9 @@ const model = createServer((req, res) => {
     const say = (o) => ({ text: 'Of course.', cards: [], callWaiter: false, declinedLast: false, chips: [], ...o });
     const reply = /popular/i.test(last)
       ? say({ text: 'These two are what most guests come back for.', cards: [{ dishId: id('x9'), reason: 'Creamy and comforting.' }, { dishId: id('x7'), reason: 'Slow cooked and warming.' }], chips: ['Something lighter?'] })
+      : /add that/i.test(last) ? say({ text: 'Lovely.', add: [{ dishId: id('x9'), qty: 2 }] })
       : offer ? say({ text: 'This would sit nicely beside it.', cards: [{ dishId: offer, reason: 'A lovely match.' }] }) : say({});
-    setTimeout(() => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] })); }, 250);
+    setTimeout(() => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] })); }, 700);
   });
 }).listen(4999);
 
@@ -124,6 +125,39 @@ await Promise.all([
     await page.getByText('1 item in table order').waitFor();
     return page;
   }),
+  test('saying yes in words really adds it', async () => {
+    const page = await chat();
+    await say(page, 'What is popular?');
+    await say(page, 'ok add that, two please');
+    await sara(page).getByText(/^Done, 2 .* added!$/).waitFor();
+    await sara(page).locator(`[data-dish="${id('x5')}"]`).last().waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByText('2 items in table order').waitFor();
+    return page;
+  }),
+  test('typing on when the waiter popup opens does not call the waiter', async () => {
+    const page = await chat();
+    const input = sara(page).getByRole('textbox');
+    await input.fill('is there egg');
+    await input.press('Enter');
+    await page.getByRole('alertdialog').waitFor();
+    await page.keyboard.type(' in the soup');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    assert.equal(await sara(page).getByText(/with you shortly/).count(), 0);
+    await page.getByRole('button', { name: 'Keep chatting' }).click();
+    assert.ok(await input.evaluate((el) => el === document.activeElement), 'back to typing');
+    return page;
+  }),
+  test('the old chat makes no diet or allergy claims', async () => {
+    const page = await open('');
+    await page.getByRole('button', { name: /Ask Saरा AI/ }).click();
+    const box = page.getByPlaceholder(/Ask about/);
+    for (const q of ['is it eggless?', 'any nuts?']) { await box.fill(q); await box.press('Enter'); }
+    await page.getByText(/like our staff to answer/).nth(1).waitFor();
+    assert.doesNotMatch(await page.locator('[data-mz-overlay]').innerText(), /gluten|vegan|dietary safety|Verified Match/i);
+    return page;
+  }),
   test('Send twice quickly posts one message; reopening keeps the conversation', async () => {
     const page = await chat();
     await sara(page).getByRole('textbox').fill('hello there');
@@ -201,7 +235,7 @@ await Promise.all([
     await sara(page).getByRole('textbox').press('Enter');
     await sara(page).getByRole('button', { name: 'Trial options' }).click();
     await sara(page).getByRole('button', { name: 'Start again' }).click();
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(1500);
     assert.equal(await sara(page).locator('[data-dish], [data-from=guest]').count(), 0);
     return page;
   }),

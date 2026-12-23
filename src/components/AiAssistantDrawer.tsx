@@ -3,7 +3,7 @@ import { X, Send, Sparkles, Plus, AlertTriangle, Flame, ShieldAlert, Check } fro
 import { MenuItem } from '../types';
 import { useRestaurantStore } from '../store/restaurantStore';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
-import { needsStaff, STAFF_REPLY } from '../utils/dietarySafety';
+import { claimsSafety, needsStaff, STAFF_REPLY } from '../utils/dietarySafety';
 import { generateCuisineMenu } from '../data/cuisineMenuGenerator';
 
 
@@ -173,7 +173,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
     setInput('');
 
     // Allergies and special diets are never answered from menu data: staff only.
-    if (needsStaff(queryText)) {
+    if (needsStaff(queryText, availableItems.map((i) => i.name))) {
       setMessages([...newMsgs, { role: 'assistant', content: STAFF_REPLY }]);
       return;
     }
@@ -193,6 +193,11 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
 
         if (resp.error) throw new Error(resp.error.message);
         const { reply, recommendations } = resp.data;
+        const names = availableItems.map((i) => i.name);
+        if ([reply, ...(recommendations || []).map((r: any) => r.reason)].some((t) => claimsSafety(t, names))) {
+          setMessages([...newMsgs, { role: 'assistant', content: STAFF_REPLY }]);
+          return;
+        }
         const matched = (recommendations || []).map((r: any) => ({
           item: availableItems.find(i => i.id === r.id) || r,
           reason: r.reason
@@ -256,7 +261,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
 
           recs = alternatives.map(item => ({
             item,
-            reason: `${(item.dietary_flags || []).join(', ') || 'Alternative'} — ${(item.short_description || '').slice(0, 50)}`
+            reason: `${isTargetVeg ? 'Non-vegetarian' : 'Vegetarian'} — ${(item.short_description || '').slice(0, 50)}`
           }));
 
           if (alternatives.length === 0) {
@@ -303,7 +308,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
           }
         } else {
           // General dish info
-          reply = `**${dishName}**\n${targetDish.full_description || targetDish.short_description || ''}\n\n• Spice Level: ${targetDish.spice_level || 0}/5\n• Serving: ${targetDish.serving_size || '1 portion'}\n• Diet: ${dishFlags.join(', ') || 'Freshly prepared'}`;
+          reply = `**${dishName}**\n${targetDish.full_description || targetDish.short_description || ''}\n\n• Spice Level: ${targetDish.spice_level || 0}/5\n• Serving: ${targetDish.serving_size || '1 portion'}`;
           if (targetDish.chef_notes) {
             reply += `\n• Chef's Note: ${targetDish.chef_notes}`;
           }
@@ -381,7 +386,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
           reply = "Looking for lighter fare? Here are our gentler options:";
           recs = light.map(item => ({
             item,
-            reason: `Light & fresh — ${(item.dietary_flags || []).join(', ') || 'Gentle flavors'}`
+            reason: 'Light & fresh, with gentle flavours'
           }));
         } else if (lower.includes('chef') || lower.includes('favourite') || lower.includes('favorite')) {
           const chefPicks = availableItems.filter(i => i.is_chef_recommended);
@@ -457,7 +462,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
               <p className="text-[11px] text-[#6E6E6E]">
                 {focusDish
                   ? `Focused on: ${focusDish.name}`
-                  : `Ask about ingredients, wine pairings, and dietary safety`}
+                  : `Ask about our dishes, spice levels and pairings`}
               </p>
             </div>
           </div>
@@ -525,7 +530,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center space-x-1 mb-0.5">
                           <span className="text-[10px] text-[#2D4A3E] font-bold uppercase tracking-wider">
-                            Verified Match
+                            Suggested
                           </span>
                         </div>
                         <h4 className="font-serif font-bold text-xs text-[#141414] truncate">
@@ -585,7 +590,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSendQuery(input)}
-            placeholder={focusDish ? `Ask about ${focusDish.name}...` : "Ask about ingredients, pairings, dietary options..."}
+            placeholder={focusDish ? `Ask about ${focusDish.name}...` : "Ask about dishes, spice or pairings..."}
             className="flex-1 bg-[#F5F1E8] border border-black/10 rounded-full px-4 py-2.5 text-xs text-[#141414] focus:outline-none focus:border-[#F4511E] placeholder-[#2D4A3E]/40 shadow-xs"
           />
           <button
