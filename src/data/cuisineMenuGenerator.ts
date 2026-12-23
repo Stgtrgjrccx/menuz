@@ -400,7 +400,7 @@ export function generateCuisineMenu(
         dietary_flags: ['non_veg', 'gluten_free'],
         spice_level: 3,
         serving_size: '8 Wings',
-        image_url: 'https://images.unsplash.com/photo-1527477321055-436158a2b00d?w=800&auto=format&fit=crop',
+        image_url: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=800&auto=format&fit=crop',
         is_available: true,
         is_signature: true,
         is_chef_recommended: true,

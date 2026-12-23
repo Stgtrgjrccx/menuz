@@ -6,6 +6,8 @@ export interface Restaurant {
   id: string;
   /** Set by the restaurant owner when a live trivia game is running. Shown on the menu above Win and Share. */
   trivia_live?: boolean;
+  /** Set by the restaurant: easy, medium or hard. */
+  trivia_difficulty?: 'easy' | 'medium' | 'hard';
   slug: string;
   name: string;
   cuisine: string;

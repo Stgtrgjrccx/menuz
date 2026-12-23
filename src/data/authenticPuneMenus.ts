@@ -1160,7 +1160,7 @@ export const AUTHENTIC_PUNE_RESTAURANT_MENUS: PuneMenuBlueprint[] = [
         dietary_flags: ['non_veg', 'gluten_free'],
         spice_level: 3,
         serving_size: '8 Wings',
-        image_url: 'https://images.unsplash.com/photo-1527477321055-436158a2b00d?w=800&auto=format&fit=crop',
+        image_url: 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=800&auto=format&fit=crop',
         is_signature: true,
         is_bestseller: true
       },
@@ -1263,7 +1263,7 @@ export const AUTHENTIC_PUNE_RESTAURANT_MENUS: PuneMenuBlueprint[] = [
         dietary_flags: ['veg'],
         spice_level: 2,
         serving_size: 'Serves 2',
-        image_url: 'https://images.unsplash.com/photo-1639024471285-05c78b403487?w=800&auto=format&fit=crop',
+        image_url: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=800&auto=format&fit=crop',
         is_signature: false,
         is_bestseller: true
       }
@@ -1321,7 +1321,7 @@ export const AUTHENTIC_PUNE_RESTAURANT_MENUS: PuneMenuBlueprint[] = [
         dietary_flags: ['non_veg'],
         spice_level: 1,
         serving_size: 'Serves 1',
-        image_url: 'https://images.unsplash.com/photo-1579208575657-c595a05383b7?w=800&auto=format&fit=crop',
+        image_url: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=800&auto=format&fit=crop',
         is_signature: true,
         is_bestseller: true
       }

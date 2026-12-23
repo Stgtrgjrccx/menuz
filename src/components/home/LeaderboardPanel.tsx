@@ -117,20 +117,6 @@ export const LeaderboardPanel: React.FC<{ venues: BoardVenue[]; onOpenVenue: (v:
   }, [orders, profile]);
   const myIndex = profile ? diners.findIndex((d) => d.id === profile.id) : -1;
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setFormError('');
-    const res = mode === 'signup' ? await signUpDiner(name, email, password) : await signInDiner(email, password);
-    setBusy(false);
-    if ('error' in res) {
-      setFormError(res.error);
-      return;
-    }
-    setProfile(res.profile);
-    setPassword('');
-  };
-
   const signOut = () => {
     signOutDiner();
     setProfile(null);

@@ -43,15 +43,15 @@ const site = createServer((req, res) => {
   createReadStream(file).pipe(res);
 }).listen(5180);
 
-const api = spawn('node', ['server.js'], {
+const api = spawn('node', ['sara-server.js'], {
   cwd: root, stdio: 'ignore',
-  env: { ...process.env, PORT: 4000, DATABASE_URL: '', SARA_LLM_URL: 'http://localhost:4999/v1', SARA_LLM_KEY: 'test', SARA_LLM_MODEL: 'test', NO_PROXY: 'localhost', TMPDIR: mkdtempSync(path.join(tmpdir(), 'sara-')) },
+  env: { ...process.env, PORT: 4000, SARA_LLM_URL: 'http://localhost:4999/v1', SARA_LLM_KEY: 'test', SARA_LLM_MODEL: 'test', NO_PROXY: 'localhost', TMPDIR: mkdtempSync(path.join(tmpdir(), 'sara-')) },
 });
 
 const browser = await chromium.launch();
 let failed = 0;
 const errors = [];
-async function open(query = '?sara=trial', viewport = { width: 390, height: 844 }) {
+async function open(query = '?browse=1&sara=trial', viewport = { width: 390, height: 844 }) {
   const ctx = await browser.newContext({ viewport, serviceWorkers: 'block', reducedMotion: 'reduce' });
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await ctx.route(/\/api\/(state|events)/, (r) => r.abort()); // no live sync overwriting what a test sets up
@@ -86,7 +86,7 @@ for (let i = 0; i < 40; i++) { try { await fetch('http://localhost:4000/health')
 
 await Promise.all([
   test('real diners get the old chat, not Sara', async () => {
-    const page = await open('');
+    const page = await open('?browse=1');
     assert.equal(await page.getByRole('button', { name: 'Open Sara' }).count(), 0);
     await page.getByRole('button', { name: /Ask Saरा AI/ }).click();
     await page.getByText(/dining concierge/).waitFor();
@@ -121,8 +121,7 @@ await Promise.all([
     await page.waitForTimeout(400);
     await shot(page, '3-added');
     assert.equal(await sara(page).getByText('Done, added!').count(), 1);
-    await page.keyboard.press('Escape');
-    await page.getByText('1 item in table order').waitFor();
+    await sara(page).getByText(/^Trial order: 1 x /).waitFor();
     return page;
   }),
   test('saying yes in words really adds it', async () => {
@@ -131,8 +130,7 @@ await Promise.all([
     await say(page, 'ok add that white pasta, two please');
     await sara(page).getByText(/^Done, 2 .* added!$/).waitFor();
     await sara(page).locator(`[data-dish="${id('x5')}"]`).last().waitFor();
-    await page.keyboard.press('Escape');
-    await page.getByText('2 items in table order').waitFor();
+    await sara(page).getByText(/^Trial order: 2 x /).waitFor();
     return page;
   }),
   test('typing on when the waiter popup opens does not call the waiter', async () => {
@@ -150,7 +148,7 @@ await Promise.all([
     return page;
   }),
   test('the old chat makes no diet or allergy claims', async () => {
-    const page = await open('');
+    const page = await open('?browse=1');
     await page.getByRole('button', { name: /Ask Saरा AI/ }).click();
     const box = page.getByPlaceholder(/Ask about/);
     for (const q of ['is it eggless?', 'any nuts?']) { await box.fill(q); await box.press('Enter'); }
@@ -204,6 +202,10 @@ await Promise.all([
     await popup.waitFor({ state: 'detached' });
     await say(page, 'thank you');
     await sara(page).getByText('Of course.').waitFor();
+    await say(page, 'is it safe for a nut allergy?');
+    await popup.getByRole('button', { name: 'Call the waiter' }).click();
+    await sara(page).getByText('Someone will be with you shortly.', { exact: false }).waitFor();
+    assert.equal(await page.evaluate(() => JSON.stringify({ ...localStorage }).includes('waiter_call')), false, 'the trial calls nobody');
     return page;
   }),
   test('returning guest is remembered; main served brings dessert; a nudge shows when closed', async () => {
@@ -248,7 +250,7 @@ await Promise.all([
     return page;
   }),
   ...[[360, 640], [1280, 800]].map(([width, height]) => test(`fits ${width}x${height} without sideways scrolling`, async () => {
-    const page = await chat('?sara=trial', { width, height });
+    const page = await chat('?browse=1&sara=trial', { width, height });
     await say(page, 'What is popular?');
     await page.waitForTimeout(400);
     await shot(page, `7-${width}`);

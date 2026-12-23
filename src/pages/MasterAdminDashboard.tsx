@@ -1,4 +1,5 @@
 import { Logo } from '../components/Logo';
+import { cloudSyncManager } from '../lib/cloudSyncManager';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useRestaurantStore, isDishNameAsRestaurant, WhatsAppCampaign } from '../store/restaurantStore';
 import { Restaurant, PosSyncEvent, isWorkingWithMenuz, PetpoojaConfig, RoyalPosConfig, RecahoConfig, RancelabConfig, MODERN_POS_PROVIDERS } from '../types';
@@ -570,19 +571,30 @@ export const MasterAdminDashboard: React.FC = () => {
             </p>
           </div>
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              const trimmed = adminPasscode.trim().toLowerCase();
-              const validPasscodes = ['menuz2026', 'admin123', 'menuz', '8888', 'menuz@admin', 'menuz2025'];
-              if (trimmed && validPasscodes.includes(trimmed)) {
+              const typed = adminPasscode.trim();
+              // The passphrase is never stored in the code. Only its fingerprint (a SHA-256 hash) is, and it is
+              // set in the hosting settings (VITE_HQ_PASSPHRASE_HASH). If it is not set, nobody can log in here.
+              const expected = String(import.meta.env.VITE_HQ_PASSPHRASE_HASH || '').trim().toLowerCase();
+              let ok = false;
+              try {
+                if (typed && expected) {
+                  const bytes = new TextEncoder().encode(typed);
+                  const digest = await crypto.subtle.digest('SHA-256', bytes);
+                  const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+                  ok = hex === expected;
+                }
+              } catch (err) {}
+              if (ok) {
                 setSafeSession('menuz_admin_session', 'active');
                 setIsAdminAuthenticated(true);
                 setAuthError(false);
                 try {
-                  fetch('/api/auth/login', {
+                  fetch(`${cloudSyncManager.getApiUrl()}/api/auth/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ role: 'admin', passcode: trimmed })
+                    body: JSON.stringify({ role: 'admin', passcode: typed })
                   }).then(res => res.json()).then(data => {
                     if (data?.token) {
                       setSafeSession('menuz_auth_token', data.token);

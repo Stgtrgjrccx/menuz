@@ -6,6 +6,7 @@ import still from '../../assets/sara/still.webp';
 import { SaraMascot } from './SaraMascot';
 import { SaraTrialPanel } from './SaraTrialPanel';
 import { dishesOf, sara, useSara, wordMs, type SaraMessage } from './saraSession';
+import { wakeSara } from './saraApi';
 import './sara.css';
 
 const HELLO_MS = 2500;
@@ -54,7 +55,7 @@ const Message: React.FC<{ message: SaraMessage; dishes: Map<string, MenuItem>; f
   );
 };
 
-const Dialog: React.FC<{ tableId: string; tableLabel: string }> = ({ tableId, tableLabel }) => {
+const Dialog: React.FC = () => {
   const s = useSara();
   const all = useRestaurantStore((st) => st.menuItems);
   const dishes = useMemo(() => new Map(dishesOf(all, s.restaurantId).map((d) => [d.id, d])), [all, s.restaurantId]);
@@ -113,7 +114,7 @@ const Dialog: React.FC<{ tableId: string; tableLabel: string }> = ({ tableId, ta
         <header className="sara-header" {...behind}>
           <div className={`transition-opacity duration-300 ${s.greeted ? 'opacity-100' : 'opacity-0'}`}>
             <h2 className="text-[17px] font-semibold leading-tight">Sara</h2>
-            <p className="text-[13px] text-[#5F5B53]">Your digital host, {tableLabel}</p>
+            <p className="text-[13px] text-[#5F5B53]">Your digital host</p>
           </div>
           <button type="button" aria-label="Close chat" onClick={sara.close} className="w-11 h-11 -mr-2 grid place-items-center rounded-full"><X size={22} /></button>
         </header>
@@ -144,7 +145,7 @@ const Dialog: React.FC<{ tableId: string; tableLabel: string }> = ({ tableId, ta
           <div className="sara-veil">
             <div ref={popup} tabIndex={-1} role="alertdialog" aria-modal="true" aria-label="Call the waiter?" aria-describedby="sara-popup-text" className="sara-popup">
               <p id="sara-popup-text">{s.messages[s.messages.length - 1]?.text}</p>
-              <button type="button" onClick={() => sara.callWaiter(tableId, tableLabel)} className="w-full min-h-[50px] rounded-full bg-[#C93C0E] text-white font-semibold">Call the waiter</button>
+              <button type="button" onClick={sara.callWaiter} className="w-full min-h-[50px] rounded-full bg-[#C93C0E] text-white font-semibold">Call the waiter</button>
               <button type="button" onClick={sara.keepChatting} className="w-full min-h-[44px] mt-1.5 text-[15px] font-medium text-[#2D4A3E]">Keep chatting</button>
             </div>
           </div>
@@ -155,11 +156,12 @@ const Dialog: React.FC<{ tableId: string; tableLabel: string }> = ({ tableId, ta
 };
 
 /** Sara on a restaurant's menu page: her button, her gentle nudge, and the chat. */
-export const SaraChat: React.FC<{ slug: string; restaurantId: string; restaurantName: string; tableId: string; tableLabel: string; raised: boolean }> = ({ slug, restaurantId, restaurantName, tableId, tableLabel, raised }) => {
+export const SaraChat: React.FC<{ slug: string; restaurantId: string; restaurantName: string; raised: boolean }> = ({ slug, restaurantId, restaurantName, raised }) => {
+  useEffect(wakeSara, []);
   const open = useSara((s) => s.open);
   const nudge = useSara((s) => s.nudge);
   const dish = useRestaurantStore((s) => nudge?.dishId ? s.menuItems.find((m) => m.id === nudge.dishId)?.name : undefined);
-  if (open) return <Dialog tableId={tableId} tableLabel={tableLabel} />;
+  if (open) return <Dialog />;
   const show = () => sara.open({ slug, restaurantId, restaurantName });
   return (
     <div className="sara-dock" style={{ bottom: raised ? 160 : 92 }}>

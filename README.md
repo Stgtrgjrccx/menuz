@@ -1,32 +1,76 @@
-# React + TypeScript + Vite
+# Menuz
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Menuz is a restaurant platform for India. Diners scan a QR code at their table to see the menu with
+photos, order, call a waiter, ask for the bill, and play small games. Restaurants run their floor,
+tables and orders from a staff app. Menuz HQ manages all restaurants.
 
-Currently, two official plugins are available:
+## The apps
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| App | Who uses it | Folder | Live site (Render) |
+|---|---|---|---|
+| **Customer app** | Diners | `src/apps/customer` | `menuz-8bha.onrender.com` |
+| **Restaurant app** | Owners, managers, waiters | `src/apps/restaurant` | `menuz-restaurant.onrender.com` |
+| **HQ app** | Menuz team (master admin) | `src/apps/hq` | `menuz-hq.onrender.com` |
+| **Sync server** (optional, old) | HQ / customer sync | `server.js` | not deployed today |
 
-## React Compiler
+The customer and restaurant apps use **Supabase** (database + live updates). The files in `supabase/`
+are the database setup scripts.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run it on your computer
 
-## Expanding the Oxlint configuration
+You need Node.js 22 or newer.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open the address it prints (usually http://localhost:5173). To run the old sync server:
+
+```bash
+HQ_ADMIN_PASSPHRASE=choose-one RESTAURANT_PARTNER_PIN=choose-one node server.js
+```
+
+## Check your work
+
+```bash
+npm run typecheck        # finds type mistakes
+npm run lint             # finds React hook mistakes and unused code
+npm test                 # runs the automatic tests
+npm run test:separation  # builds everything and checks the apps stay separate (slower)
+```
+
+These run automatically on every pull request (see `.github/workflows/checks.yml`).
+
+## Build each app
+
+```bash
+npm run build:customer    # -> dist-customer
+npm run build:restaurant  # -> dist-restaurant
+npm run build:hq          # -> dist-hq
+npm run build:owner       # -> dist-owner
+npm run build:all         # customer + owner + hq + combined
+```
+
+## Deploy (Render)
+
+Each app is a Render **static site** that rebuilds when `main` changes. `render.yaml` describes them.
+
+| Render service | Build command | Publish folder |
+|---|---|---|
+| Menuz (customer) | `npm install; npm run build:customer` | `dist-customer` |
+| menuz-restaurant | `npm install && npm run build:restaurant` | `dist-restaurant` |
+| menuz-hq | `npm install && npm run build:hq` | `dist-hq` |
+
+Settings (names only, values live in the Render dashboard, never in Git):
+
+- Restaurant app: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+- Customer app: `VITE_MAPBOX_TOKEN`
+- Sync server (only if deployed): `HQ_ADMIN_PASSPHRASE`, `RESTAURANT_PARTNER_PIN`, `DATABASE_URL`,
+  `EXTRA_ALLOWED_ORIGINS`, `TRUSTED_PROXY_HOPS`
+
+## Rules for changes
+
+- Work on a branch, open a pull request, wait for the **Checks** to pass, then merge.
+- Never commit passwords, keys or customer data.
+- The files in `backups/` are copies of real data. Do not delete them.

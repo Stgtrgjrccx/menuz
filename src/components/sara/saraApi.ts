@@ -1,4 +1,3 @@
-import { cloudSyncManager } from '../../lib/cloudSyncManager';
 
 export type SaraMoment = 'chat' | 'added' | 'served' | 'checkout';
 export interface SaraCard { dishId: string; reason: string }
@@ -28,6 +27,12 @@ export interface SaraReply {
   source: 'model' | 'fallback' | 'waiter' | 'fixed';
 }
 
+/** Sara's own small server (sara-server.js). Empty until it is set up for the live site. */
+const base = (window.location.hostname === 'localhost' ? 'http://localhost:4000' : (import.meta.env.VITE_SARA_API_URL as string | undefined) || '').replace(/\/+$/, '');
+
+/** A free server sleeps when nobody uses it, so wake it as soon as the menu opens. */
+export const wakeSara = () => { if (base) fetch(`${base}/health`, { mode: 'no-cors' }).catch(() => {}); };
+
 /** What she says if our own server cannot be reached. She never shows an error. */
 const UNREACHABLE: SaraReply = {
   text: "I'm having a little trouble just now, and I'd rather not keep you waiting. Shall I call someone over?",
@@ -38,9 +43,8 @@ export async function askSara(request: SaraRequest): Promise<SaraReply> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 11500);
   try {
-    const base = cloudSyncManager.resolveApiUrl();
     if (!base) return UNREACHABLE;
-    const res = await fetch(`${base.replace(/\/+$/, '')}/api/sara/chat`, {
+    const res = await fetch(`${base}/api/sara/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request),

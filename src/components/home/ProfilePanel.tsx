@@ -3,12 +3,14 @@ import { Cake, Check, Gift, MapPin, Pencil, Utensils, Grid3x3, Lock, Star, Troph
 import { useRestaurantStore } from '../../store/restaurantStore';
 import { getDinerProfile, publicDinerName, signOutDiner, DinerProfile } from '../../utils/dinerProfile';
 import { DinerPhoto, listPhotos } from '../../utils/photoStore';
-import { getPrizes, Prize } from '../../utils/prizeState';
+import type { Prize } from '../../utils/prizeState';
+import { useMyPrizes } from '../../lib/guest';
 import { TIERS, getActivity, nextTier, tierFor } from '../../utils/tiers';
 import { TierBadge } from '../TierBadge';
 import { AuthCard } from './AuthCard';
 import { VisitsPanel } from './VisitsPanel';
 import { EditProfileSheet } from './EditProfileSheet';
+import { OneMoreStep } from './OneMoreStep';
 import { ProfileExtras, getExtras, saveExtras } from '../../utils/profileExtras';
 import { PhotoGrid } from './PhotoGrid';
 import { buildDinerBoard } from './LeaderboardPanel';
@@ -28,7 +30,8 @@ export const ProfilePanel: React.FC = () => {
   const reload = useCallback(() => { listPhotos(profile?.id || 'guest').then(setPhotos); }, [profile?.id]);
   useEffect(reload, [reload]);
 
-  const prizes = useMemo(() => getPrizes(), [section]);
+  const { prizes: serverPrizes } = useMyPrizes();
+  const prizes: Prize[] = useMemo(() => serverPrizes.map((p) => ({ id: p.id, restaurantId: p.slug, restaurantName: p.restaurant, title: p.title, code: '', kind: p.kind === 'wheel' ? 'wheel' : 'scratch', wonAt: p.won_at, expiresAt: p.expires_at, used: p.status === 'used' })), [serverPrizes]);
   const activity = useMemo(() => getActivity(), [section, profile]);
   const now = Date.now();
   const upcoming = prizes.filter((p) => !p.used && new Date(p.expiresAt).getTime() > now);
@@ -52,6 +55,7 @@ export const ProfilePanel: React.FC = () => {
   return (
     <div className="mz-scroll-root absolute inset-0 overflow-y-auto overscroll-contain pb-32" data-testid="profile">
       <div className="max-w-[560px] mx-auto px-4 pt-3">
+        <OneMoreStep signedIn={!!profile} />
         {profile ? (
           <div className="glass-strong rounded-[28px] p-5">
             <div className="flex items-center gap-4">
@@ -113,12 +117,12 @@ export const ProfilePanel: React.FC = () => {
           </>
         )}
 
-        {section === 'visits' && <VisitsPanel embedded onOpenSlug={(slug) => { try { sessionStorage.setItem('menuz_return_tab', 'profile'); } catch { /* ignore */ } window.location.hash = `#/r/${slug}/menu?t=token-${slug}-01`; }} />}
+        {section === 'visits' && <VisitsPanel embedded onOpenSlug={(slug) => { try { sessionStorage.setItem('menuz_return_tab', 'profile'); } catch { /* ignore */ } window.location.hash = `#/r/${slug}/menu?browse=1`; }} />}
 
         {section === 'prizes' && (
           <div>
             <div className="flex gap-2 mb-3" role="tablist" aria-label="Prize status">
-              {([['upcoming', `Upcoming (${upcoming.length})`], ['expired', `Expired (${expired.length})`]] as const).map(([id, label]) => (
+              {([['upcoming', `Upcoming (${upcoming.length})`], ['expired', `Used & expired (${expired.length})`]] as const).map(([id, label]) => (
                 <button key={id} type="button" role="tab" aria-selected={prizeTab === id} onClick={() => setPrizeTab(id)}
                   className={`${prizeTab === id ? 'glass-dark' : 'glass'} h-10 px-4 rounded-full text-[14px] font-semibold cursor-pointer`}
                   style={prizeTab === id ? undefined : { color: '#3A3A3A' }}>{label}</button>
@@ -126,7 +130,7 @@ export const ProfilePanel: React.FC = () => {
             </div>
             {(prizeTab === 'upcoming' ? upcoming : expired).length === 0 ? (
               <p className="text-center text-[15px] py-12 px-6" style={{ color: C.grey }}>
-                {prizeTab === 'upcoming' ? 'No prizes yet. Spin the wheel or scratch a card from the Win button on any menu.' : 'Nothing expired. Prizes last 10 days.'}
+                {prizeTab === 'upcoming' ? 'No prizes yet. Spin the wheel or scratch a card from the Win button on any menu. Show a prize to your server to enjoy it.' : 'Nothing here yet. Prizes last 10 days.'}
               </p>
             ) : (
               <div className="space-y-2.5">
@@ -138,7 +142,7 @@ export const ProfilePanel: React.FC = () => {
                       <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style={{ background: dead ? '#ECE8DF' : '#FDE5DD' }}><Gift className="w-6 h-6" style={{ color: dead ? C.grey : C.orange }} /></div>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold truncate">{p.title}</p>
-                        <p className="text-[13px] truncate" style={{ color: C.grey }}>{p.restaurantName} · Code {p.code}</p>
+                        <p className="text-[13px] truncate" style={{ color: C.grey }}>{p.restaurantName}</p>
                         <p className="text-[12px] mt-0.5" style={{ color: dead ? C.grey : C.green }}>
                           {p.used ? 'Used' : dead ? `Expired ${new Date(p.expiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : `${days} day${days === 1 ? '' : 's'} left`}
                         </p>

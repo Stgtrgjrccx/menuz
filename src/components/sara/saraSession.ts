@@ -29,10 +29,12 @@ interface SaraState {
   mood: SaraMood;
   moodKey: number;
   added: string[];
+  /** The trial's pretend order. It never touches the real one, so nothing can reach a kitchen. */
+  order: { id: string; name: string; qty: number }[];
 }
 
 const blankMemory = (): SaraMemory => ({ declined: [], declineCount: 0, offered: [], lastOfferId: null, sinceOffer: 0, veg: false, careful: false });
-const blankTalk = { greeted: false, messages: [], chips: STARTERS.slice(0, 3), busy: false, popup: false, nudge: null, mood: 'idle' as SaraMood, added: [] };
+const blankTalk = { greeted: false, messages: [], chips: STARTERS.slice(0, 3), busy: false, popup: false, nudge: null, mood: 'idle' as SaraMood, added: [], order: [] };
 
 let memory = blankMemory();
 let settled: string | null = null;
@@ -65,9 +67,11 @@ function speak(text: string, cards: SaraCard[] = []) {
 export const dishesOf = (all: MenuItem[], restaurantId: string) => all.filter((m) => m.restaurant_id === restaurantId);
 
 function putInOrder(dish: MenuItem, quantity: number) {
-  useRestaurantStore.getState().addItemToCart({
-    menu_item_id: dish.id, name: dish.name, price: dish.price, quantity, image_url: dish.image_url, selected_options: [],
-  });
+  set(({ order }) => ({
+    order: order.some((o) => o.id === dish.id)
+      ? order.map((o) => (o.id === dish.id ? { ...o, qty: o.qty + quantity } : o))
+      : [...order, { id: dish.id, name: dish.name, qty: quantity }],
+  }));
 }
 
 /** The guest said yes in words. She only says "added" for what really went into the order. */
@@ -100,7 +104,7 @@ async function ask(moment: SaraMoment, message?: string) {
     slug: s.slug,
     message,
     moment,
-    cart: store.cart.map((c) => ({ id: c.menu_item_id, qty: c.quantity })),
+    cart: s.order.map(({ id, qty }) => ({ id, qty })),
     history: history.slice(-10),
     ...memory,
     shown: [...s.messages].reverse().find((m) => m.cards.length)?.cards.map((c) => c.dishId) ?? [],
@@ -175,8 +179,7 @@ export const sara = {
     await ask(moment);
   },
   keepChatting() { set({ popup: false }); feel('idle'); },
-  callWaiter(tableId: string, tableLabel: string) {
-    useRestaurantStore.getState().callWaiter(get().restaurantId, tableId, tableLabel);
+  callWaiter() { // pretend, like the order
     set({ popup: false });
     speak("Someone will be with you shortly. I'm still here if you need me.");
   },

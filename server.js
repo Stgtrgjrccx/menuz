@@ -3,8 +3,6 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import * as db from './src/server/db/dataAdapter.js';
-import { handleChat } from './src/server/sara/chat.js';
-import { callModel } from './src/server/sara/llm.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -27,36 +25,73 @@ function broadcastSync(payload) {
   }
 }
 
+
+// ─────────────────────────────────────────────────────────────
+// What the public (not logged in) is allowed to see.
+// Owner contact details, POS/printer settings and live floor tables stay private.
+// ─────────────────────────────────────────────────────────────
+const PRIVATE_RESTAURANT_FIELDS = [
+  'owner_name', 'contact_email', 'contact_phone',
+  'petpooja_config', 'royalpos_config', 'recaho_config', 'rancelab_config',
+  'direct_printer_config', 'direct_kitchen_kot_config',
+  'performance_guarantee_pilot', 'pos_provider', 'pos_api_key', 'pos_config'
+];
+
+function publicRestaurant(r) {
+  if (!r || typeof r !== 'object') return r;
+  const copy = { ...r };
+  for (const f of PRIVATE_RESTAURANT_FIELDS) delete copy[f];
+  return copy;
+}
+
+function publicState(state) {
+  const s = state || {};
+  return {
+    restaurants: (s.restaurants || []).map(publicRestaurant),
+    categories: s.categories || [],
+    menuItems: s.menuItems || [],
+    challenges: s.challenges || [],
+    timestamp: s.timestamp || Date.now()
+  };
+}
+
+// Sites allowed to call the private (login / publish) parts of the API.
+const ALLOWED_ORIGINS = new Set([
+  'https://menuz-customer.onrender.com',
+  'https://menuz-restaurant.onrender.com',
+  'https://menuz-hq.onrender.com',
+  'https://menuz-api.onrender.com',
+  'capacitor://localhost',
+  'http://localhost',
+  'http://localhost:5173',
+  'http://localhost:4000',
+  ...String(process.env.EXTRA_ALLOWED_ORIGINS || '').split(',').map((x) => x.trim()).filter(Boolean)
+]);
+// Public, read-only data (menus, restaurant listing, live stream, health) can be read from any site.
+const PUBLIC_READ_PATHS = new Set(['/api/state', '/api/restaurants', '/api/events', '/health']);
+
 // In-memory rate limiting map: IP -> { count, resetTime }
 const rateLimitMap = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
 const MAX_REQUESTS_PER_WINDOW = 300; // 300 requests/minute per IP
 
-function isAgentOrCrawler(userAgent = '') {
-  const ua = userAgent.toLowerCase();
-  return (
-    ua.includes('bot') ||
-    ua.includes('crawler') ||
-    ua.includes('spider') ||
-    ua.includes('gpt') ||
-    ua.includes('claude') ||
-    ua.includes('perplexity') ||
-    ua.includes('google') ||
-    ua.includes('bing') ||
-    ua.includes('apple') ||
-    ua.includes('ora') ||
-    ua.includes('agent') ||
-    ua.includes('curl') ||
-    ua.includes('wget')
-  );
+// The real visitor address. x-forwarded-for can be faked by the visitor, but the proxies in front of
+// this server (Render) add their entries at the END, so we count back from the end.
+// TRUSTED_PROXY_HOPS = how many proxy entries sit after the visitor's address (default 2).
+const TRUSTED_PROXY_HOPS = Math.max(1, parseInt(process.env.TRUSTED_PROXY_HOPS || '2', 10) || 2);
+function getClientIp(req) {
+  const parts = String(req.headers['x-forwarded-for'] || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length > 0) return parts[Math.max(0, parts.length - TRUSTED_PROXY_HOPS)];
+  return req.socket.remoteAddress || 'unknown';
 }
 
-function checkRateLimit(ip, userAgent = '') {
-  // Never rate-limit search crawlers or AI agents
-  if (isAgentOrCrawler(userAgent)) {
-    return true;
-  }
+// Add the Secure flag on the live site (https) so the login cookie never travels over plain http.
+function secureCookie(req) {
+  const https = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
+  return (process.env.NODE_ENV === 'production' || https) ? '; Secure' : '';
+}
 
+function checkRateLimit(ip) {
   const now = Date.now();
   const entry = rateLimitMap.get(ip);
   if (!entry || now > entry.resetTime) {
@@ -70,25 +105,9 @@ function checkRateLimit(ip, userAgent = '') {
   return true;
 }
 
-// Sara's chat costs money per message, so its limit applies to every user agent.
-const saraLimitMap = new Map();
-const SARA_MAX_PER_MINUTE = 20;
-function saraMayAskModel(ip) {
-  const now = Date.now();
-  const entry = saraLimitMap.get(ip);
-  if (!entry || now > entry.resetTime) {
-    saraLimitMap.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  return ++entry.count <= SARA_MAX_PER_MINUTE;
-}
-
 // Clean up stale rate limit entries every 5 minutes
 setInterval(() => {
   const now = Date.now();
-  for (const [ip, entry] of saraLimitMap.entries()) {
-    if (now > entry.resetTime) saraLimitMap.delete(ip);
-  }
   for (const [ip, entry] of rateLimitMap.entries()) {
     if (now > entry.resetTime) rateLimitMap.delete(ip);
   }
@@ -120,18 +139,11 @@ async function getSessionFromRequest(req, url) {
     if (session) return session;
   }
 
-  // 4. Query parameter: ?token=... or ?auth_token=...
-  const qToken = url.searchParams.get('token') || url.searchParams.get('auth_token');
-  if (qToken) {
-    const session = await db.getSession(qToken);
-    if (session) return session;
-  }
-
-  // 5. Explicit test-environment authentication ONLY (never trusted in production)
+  // 4. Explicit test-environment authentication ONLY (never trusted in production)
   const isTest = process.env.NODE_ENV === 'test';
   const testSecret = req.headers['x-menuz-test-auth'];
   const xRole = req.headers['x-menuz-role'];
-  if (isTest && testSecret === 'menuz-test-secret-2026' && xRole) {
+  if (isTest && process.env.MENUZ_TEST_AUTH_SECRET && testSecret === process.env.MENUZ_TEST_AUTH_SECRET && xRole) {
     return { token: 'mock-header-session', role: xRole, user_id: `user-${xRole}`, expires_at: Date.now() + 3600000 };
   }
 
@@ -156,11 +168,10 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer(async (req, res) => {
-  const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
-  const userAgent = req.headers['user-agent'] || '';
+  const clientIp = getClientIp(req);
 
-  // Enforce Rate Limiting
-  if (!checkRateLimit(clientIp, userAgent)) {
+  // Enforce Rate Limiting (same limit for everyone: a user-agent name can no longer skip it)
+  if (!checkRateLimit(clientIp)) {
     res.writeHead(429, { 
       'Content-Type': 'application/json',
       'Retry-After': '60'
@@ -170,7 +181,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   // CORS & Security Headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  {
+    const origin = req.headers['origin'];
+    const reqPath = (req.url || '').split('?')[0];
+    const isPublicRead = PUBLIC_READ_PATHS.has(reqPath) && (req.method === 'GET' || req.method === 'OPTIONS');
+    if (origin && ALLOWED_ORIGINS.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    } else if (isPublicRead) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+    }
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept, X-Menuz-Role, X-Menuz-Token, X-Menuz-Test-Auth');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -219,7 +240,7 @@ const server = http.createServer(async (req, res) => {
           const session = await db.createSession('admin');
           res.writeHead(200, {
             'Content-Type': 'application/json',
-            'Set-Cookie': `menuz_session=${session.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200`
+            'Set-Cookie': `menuz_session=${session.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200${secureCookie(req)}`
           });
           res.end(JSON.stringify({ success: true, ...session }));
           return;
@@ -244,7 +265,7 @@ const server = http.createServer(async (req, res) => {
           const session = await db.createSession('owner', restaurantId || null);
           res.writeHead(200, {
             'Content-Type': 'application/json',
-            'Set-Cookie': `menuz_session=${session.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200`
+            'Set-Cookie': `menuz_session=${session.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200${secureCookie(req)}`
           });
           res.end(JSON.stringify({ success: true, ...session }));
           return;
@@ -254,7 +275,7 @@ const server = http.createServer(async (req, res) => {
           const session = await db.createSession('customer');
           res.writeHead(200, {
             'Content-Type': 'application/json',
-            'Set-Cookie': `menuz_session=${session.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`
+            'Set-Cookie': `menuz_session=${session.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400${secureCookie(req)}`
           });
           res.end(JSON.stringify({ success: true, ...session }));
           return;
@@ -294,7 +315,7 @@ const server = http.createServer(async (req, res) => {
     }
     res.writeHead(200, {
       'Content-Type': 'application/json',
-      'Set-Cookie': 'menuz_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT'
+      'Set-Cookie': `menuz_session=; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secureCookie(req)}`
     });
     res.end(JSON.stringify({ success: true, message: 'Logged out successfully' }));
     return;
@@ -323,8 +344,9 @@ const server = http.createServer(async (req, res) => {
   // GET /api/restaurants: Return all persistent restaurants from database
   if (url.pathname === '/api/restaurants' && req.method === 'GET') {
     const restaurants = await db.getAllRestaurants();
+    const isAdmin = !!session && session.role === 'admin';
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(restaurants));
+    res.end(JSON.stringify(isAdmin ? restaurants : (restaurants || []).map(publicRestaurant)));
     return;
   }
 
@@ -341,10 +363,16 @@ const server = http.createServer(async (req, res) => {
     req.on('end', async () => {
       try {
         const payload = JSON.parse(body || '{}');
+        // An owner may only change their own restaurant. Only HQ (admin) may change any restaurant.
+        if (session.role !== 'admin' && (!session.restaurant_id || payload.id !== session.restaurant_id)) {
+          res.writeHead(403, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ success: false, error: 'Forbidden: you can only change your own restaurant.' }));
+          return;
+        }
         const saved = await db.upsertRestaurant(payload);
         broadcastSync({
           type: 'RESTAURANT_UPDATED',
-          restaurant: saved,
+          restaurant: publicRestaurant(saved),
           timestamp: Date.now()
         });
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -360,13 +388,20 @@ const server = http.createServer(async (req, res) => {
   // GET /api/state: Return unified persistent database state
   if (url.pathname === '/api/state' && req.method === 'GET') {
     const fullState = await db.getFullSyncState();
+    const isAdmin = !!session && session.role === 'admin';
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(fullState));
+    res.end(JSON.stringify(isAdmin ? fullState : publicState(fullState)));
     return;
   }
 
   // POST /api/state: Additively merge incoming client updates without deleting existing venues
   if (url.pathname === '/api/state' && req.method === 'POST') {
+    // Only HQ (admin) may publish restaurants, menus and tables. Customers are read-only.
+    if (!session || session.role !== 'admin') {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: false, error: 'Unauthorized: HQ admin login required to publish.' }));
+      return;
+    }
     let body = '';
     req.on('data', chunk => {
       body += chunk;
@@ -381,7 +416,7 @@ const server = http.createServer(async (req, res) => {
         broadcastSync({
           type: 'SYNC_UPDATE',
           timestamp: mergedState.timestamp,
-          state: mergedState
+          state: publicState(mergedState)
         });
 
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -394,48 +429,12 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // POST /api/sara/chat: one turn of Sara's chat. Over the limit she uses her own suggestions, not an error.
-  if (url.pathname === '/api/sara/chat' && req.method === 'POST') {
-    const started = Date.now();
-    const chunks = [];
-    let size = 0;
-    const send = (status, json) => {
-      if (res.writableEnded) return;
-      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify(json));
-    };
-    req.on('data', (chunk) => {
-      size += chunk.length;
-      if (size <= 32 * 1024) chunks.push(chunk);
-    });
-    req.on('end', async () => {
-      if (size > 32 * 1024) return send(413, { error: 'Too much text' });
-      try {
-        const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-        // The host's own header first: a visitor can write anything into x-forwarded-for.
-        const overLimit = !saraMayAskModel(req.headers['cf-connecting-ip'] || clientIp);
-        const ask = overLimit ? async () => { throw new Error('Too many messages'); } : async (...args) => {
-          try { return await callModel(...args); } catch (e) { console.error('[sara] model:', /^(Language model answered \d+|Daily limit reached|Sara has no language model set up)$/.test(e.message) ? e.message : e.name); throw e; }
-        };
-        const { status, json } = await handleChat(body, { callModel: ask });
-        if (status === 200) console.log(`[sara] ${body.slug} ${body.moment || 'chat'} ${json.source} ${Date.now() - started}ms`);
-        send(status, json);
-      } catch {
-        send(400, { error: 'Bad request' });
-      }
-    });
-    return;
-  }
-
   // GET /api/events: Live Server-Sent Events stream
   if (url.pathname === '/api/events' && req.method === 'GET') {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
-      'Access-Control-Allow-Headers': '*'
+      'Connection': 'keep-alive'
     });
     if (typeof res.flushHeaders === 'function') {
       res.flushHeaders();

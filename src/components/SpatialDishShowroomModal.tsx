@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Heart } from 'lucide-react';
+import { ScanToOrderNote } from './menu/ScanToOrder';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -14,12 +15,12 @@ import {
   Check, 
   Scale, 
   ShieldCheck, 
-  Layers, 
-  ArrowLeft 
+  Layers
 } from 'lucide-react';
 import { MenuItem, SelectedOptionSnapshot } from '../types';
 import { useRestaurantStore } from '../store/restaurantStore';
 import { TRANSLATIONS, getTranslatedDish } from '../utils/i18n';
+import { useMenuZoom } from '../utils/useMenuZoom';
 import { getDishPhotos, getDishGalleryImages } from '../utils/dishPhotoUtils';
 
 interface SpatialDishShowroomModalProps {
@@ -46,6 +47,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
   const selectedLanguage = useRestaurantStore((state) => state.selectedLanguage);
   const t = TRANSLATIONS[selectedLanguage] || TRANSLATIONS.en;
   const addItemToCart = useRestaurantStore((state) => state.addItemToCart);
+  const canOrder = !!useRestaurantStore((state) => state.activeTable);
 
   const [quantity, setQuantity] = useState(1);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, SelectedOptionSnapshot>>({});
@@ -76,6 +78,8 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
       onClose();
     }, 1400);
   }, [onClose]);
+
+  useMenuZoom(!!dish, isClosing, pullY);
 
   // Clean up timer on unmount
   useEffect(() => {
@@ -257,7 +261,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
     <AnimatePresence>
       <div 
         ref={scrollContainerRef}
-        data-mz-overlay className="fixed inset-0 z-50 overflow-y-auto bg-[#FFFFFF]/95 backdrop-blur-xl flex flex-col items-center justify-start select-none"
+        data-mz-overlay className="fixed inset-0 z-50 overflow-y-auto bg-[#FFFFFF]/85 backdrop-blur-lg flex flex-col items-center justify-start select-none"
         style={{
           transform: isClosing
             ? 'translateY(100vh) scale(0.92)'
@@ -300,44 +304,8 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
           className="sticky top-0 z-50 w-full bg-[#FFFFFF]/95 backdrop-blur-md border-b border-black/10 shadow-lg px-4 pb-3"
           style={{ paddingTop: 'calc(var(--mz-top) + 6px)' }}
         >
-          {/* Pull Down to Minimize Handle Bar with 1-2s Toggle Animation */}
-          <motion.div 
-            drag={isClosing ? false : "y"}
-            dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={0.6}
-            onDragEnd={(_, info) => {
-              if (info.offset.y > 40 || info.velocity.y > 180) {
-                triggerSmoothClose();
-              }
-            }}
-            onClick={triggerSmoothClose}
-            className="w-full flex flex-col items-center justify-center pt-0.5 pb-2 cursor-pointer group touch-none"
-            title="Scroll down, pull down, or click to minimize"
-          >
-            <div className={`w-16 sm:w-20 h-1.5 rounded-full transition-all shadow-[0_0_8px_rgba(255,185,85,0.4)] ${isClosing ? 'bg-[#F4511E] scale-110 animate-pulse' : 'bg-[#F4511E]/50 group-hover:bg-[#F4511E]'}`} />
-            <span className="text-[10px] font-mono text-[#2D4A3E]/80 group-hover:text-[#2D4A3E] transition-colors mt-1 font-semibold flex items-center gap-1.5">
-              {isClosing ? (
-                <span className="text-[#2D4A3E] animate-pulse">✦ Returning to menu...</span>
-              ) : (
-                <>
-                  <span>↓</span> Scroll or pull down to minimize
-                </>
-              )}
-            </span>
-          </motion.div>
-
           <div className="w-full max-w-6xl mx-auto flex items-center justify-between text-xs font-mono tracking-wider text-[#6E6E6E]">
             <div className="flex items-center gap-3">
-              <button
-                onClick={triggerSmoothClose}
-                type="button"
-                className="group flex items-center gap-2 px-4 py-2 rounded-full bg-[#F4511E]/15 hover:bg-[#F4511E] text-[#2D4A3E] hover:text-black border border-[#F4511E]/40 hover:border-[#F4511E] transition-all cursor-pointer shadow-md active:scale-95 font-sans font-bold text-xs"
-                aria-label="Back to Menu"
-              >
-                <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
-                <span className="uppercase tracking-wider">Back to Menu</span>
-              </button>
-              <span className="hidden sm:inline-block text-[#141414]/20">•</span>
               <span className="hidden sm:inline-block text-[#2D4A3E] font-semibold uppercase">
                 SERIES 01 / CULINARY SHOWROOM
               </span>
@@ -358,12 +326,11 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
               <button
                 onClick={triggerSmoothClose}
                 type="button"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/[0.06] hover:bg-black/[0.12] text-[#141414] hover:text-[#141414] border border-black/15 transition-colors cursor-pointer text-xs font-sans font-semibold"
+                className="glass w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
                 aria-label="Close"
                 title="Close (Esc)"
               >
-                <X className="w-4 h-4" />
-                <span className="hidden sm:inline">Close</span>
+                <X className="w-5 h-5 text-[#141414]" />
               </button>
             </div>
           </div>
@@ -465,7 +432,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
 
               {/* Multi-Angle Photo Selector (If available) */}
               {photos.length > 1 && (
-                <div className="w-full mt-4 flex flex-col items-center gap-2 px-2">
+                <div className="w-full mt-6 flex flex-col items-center gap-3 px-2">
                   <div className="glass flex items-center gap-1 rounded-full p-1" role="tablist" aria-label="Perspective angles">
                     {photos.map((p, idx) => (
                       <button
@@ -506,7 +473,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
               </div>
 
               {/* Title & Price */}
-              <div className="mt-4 flex items-baseline justify-between gap-4">
+              <div className="mt-5 flex items-baseline justify-between gap-4">
                 <h1 className="text-2xl lg:text-3xl font-serif font-bold text-[#141414] tracking-tight leading-tight">
                   {tDish.name || dish.name}
                 </h1>
@@ -518,13 +485,13 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
               </div>
 
               {/* Description / Culinary Notes */}
-              <p className="mt-3 text-xs md:text-sm text-[#6E6E6E] leading-relaxed font-sans">
+              <p className="mt-4 text-xs md:text-sm text-[#6E6E6E] leading-relaxed font-sans">
                 {tDish.full_description || dish.full_description || tDish.short_description || dish.short_description}
               </p>
 
               {/* Chef Lore / Sourcing Story */}
               {(dish.chef_story || dish.chef_notes) && (
-                <div className="mt-4 p-3 rounded-xl bg-[#F5F1E8] border border-[#F4511E]/20 text-xs">
+                <div className="mt-6 p-4 rounded-xl bg-[#F5F1E8] border border-[#F4511E]/20 text-xs">
                   <span className="font-mono text-[10px] text-[#2D4A3E] uppercase tracking-wider block mb-1">
                     ✦ Chef's Preparation Lore:
                   </span>
@@ -535,9 +502,9 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
               )}
 
               {/* Architectural Specs Row: Spice Calibration + Portion */}
-              <div className="mt-5 grid grid-cols-2 gap-3 pt-4 border-t border-black/10 text-xs">
+              <div className="mt-6 grid grid-cols-2 gap-3 pt-6 border-t border-black/10 text-xs">
                 {/* Spice Meter */}
-                <div className="bg-[#F5F1E8] rounded-xl p-2.5 border border-black/5">
+                <div className="bg-[#F5F1E8] rounded-xl p-3 border border-black/5">
                   <div className="flex items-center justify-between text-[11px] font-mono text-[#6E6E6E]">
                     <span className="flex items-center gap-1 text-[#F4511E]">
                       <Flame className="w-3.5 h-3.5" />
@@ -561,7 +528,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
                 </div>
 
                 {/* Serving Scale */}
-                <div className="bg-[#F5F1E8] rounded-xl p-2.5 border border-black/5">
+                <div className="bg-[#F5F1E8] rounded-xl p-3 border border-black/5">
                   <div className="flex items-center justify-between text-[11px] font-mono text-[#6E6E6E]">
                     <span className="flex items-center gap-1 text-[#2D4A3E]">
                       <Scale className="w-3.5 h-3.5" />
@@ -577,7 +544,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
 
               {/* Contextual Sommelier Pairing (LAST DEPT. upsell style) */}
               {dish.pairing_drink_name && (
-                <div className="mt-4 p-3 rounded-xl bg-gradient-to-r from-black/50 via-[#F4511E]/5 to-black/50 border border-[#F4511E]/30 flex items-center justify-between gap-3">
+                <div className="mt-6 p-4 rounded-xl bg-gradient-to-r from-black/50 via-[#F4511E]/5 to-black/50 border border-[#F4511E]/30 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-[#F4511E]/10 border border-[#F4511E]/30 flex items-center justify-center flex-shrink-0">
                       <Wine className="w-4 h-4 text-[#2D4A3E]" />
@@ -603,14 +570,14 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
 
               {/* Customization Options (if any) */}
               {optionGroups.length > 0 && (
-                <div className="mt-5 space-y-3 pt-3 border-t border-black/10">
+                <div className="mt-6 space-y-4 pt-6 border-t border-black/10">
                   <span className="text-[11px] font-mono uppercase tracking-wider text-[#6E6E6E] block">
                     Preparation Specifications:
                   </span>
                   {optionGroups.map((group) => (
-                    <div key={group.id} className="space-y-1.5">
+                    <div key={group.id} className="space-y-2">
                       <span className="text-xs font-semibold text-[#141414]">{group.name}</span>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-3">
                         {group.options.map((opt) => {
                           const isSelected = selectedOptions[group.id]?.option_id === opt.id;
                           return (
@@ -618,7 +585,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
                               key={opt.id}
                               type="button"
                               onClick={() => handleOptionToggle(group.id, opt.id, opt.name, opt.price_modifier)}
-                              className={`p-2 rounded-lg text-left text-xs border transition-all cursor-pointer flex items-center justify-between ${
+                              className={`p-3 rounded-lg text-left text-xs border transition-all cursor-pointer flex items-center justify-between ${
                                 isSelected
                                   ? 'bg-[#F4511E]/15 border-[#F4511E] text-[#2D4A3E] font-semibold'
                                   : 'bg-[#F5F1E8] border-black/10 text-[#6E6E6E] hover:border-black/20'
@@ -639,7 +606,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
 
               {/* Sourcing & Allergen Guarantee */}
               {(ingredients.length > 0 || allergens.length > 0) && (
-                <div className="mt-5 pt-3 border-t border-black/10 flex items-center gap-2 text-[11px] text-[#6E6E6E] font-mono">
+                <div className="mt-6 pt-4 border-t border-black/10 flex items-center gap-2 text-[11px] text-[#6E6E6E] font-mono">
                   <ShieldCheck className="w-4 h-4 text-[#2F7A4F] flex-shrink-0" />
                   <span>
                     {allergens.length > 0 
@@ -651,7 +618,8 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
             </div>
 
             {/* Bottom Actions Row: Quantity Stepper, Add to Tray, Ask AI */}
-            <div className="mt-6 pt-4 border-t border-black/10 space-y-3">
+            <div className="mt-6 pt-6 border-t border-black/10 space-y-3">
+              {canOrder ? (
               <div className="flex items-center gap-3">
                 {/* Quantity Stepper */}
                 <div className="flex items-center bg-[#F5F1E8] border border-black/10 rounded-xl p-1">
@@ -698,6 +666,7 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
                   </span>
                 </button>
               </div>
+              ) : <ScanToOrderNote compact />}
 
               {/* Quick AI Sommelier Question Chip */}
               {onAskAi && <button
@@ -708,17 +677,6 @@ export const SpatialDishShowroomModal: React.FC<SpatialDishShowroomModalProps> =
                 <Sparkles className="w-3.5 h-3.5 text-[#2D4A3E]" />
                 <span>Ask AI Sommelier about spice & ingredients</span>
               </button>}
-
-              {/* Prominent Secondary Back to Menu Button */}
-              <button
-                type="button"
-                onClick={triggerSmoothClose}
-                aria-label="Back to Full Menu"
-                className="w-full py-3 px-4 rounded-xl bg-black/[0.03] hover:bg-black/[0.06] border border-black/10 hover:border-[#F4511E]/40 text-xs font-mono font-semibold text-[#141414] hover:text-[#2D4A3E] flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-98 shadow-sm"
-              >
-                <ArrowLeft className="w-4 h-4 text-[#2D4A3E]" />
-                <span>Back to Full Menu</span>
-              </button>
             </div>
 
           </motion.div>

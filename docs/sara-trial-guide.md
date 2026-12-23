@@ -1,6 +1,6 @@
 # Trying Sara
 
-Sara's trial chat is at Le Plaisir only. Diners cannot see it: it opens only with this ending on the menu link, `/#/r/le-plaisir/menu?sara=trial`. Opening the same link with `?sara=off` hides it again.
+Sara's trial chat is at Le Plaisir only. Diners cannot see it: it opens only with this ending on the menu link, `/#/r/le-plaisir/menu?browse=1&sara=trial`. Opening the same link with `?browse=1&sara=off` hides it again.
 
 Tap Sara on the menu page, or "Ask Saरा AI". **Trial options**, at the top of the chat, lets you play different guests and moments of the meal.
 
@@ -29,15 +29,22 @@ Note the exact sentence whenever something sounds wrong. That is the most useful
 ## What is pretend for now
 
 - The pairings are samples written for the trial, not Le Plaisir's own answers.
-- Orders and waiter calls do not reach a restaurant.
+- Sara keeps her own pretend order, shown at the top of the chat. Orders and waiter calls do not reach a restaurant.
 - Rahul's past visit is made up. Real memory across restaurants comes later.
 - "Main course served" is a button. Later the billing system will tell her.
 
 ## Settings for putting it online
 
-These go on `menuz-api` in Render. The key goes only there, never in a chat or a file.
+Sara has her own small server, `sara-server.js`. It needs no installed packages and no database.
+
+On Render, a web service from this repository: build command `echo ready`, start command `node sara-server.js`, health check `/health`, with these settings. The key goes only there, never in a chat or a file.
 
 - `SARA_LLM_URL`: `https://generativelanguage.googleapis.com/v1beta/openai`
 - `SARA_LLM_MODEL`: `gemini-3.1-flash-lite,gemini-3.5-flash-lite` (the second answers when the first is busy)
 - `SARA_LLM_EFFORT`: `none`
 - `SARA_LLM_KEY`: your Gemini key
+- `NODE_VERSION`: `22`
+
+Then, on the customer site (Menuz): `VITE_SARA_API_URL` set to the new server's address, and rebuild.
+
+A free server sleeps when unused. The menu page wakes it, but the first visit of the day can take about a minute.

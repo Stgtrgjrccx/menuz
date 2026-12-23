@@ -164,3 +164,7 @@ export const RESTAURANT_STORIES: Record<string, RestaurantStory> = {
     facts: [{ label: 'Started', value: '2014, Pune' }, { label: 'Known for', value: 'Craft beer, Indrayani rice brew' }, { label: 'Style', value: 'Craft pub brewery' }]
   }
 };
+
+/** Stories written by restaurants in their own app (from the server). They win over the built-in ones above. */
+export const SERVER_STORIES: Record<string, RestaurantStory> = {};
+export const getStory = (slug: string): RestaurantStory | undefined => SERVER_STORIES[slug] || RESTAURANT_STORIES[slug];

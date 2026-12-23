@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import jsQR from 'jsqr';
 import { Nfc, RefreshCw, X } from 'lucide-react';
-import { useRestaurantStore } from '../store/restaurantStore';
+import { openTable } from '../lib/serverSync';
 
 interface QrScannerModalProps {
   isOpen: boolean;
@@ -14,8 +14,6 @@ interface QrScannerModalProps {
 /** Scan a table QR code. Camera fills the screen; one square frame, one line of text, one quiet link. */
 export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose, defaultRestaurantSlug }) => {
   const navigate = useNavigate();
-  const restaurants = useRestaurantStore((s) => s.restaurants);
-  const tables = useRestaurantStore((s) => s.tables);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const done = useRef(false);
@@ -24,23 +22,23 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose,
   const [msg, setMsg] = useState('');
   const [found, setFound] = useState(false);
 
-  const open = useCallback((raw: string): boolean => {
+  const open = useCallback(async (raw: string): Promise<'ok' | 'invalid' | 'offline'> => {
     let slug = defaultRestaurantSlug || '';
     let token = raw.trim();
     const m = raw.match(/\/r\/([^/]+)\/menu/);
     if (m) slug = m[1];
     const t = raw.match(/[?&]t=([^&#\s]+)/);
-    if (t) token = t[1];
-    if (!slug) {
-      const tb = tables.find((x) => x.public_token === token);
-      const r = tb && restaurants.find((x) => x.id === tb.restaurant_id);
-      if (r) slug = r.slug;
+    if (t) token = decodeURIComponent(t[1]);
+    if (!slug || !token) return 'invalid';
+    // The server decides whether this is a real table.
+    const r = await openTable(slug, token);
+    if (r.status === 'ok') {
+      onClose();
+      navigate(`/r/${slug}/menu?t=${encodeURIComponent(token)}`);
+      return 'ok';
     }
-    if (!slug || !token) return false;
-    onClose();
-    navigate(`/r/${slug}/menu?t=${encodeURIComponent(token)}`);
-    return true;
-  }, [defaultRestaurantSlug, navigate, onClose, restaurants, tables]);
+    return r.status === 'offline' ? 'offline' : 'invalid';
+  }, [defaultRestaurantSlug, navigate, onClose]);
 
   // Camera + QR decoding
   useEffect(() => {
@@ -61,7 +59,13 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose,
       const res = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
       if (res?.data) {
         done.current = true; setFound(true);
-        window.setTimeout(() => { if (!open(res.data)) { done.current = false; setFound(false); setMsg('That QR code is not a Menuz table.'); } }, 350);
+        window.setTimeout(() => {
+          open(res.data).then((r) => {
+            if (r === 'ok') return;
+            done.current = false; setFound(false);
+            setMsg(r === 'offline' ? 'Can’t reach Menuz. Check your internet and try again.' : 'That QR code is not a Menuz table.');
+          });
+        }, 350);
       }
     };
 
@@ -114,7 +118,13 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ isOpen, onClose,
             <RefreshCw className="w-5 h-5" /> Try again
           </button>
         )}
-        <p className="flex items-center gap-2 text-[14px]" style={{ color: 'rgba(255,255,255,.7)' }}><Nfc className="w-4 h-4" /> Or tap your phone on the table&rsquo;s NFC tag</p>
+        <div className="glass-dark rounded-full pl-3 pr-5 h-14 flex items-center gap-3" style={{ background: 'rgba(255,255,255,.16)', borderColor: 'rgba(255,255,255,.35)' }}>
+          <span className="relative w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ background: '#F4511E' }}>
+            <span className="absolute inset-0 rounded-full animate-ping" style={{ background: 'rgba(244,81,30,.5)', animationDuration: '2.2s' }} aria-hidden />
+            <Nfc className="relative w-5 h-5" />
+          </span>
+          <span className="text-[16px] font-semibold leading-tight">Or tap your phone on the table&rsquo;s NFC tag</span>
+        </div>
       </div>
     </div>,
     document.body

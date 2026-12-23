@@ -5,6 +5,7 @@ import { sara, useSara } from './saraSession';
 export const SaraTrialPanel: React.FC = () => {
   const [open, setOpen] = useState(false);
   const guest = useSara((s) => s.guest);
+  const order = useSara((s) => s.order);
   const run = (fn: () => void) => () => { setOpen(false); fn(); };
   const button = 'min-h-[44px] px-4 rounded-full border border-[#DDD5C4] bg-white text-[14px] font-medium text-left aria-pressed:bg-[#2D4A3E] aria-pressed:text-white aria-pressed:border-[#2D4A3E]';
   return (
@@ -15,6 +16,7 @@ export const SaraTrialPanel: React.FC = () => {
           Trial options
         </button>
       </div>
+      {order.length > 0 && <p className="text-[13px] pb-1.5">Trial order: {order.map((o) => `${o.qty} x ${o.name}`).join(', ')}</p>}
       {open && (
         <div className="flex flex-wrap gap-2 pb-2.5">
           <button type="button" className={button} aria-pressed={guest === 'new'} onClick={run(() => sara.restart('new'))}>New guest</button>

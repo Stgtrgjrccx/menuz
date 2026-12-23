@@ -1024,6 +1024,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
         set((state) => ({
           reviews: [review, ...state.reviews]
         }));
+        try { (window as any).__menuzReviewHook?.(review); } catch { /* optional */ }
       },
 
       addChallenge: (challenge) => {
@@ -1225,6 +1226,8 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
       setActiveOrderId: (orderId) => set({ activeOrderId: orderId }),
 
       addItemToCart: (newItem) => {
+        // Ordering needs a table that was scanned (QR or NFC). Browsing from the home screen has no table.
+        if (!get().activeTable) return;
         set((state) => {
           const existingIndex = state.cart.findIndex(
             (c) =>
@@ -1265,6 +1268,7 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
       placeOrder: (notes = '', source = 'menuz') => {
         const state = get();
         if (state.cart.length === 0) return null;
+        if (source === 'menuz' && !state.activeTable) return null;
 
         const currentRest = state.restaurant;
         const currentTable = state.activeTable;
@@ -1323,6 +1327,14 @@ export const useRestaurantStore = create<RestaurantStoreState>()(
           activeOrderId: orderId,
           notifications: [notification, ...s.notifications]
         }));
+
+        // Tell the server, so the restaurant's app shows the order (prices come from the server's menu, not the phone).
+        if (source === 'menuz' && currentTable?.public_token) {
+          const lines = newOrder.items.map((it) => ({ id: it.menu_item_id, qty: it.quantity }));
+          const slug = currentRest.slug;
+          const token = currentTable.public_token;
+          import('../lib/serverSync').then((m) => m.sendOrderToServer(slug, token, lines, notes || state.customerNotes));
+        }
 
         return newOrder;
       },

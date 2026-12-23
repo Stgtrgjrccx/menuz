@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
   const isCustomer = mode === 'customer';
   const isOwner = mode === 'owner';
   const isHq = mode === 'hq';
+  const isRestaurant = mode === 'restaurant';
 
   let outDir = 'dist';
   let input = resolve(__dirname, 'index.html');
@@ -28,6 +29,9 @@ export default defineConfig(({ mode }) => {
   if (isCustomer) {
     outDir = 'dist-customer';
     input = resolve(__dirname, 'customer.html');
+  } else if (isRestaurant) {
+    outDir = 'dist-restaurant';
+    input = resolve(__dirname, 'restaurant.html');
   } else if (isOwner) {
     outDir = 'dist-owner';
     input = resolve(__dirname, 'index.html');

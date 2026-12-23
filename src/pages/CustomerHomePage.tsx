@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, List as ListIcon, LocateFixed, Map as MapIcon, Heart, QrCode, Star, Trophy, User, Utensils } from 'lucide-react';
 import { useRestaurantStore, isDishNameAsRestaurant } from '../store/restaurantStore';
 import { isWorkingWithMenuz } from '../types';
-import { QrScannerModal } from '../components/QrScannerModal';
+import { lazyModal } from '../utils/lazyModal';
+const QrScannerModal = lazyModal(() => import('../components/QrScannerModal'), 'QrScannerModal');
 import { getDinerProfile } from '../utils/dinerProfile';
 import { getExtras } from '../utils/profileExtras';
 import { geoFor } from '../data/partnerGeo';
@@ -13,6 +14,7 @@ import { VisitsPanel } from '../components/home/VisitsPanel';
 import { ProfilePanel } from '../components/home/ProfilePanel';
 import { LeaderboardPanel } from '../components/home/LeaderboardPanel';
 import type { MapPartner } from '../components/home/PartnerMap';
+import { NearbyWins } from '../components/home/NearbyWins';
 
 // The map library is large; load it only when the home screen is opened.
 const PartnerMap = React.lazy(() => import('../components/home/PartnerMap'));
@@ -176,7 +178,8 @@ export const CustomerHomePage: React.FC = () => {
 
   const openMenu = (v: Venue) => {
     try { sessionStorage.setItem('menuz_return_tab', tab); } catch { /* ignore */ }
-    navigate(`/r/${v.slug}/menu?${v.token ? `t=${v.token}` : 'table=1'}`);
+    // From the home screen a menu is for browsing only. Ordering needs a scanned table.
+    navigate(`/r/${v.slug}/menu?browse=1`);
   };
 
   const soon = (what: string) => {
@@ -273,6 +276,7 @@ export const CustomerHomePage: React.FC = () => {
           {me.avatar ? <img src={me.avatar} alt="" className="w-full h-full object-cover" /> : me.name ? <span style={{ fontFamily: "'Anton', Impact, sans-serif", fontSize: 20, color: C.green }}>{me.name.trim().charAt(0).toUpperCase()}</span> : <User className="w-5 h-5" style={{ color: C.ink }} />}
         </button>
       </header>
+      <NearbyWins loc={userLoc} />
 
       {/* Map / List toggle */}
       {onMap && (

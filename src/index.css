@@ -253,3 +253,16 @@ html.mz-overlay-open, html.mz-overlay-open body { overflow: hidden !important; }
 html.mz-overlay-open .mz-scroll-root { overflow: hidden !important; }
 
 html.mz-overlay-open .mz-top-arrow { opacity: 0 !important; pointer-events: none !important; }
+
+/* Dish sheet open: the menu behind it shrinks a little and sinks back, like an iOS card.
+   DishDetailModal sets --mz-zoom (scale) and --mz-zoom-t (transition) on <html>. */
+html[data-mz-sheet], html[data-mz-sheet] body { background: #000 !important; }
+html[data-mz-sheet] .mz-zoom-layer {
+  transform: scale(var(--mz-zoom, 1));
+  transform-origin: 50% 45%;
+  transition: var(--mz-zoom-t, none);
+  border-radius: 20px;
+  overflow: hidden;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) { html[data-mz-sheet] .mz-zoom-layer { transition: none; } }
