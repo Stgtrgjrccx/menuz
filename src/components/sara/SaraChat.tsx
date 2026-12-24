@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, X } from 'lucide-react';
+import { ArrowUp, X, Bell, Check } from 'lucide-react';
 import { useRestaurantStore } from '../../store/restaurantStore';
 import type { MenuItem } from '../../types';
 import still from '../../assets/sara/still.webp';
@@ -10,6 +10,8 @@ import { wakeSara } from './saraApi';
 import './sara.css';
 
 const HELLO_MS = 2500;
+
+const WAITER_LABEL = { idle: 'Call waiter', armed: 'Tap again', calling: 'Calling', called: 'Called' };
 
 const DishCard: React.FC<{ dish: MenuItem; reason: string; messageId: number }> = ({ dish, reason, messageId }) => {
   const added = useSara((s) => s.added.includes(`${messageId}:${dish.id}`));
@@ -128,11 +130,15 @@ const Dialog: React.FC<{ onReview: () => void }> = ({ onReview }) => {
         <div className={`sara-mascot ${place}`}><SaraMascot mood={s.mood} moodKey={s.moodKey} size="100%" /></div>
 
         <header className="sara-header" {...behind}>
-          <div className={`transition-opacity duration-300 ${s.greeted ? 'opacity-100' : 'opacity-0'}`}>
+          <div className={`flex-1 min-w-0 transition-opacity duration-300 ${s.greeted ? 'opacity-100' : 'opacity-0'}`}>
             <h2 className="text-[17px] font-semibold leading-tight">Sara</h2>
-            <p className="text-[13px] text-[#5F5B53]">Your digital host{s.table && `, ${s.table.label}`}</p>
+            <p className="text-[13px] text-[#5F5B53] truncate">{!s.table && 'Your digital host'}{s.table && s.table.label}</p>
           </div>
-          <button type="button" aria-label="Close chat" onClick={sara.close} className="w-11 h-11 -mr-2 grid place-items-center rounded-full"><X size={22} /></button>
+          <button type="button" data-state={s.waiter} aria-disabled={s.waiter === 'calling' || s.waiter === 'called'} onClick={() => void sara.tapWaiter()} className="sara-waiter">
+            {s.waiter === 'called' ? <Check size={16} strokeWidth={2.4} /> : <Bell size={16} strokeWidth={2.2} />}
+            <span aria-live="polite">{WAITER_LABEL[s.waiter]}</span>
+          </button>
+          <button type="button" aria-label="Close chat" onClick={sara.close} className="w-11 h-11 -mr-2 shrink-0 grid place-items-center rounded-full"><X size={22} /></button>
         </header>
         <div {...behind}>{s.trial && <SaraTrialPanel />}{s.table && <OrderBar onReview={onReview} />}</div>
 
@@ -183,7 +189,7 @@ export const SaraChat: React.FC<{ slug: string; restaurantId: string; restaurant
   if (open) return <Dialog onReview={onReview} />;
   const show = () => sara.open({ slug, restaurantId, restaurantName });
   return (
-    <div className="sara-dock" style={{ bottom: raised ? 160 : 92 }}>
+    <div className="sara-dock" style={{ bottom: `calc(${raised ? 176 : 98}px + env(safe-area-inset-bottom, 0px))` }}>
       {nudge && (
         <div role="status" aria-label="Message from Sara" className="sara-nudge">
           <button type="button" onClick={show} className="text-left text-[14px] leading-snug py-3 pl-4">

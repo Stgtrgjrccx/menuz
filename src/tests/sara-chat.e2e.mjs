@@ -155,6 +155,56 @@ await Promise.all([
     await sara(page).waitFor({ state: 'detached' });
     return page;
   }),
+  test('iPhone: nothing sits under the clock, and Sara stands clear of the bottom bar', async () => {
+    const page = await open('?browse=1', { width: 393, height: 852 });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+    const fab = await page.getByRole('button', { name: 'Open Sara' }).boundingBox();
+    const bar = await page.locator('nav.glass-dock').boundingBox();
+    const share = await page.getByRole('button', { name: 'Share', exact: true }).last().boundingBox();
+    assert.ok(fab.y + fab.height <= bar.y - 4, `Sara ends at ${fab.y + fab.height}, the bar starts at ${bar.y}`);
+    assert.ok(Math.abs(fab.y + fab.height / 2 - (share.y + share.height / 2)) < 30, 'level with Share');
+    await shot(page, '11-iphone-menu');
+    await page.evaluate(() => { const l = [...document.querySelectorAll('*')].find((e) => e.scrollHeight > e.clientHeight + 900 && /auto|scroll/.test(getComputedStyle(e).overflowY)) ?? document.scrollingElement; l.scrollTop = 900; });
+    await page.waitForTimeout(500);
+    const arrow = await page.getByRole('button', { name: 'Back to top' }).boundingBox();
+    assert.ok(arrow.y + arrow.height <= fab.y, 'the arrow does not cover Sara');
+    await shot(page, '12-iphone-scrolled');
+    await page.getByRole('button', { name: 'Open Sara' }).click();
+    await sara(page).locator('[data-from=sara]').first().waitFor();
+    await page.waitForTimeout(900);
+    for (const part of [sara(page).getByRole('heading', { name: 'Sara' }), sara(page).getByRole('button', { name: 'Close chat' }), sara(page).getByRole('button', { name: 'Call waiter' }), sara(page).locator('.sara-touch')]) {
+      const { y } = await part.boundingBox();
+      assert.ok(y >= 59, `${part} starts at ${y}`);
+    }
+    await shot(page, '13-iphone-chat');
+    return page;
+  }),
+  test('call waiter button: two taps call once; one tap, or none in time, calls nobody', async () => {
+    const { page, did } = await atTable('');
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openChat(page);
+    const button = sara(page).locator('.sara-waiter');
+    const close = await sara(page).getByRole('button', { name: 'Close chat' }).boundingBox();
+    assert.ok(close.x + close.width <= 360, 'the close button fits');
+    await button.click();
+    await button.getByText('Tap again').waitFor();
+    await shot(page, '14-waiter-armed');
+    await button.getByText('Call waiter').waitFor();
+    assert.equal(did('call_waiter').length, 0);
+    for (let i = 0; i < 5; i++) await button.click({ force: true, delay: 0 });
+    await sara(page).getByText('Someone will be with you shortly.').waitFor();
+    await button.getByText('Called').waitFor();
+    assert.equal(did('call_waiter').length, 1);
+    await shot(page, '15-waiter-called');
+    return page;
+  }),
+  test('call waiter button without a table: asks them to scan, calls nobody', async () => {
+    const page = await chat('?browse=1');
+    await sara(page).getByRole('button', { name: 'Call waiter' }).click();
+    await sara(page).getByText("To call the waiter, please scan your table's QR code.").waitFor();
+    return page;
+  }),
   test('greets without pushing a dish; three chips sit right above the input', async () => {
     const page = await chat();
     await shot(page, '1-greeting');
@@ -213,7 +263,7 @@ await Promise.all([
   test('real table: Sara follows the phone to the table, and the guest sends one real order', async () => {
     const { page, did } = await atTable('?browse=1&sara=trial');
     await openChat(page);
-    await sara(page).getByText('Your digital host, Table 9').waitFor();
+    await sara(page).getByText('Table 9', { exact: true }).waitFor();
     await sara(page).getByText('Trial at Table 9: orders and waiter calls are real.').waitFor();
     await sara(page).getByRole('button', { name: 'Close chat' }).click();
     await orderPasta(page);

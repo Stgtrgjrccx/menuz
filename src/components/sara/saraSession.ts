@@ -32,6 +32,8 @@ interface SaraState {
   chips: string[];
   busy: boolean;
   popup: boolean;
+  /** The button at the top: the first tap arms it, the second calls. */
+  waiter: 'idle' | 'armed' | 'calling' | 'called';
   nudge: { text: string; dishId?: string } | null;
   mood: SaraMood;
   moodKey: number;
@@ -41,12 +43,13 @@ interface SaraState {
 }
 
 const blankMemory = (): SaraMemory => ({ declined: [], declineCount: 0, offered: [], lastOfferId: null, sinceOffer: 0, veg: false, careful: false });
-const blankTalk = { greeted: false, messages: [], chips: STARTERS.slice(0, 3), busy: false, popup: false, nudge: null, mood: 'idle' as SaraMood, added: [], order: [] };
+const blankTalk = { greeted: false, messages: [], chips: STARTERS.slice(0, 3), busy: false, popup: false, waiter: 'idle' as SaraState['waiter'], nudge: null, mood: 'idle' as SaraMood, added: [], order: [] };
 
 let memory = blankMemory();
 let settled: string | null = null;
 let talk = 0; // goes up on "Start again", so a late answer to the old conversation is dropped
 let nextId = 1;
+let waiterTimer: ReturnType<typeof setTimeout> | undefined;
 let calm: ReturnType<typeof setTimeout> | undefined;
 
 export const useSara = create<SaraState>(() => ({
@@ -78,6 +81,7 @@ const inCart = (id: string) => useRestaurantStore.getState().cart.reduce((n, c) 
 /** Reading the menu without a scanned table: nothing can be ordered and nobody can be called. */
 const browsing = () => !get().table && !get().trial;
 const SCAN = "To order, please scan your table's QR code.";
+const SCAN_WAITER = "To call the waiter, please scan your table's QR code.";
 const ASK_TEAM = "I can't call the team from here. Please ask them at the restaurant.";
 
 /** Says whether it really went in. */
@@ -270,12 +274,30 @@ export const sara = {
     await ask(moment);
   },
   keepChatting() { set({ popup: false }); feel('idle'); },
+  /** The button that is always at the top. Two taps, so a slip of the finger calls nobody. */
+  async tapWaiter() {
+    const { waiter, popup } = get();
+    if (popup || waiter === 'calling' || waiter === 'called') return;
+    sara.greet();
+    if (browsing()) {
+      if (get().messages[get().messages.length - 1]?.text !== SCAN_WAITER) speak(SCAN_WAITER);
+      return;
+    }
+    if (waiter === 'armed') return sara.callWaiter();
+    set({ waiter: 'armed' });
+    clearTimeout(waiterTimer);
+    waiterTimer = setTimeout(() => { if (get().waiter === 'armed') set({ waiter: 'idle' }); }, 4000);
+  },
   async callWaiter() {
-    const { table, slug } = get();
+    const { table, slug, waiter } = get();
+    if (waiter === 'calling') return;
     const mine = talk;
-    set({ popup: false });
+    clearTimeout(waiterTimer);
+    set({ popup: false, waiter: 'calling' });
     const told = !table || await callWaiterOnServer(slug, table.token, true); // without a table it is pretend, like the order
     if (mine !== talk) return;
+    set({ waiter: told ? 'called' : 'idle' });
+    if (told) waiterTimer = setTimeout(() => { if (get().waiter === 'called') set({ waiter: 'idle' }); }, 30_000);
     speak(told ? "Someone will be with you shortly."
       : "My apologies, I couldn't reach the team. Please wave to someone nearby.");
   },

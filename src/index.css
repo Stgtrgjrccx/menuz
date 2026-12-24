@@ -252,6 +252,8 @@
 html.mz-overlay-open, html.mz-overlay-open body { overflow: hidden !important; }
 html.mz-overlay-open .mz-scroll-root { overflow: hidden !important; }
 
+/* Sara sits in this corner; the arrow goes above her. */
+body:has(.sara-dock) .mz-top-arrow { margin-bottom: 78px; }
 html.mz-overlay-open .mz-top-arrow { opacity: 0 !important; pointer-events: none !important; }
 
 /* Dish sheet open: the menu behind it shrinks a little and sinks back, like an iOS card.

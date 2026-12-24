@@ -5,7 +5,7 @@ Sara is live for every diner at Le Plaisir since 24 December 2026.
 - At a scanned table she takes real orders and calls the waiter.
 - Without a scanned table she only helps choose. Nothing can be ordered and nobody is called.
 
-**To switch her off:** in Menuz HQ, turn off Saरा AI for Le Plaisir. She disappears within about a minute, and so does the old chat.
+**To switch her off:** there is no button for this yet. In Supabase's SQL Editor run `update public.restaurants set features = features || '{"sara_ai": false}' where slug = 'le-plaisir';`. Phones follow within about a minute, and the old chat goes too. Run it with `true` to bring her back.
 
 **Test buttons:** this link adds "Trial options" on your phone, with practice orders when no table is scanned: `https://menuz.co.in/#/r/le-plaisir/menu?browse=1&sara=trial`. Use menuz.co.in, because the table QR codes use it and the phone remembers the choice for that address only. The same link with `sara=off` brings back the old chat on that phone.
 

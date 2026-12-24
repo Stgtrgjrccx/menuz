@@ -3,7 +3,9 @@ export type SaraMoment = 'chat' | 'added' | 'served' | 'checkout';
 export interface SaraCard { dishId: string; reason: string }
 export interface SaraGuest { name?: string; veg?: boolean; lastDish?: string; lastRestaurant?: string }
 /** What she keeps in mind for the visit. The server updates it; the app only holds it. */
-export interface SaraMemory { declined: string[]; declineCount: number; offered: string[]; lastOfferId: string | null; sinceOffer: number; veg: boolean; careful: boolean }
+export interface SaraMemory { declined: string[]; declineCount: number; offered: string[]; lastOfferId: string | null; sinceOffer: number; veg: boolean; careful: boolean;
+  /** Every dish shown this visit, and what the guest is looking for. */
+  seen?: string[]; wants?: { kind: string | null; text: string } | null }
 export interface SaraRequest extends SaraMemory {
   slug: string;
   message?: string;

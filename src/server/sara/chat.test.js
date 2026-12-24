@@ -316,3 +316,96 @@ test('odd prices from a phone are ignored', async () => {
   await run(body({ prices: { [PASTA]: 'free', [BREAD]: -5 } }), async (m) => { system = m[0].content; return reply(); });
   assert.match(system, /Three Cheese White Pasta \| ₹440/);
 });
+
+// ---- She keeps to what the guest is looking for.
+const FLAT = id('x16'), ICED = id('x17');
+const card = (...n) => n.map((i) => ({ dishId: i, reason: 'A good choice' }));
+const pushesBread = reply({ text: 'Our guests often choose the Sourdough Cheese Bread.', cards: card(BREAD) });
+/** Plays a chat the way the app does: her memory and last cards go back with each message. */
+async function talk(lines, o = {}) {
+  let memory = {}, shown = [], json, calls = [];
+  const history = [];
+  for (const [message, ...answers] of lines) {
+    const m = model(...(answers.length ? answers : [pushesBread]));
+    ({ json } = await run(body({ message, history: [...history], ...memory, shown, ...o }), m));
+    calls = m.calls;
+    history.push({ role: 'guest', text: message }, { role: 'sara', text: json.text });
+    memory = json.memory;
+    if (json.cards.length) shown = json.cards.map((c) => c.dishId);
+  }
+  return { json, calls, memory };
+}
+const bothDrinks = ['Something to drink?', reply({ text: 'A Flat White or an Iced Cold Coffee.', cards: card(FLAT, ICED) })];
+
+for (const more of ['Anything else?', 'any other drinks?', 'something else', 'what else do you have', 'no, show me something else'])
+  test(`every drink shown, then "${more}": says so and helps choose, no food`, async () => {
+    const { json } = await talk([bothDrinks, [more]]);
+    assert.equal(json.text, 'Those are our two drinks. Would you prefer hot or cold?');
+    assert.deepEqual(json.cards, []);
+    assert.equal(json.callWaiter, false);
+  });
+test('the same at a table with a pasta ordered: no pairing interrupts the drinks', async () => {
+  const { json } = await talk([bothDrinks, ['Anything else?']], { cart: [{ id: PASTA, qty: 1 }] });
+  assert.match(json.text, /two drinks/);
+  assert.equal(json.offerId, null);
+});
+test('asked a third time she does not repeat herself', async () => {
+  const { json } = await talk([bothDrinks, ['Anything else?'], ['anything else?']]);
+  assert.doesNotMatch(json.text, /^Those are our two/);
+  assert.match(json.text, /drinks/);
+  assert.deepEqual(json.cards, []);
+});
+test('a drink that sold out is not counted, and hot or cold is not asked', async () => {
+  const { json } = await talk([['Something to drink?', reply({ text: 'An Iced Cold Coffee.', cards: card(ICED) })], ['Anything else?']], { unavailable: [FLAT] });
+  assert.equal(json.text, 'That is our only drink today. Would you like it?');
+});
+test('one drink left: only that one can be shown', async () => {
+  const { json, calls } = await talk([['Something to drink?', reply({ text: 'An Iced Cold Coffee.', cards: card(ICED) })], ['Anything else?', pushesBread, reply({ text: 'There is also the Flat White.', cards: card(FLAT) })]]);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(json.cards.map((c) => c.dishId), [FLAT]);
+});
+test('the model insists on bread twice: the drink is shown anyway, not the waiter', async () => {
+  const { json } = await talk([['Something to drink?', reply({ text: 'An Iced Cold Coffee.', cards: card(ICED) })], ['Anything else?']]);
+  assert.deepEqual(json.cards.map((c) => c.dishId), [FLAT]);
+  assert.equal(json.callWaiter, false);
+});
+test('asking for a drink never brings food, even when the model is down', async () => {
+  const down2 = async () => { throw new Error('429'); };
+  const { json } = await run(body({ message: 'Something to drink?', cart: [{ id: PASTA, qty: 1 }] }), down2);
+  assert.ok(json.cards.length && json.cards.every((c) => [FLAT, ICED].includes(c.dishId)), JSON.stringify(json));
+});
+test('desserts: more brings the ones not seen yet, then she says that is all', async () => {
+  const two = reply({ text: 'Two fine desserts.', cards: card(id('4'), id('2')) });
+  const more = await talk([['any desserts?', two], ['anything else?', two, two]]);
+  assert.deepEqual(more.json.cards.map((c) => c.dishId).sort(), [id('x14'), id('x15')].sort());
+  const { json } = await talk([['any desserts?', two], ['anything else?', two, two], ['anything else?']]);
+  assert.match(json.text, /our four desserts/);
+});
+test('"something hot" after the drinks is still about drinks', async () => {
+  const soup = reply({ text: 'The French Onion Soup.', cards: card(id('x7')) });
+  const { json } = await talk([bothDrinks, ['Anything else?'], ['Something hot', soup, reply({ text: 'The Flat White.', cards: card(FLAT) })]]);
+  assert.deepEqual(json.cards.map((c) => c.dishId), [FLAT]);
+});
+test('something light, then more: her first request goes along, and nothing is shown twice', async () => {
+  const { json, calls } = await talk([['Something light', reply({ text: 'Two lighter choices.', cards: card(id('x7'), id('x8')) })],
+    ['anything else?', reply({ text: 'The soup.', cards: card(id('x7')) }), reply({ text: 'The tartine.', cards: card(id('1')) })]]);
+  assert.match(calls[0].at(-1).content, /Something light/);
+  assert.deepEqual(json.cards.map((c) => c.dishId), [id('1')]);
+});
+test('moving on to food after drinks is fine', async () => {
+  const pasta = reply({ text: 'The Three Cheese White Pasta.', cards: card(PASTA) });
+  for (const message of ['now something to eat', "What's popular?", 'and a main course?', 'what can I eat with my coffee']) {
+    const { json } = await talk([bothDrinks, [message, pasta]]);
+    assert.deepEqual(json.cards.map((c) => c.dishId), [PASTA], message);
+  }
+});
+test('"nothing else" and "I don\'t want anything else" are a no, not a request', async () => {
+  for (const message of ['nothing else', "I don't want anything else, thanks"]) {
+    const { json } = await talk([bothDrinks, [message, reply({ text: 'Of course.' })]]);
+    assert.equal(json.text, 'Of course.', message);
+  }
+});
+test('the guest\'s earlier words stay out of her own instructions', async () => {
+  const { calls } = await talk([['Something BANANA light', reply({ text: 'The soup.', cards: card(id('x7')) })], ['anything else?', reply({ text: 'Of course.' })]]);
+  assert.doesNotMatch(calls[0][0].content, /BANANA/);
+});
