@@ -65,7 +65,7 @@ Sara has her own small server, `sara-server.js`. It needs no installed packages 
 On Render, a web service from this repository: build command `echo ready`, start command `node sara-server.js`, health check `/health`, with these settings. The key goes only there, never in a chat or a file.
 
 - `SARA_LLM_URL`: `https://generativelanguage.googleapis.com/v1beta/openai`
-- `SARA_LLM_MODEL`: `gemini-3.1-flash-lite,gemini-3.5-flash-lite` (the second answers when the first is busy)
+- `SARA_LLM_MODEL`: `gemini-3.1-flash-lite,gemini-3.5-flash-lite` (the first is asked again if it gets stuck; the second answers when the first is busy)
 - `SARA_LLM_EFFORT`: `none`
 - `SARA_LLM_KEY`: your Gemini key
 - `NODE_VERSION`: `22`

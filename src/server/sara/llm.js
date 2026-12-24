@@ -24,25 +24,40 @@ async function askOne(model, messages, signal) {
   return (await res.json()).choices?.[0]?.message?.content ?? '';
 }
 
-/** SARA_LLM_MODEL may list several, best first: if one is busy or slow, the next one answers. */
-export async function callModel(messages, { signal, tryMs = 4500 } = {}) {
+/**
+ * SARA_LLM_MODEL may list several, best first. A request sometimes gets stuck, so nobody waits in line:
+ * with no answer after waitMs the first model is asked again and the next one with it. The first answer wins.
+ * If a model says no (busy, over its limit), the next one is asked at once.
+ */
+export async function callModel(messages, { signal, waitMs = 1500 } = {}) {
   const { SARA_LLM_URL, SARA_LLM_KEY, SARA_LLM_MODEL } = process.env;
   if (!SARA_LLM_URL || !SARA_LLM_KEY || !SARA_LLM_MODEL) throw new Error('Sara has no language model set up');
-  let last;
-  for (const model of SARA_LLM_MODEL.split(',').map((m) => m.trim()).filter(Boolean)) {
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), tryMs);
-    const giveUp = () => stop.abort();
-    signal?.addEventListener('abort', giveUp);
-    try {
-      return await askOne(model, messages, stop.signal);
-    } catch (e) {
-      last = e;
-      if (signal?.aborted) throw e;
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', giveUp);
-    }
+  const [best, ...rest] = SARA_LLM_MODEL.split(',').map((m) => m.trim()).filter(Boolean);
+  const stop = new AbortController();
+  const giveUp = () => stop.abort();
+  let timer;
+  try {
+    return await new Promise((resolve, reject) => {
+      const backups = [...rest];
+      let running = 0;
+      const ask = (model) => {
+        running += 1;
+        askOne(model, messages, stop.signal).then(resolve, (e) => {
+          running -= 1;
+          if (stop.signal.aborted) return;
+          if (model === best) clearTimeout(timer); // it said no, so asking it again won't help
+          if (backups.length) ask(backups.shift()); else if (!running) reject(e);
+        });
+      };
+      stop.signal.addEventListener('abort', () => reject(stop.signal.reason));
+      signal?.addEventListener('abort', giveUp);
+      if (signal?.aborted) return giveUp();
+      timer = setTimeout(() => { ask(best); if (backups.length) ask(backups.shift()); }, waitMs);
+      ask(best);
+    });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', giveUp);
+    stop.abort(); // the others need not finish
   }
-  throw last;
 }

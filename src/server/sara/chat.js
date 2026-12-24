@@ -34,7 +34,7 @@ function fillName(text, name) {
   return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
-export async function handleChat(body, { callModel, limitMs = 10000 }) {
+export async function handleChat(body, { callModel, limitMs = 7000 }) {
   const bad = (status, error) => ({ status, json: { error } });
   if (!body || typeof body !== 'object') return bad(400, 'Bad request');
   const place = RESTAURANTS.get(body.slug);
