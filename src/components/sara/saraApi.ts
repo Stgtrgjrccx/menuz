@@ -15,6 +15,8 @@ export interface SaraRequest extends SaraMemory {
   /** Dishes on the last cards she showed, so "that one" makes sense to her. */
   shown: string[];
   unavailable: string[];
+  /** Today's price of every dish on the menu. */
+  prices: Record<string, number>;
   profile: SaraGuest;
 }
 export interface SaraReply {
@@ -34,7 +36,8 @@ export interface SaraReply {
 const base = (window.location.hostname === 'localhost' ? 'http://localhost:4000' : (import.meta.env.VITE_SARA_API_URL as string | undefined) || '').replace(/\/+$/, '');
 
 /** A free server sleeps when nobody uses it, so wake it as soon as the menu opens. */
-export const wakeSara = () => { if (base) fetch(`${base}/health`, { mode: 'no-cors' }).catch(() => {}); };
+let awake: Promise<unknown> = Promise.resolve();
+export const wakeSara = () => { if (base) awake = fetch(`${base}/health`, { mode: 'no-cors' }).catch(() => {}); };
 
 /** What she says if our own server cannot be reached. She never shows an error. */
 const UNREACHABLE: SaraReply = {
@@ -43,6 +46,7 @@ const UNREACHABLE: SaraReply = {
 };
 
 export async function askSara(request: SaraRequest): Promise<SaraReply> {
+  await Promise.race([awake, new Promise((r) => setTimeout(r, 45_000))]); // still waking up: keep thinking rather than fail
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 11500);
   try {

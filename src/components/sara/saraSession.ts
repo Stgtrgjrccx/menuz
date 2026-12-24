@@ -20,6 +20,8 @@ export interface SaraTable { token: string; label: string }
 
 interface SaraState {
   table: SaraTable | null;
+  /** The owner's trial: without a table she practises. Without a table, everyone else can only ask and look. */
+  trial: boolean;
   open: boolean;
   slug: string;
   restaurantId: string;
@@ -48,7 +50,7 @@ let nextId = 1;
 let calm: ReturnType<typeof setTimeout> | undefined;
 
 export const useSara = create<SaraState>(() => ({
-  open: false, table: null, slug: '', restaurantId: '', restaurantName: '', guest: 'new', moodKey: 0, ...blankTalk,
+  open: false, table: null, trial: false, slug: '', restaurantId: '', restaurantName: '', guest: 'new', moodKey: 0, ...blankTalk,
 }));
 const set = useSara.setState;
 const get = useSara.getState;
@@ -72,6 +74,11 @@ function speak(text: string, cards: SaraCard[] = []) {
 export const dishesOf = (all: MenuItem[], restaurantId: string) => all.filter((m) => m.restaurant_id === restaurantId);
 
 const inCart = (id: string) => useRestaurantStore.getState().cart.reduce((n, c) => n + (c.menu_item_id === id ? c.quantity : 0), 0);
+
+/** Reading the menu without a scanned table: nothing can be ordered and nobody can be called. */
+const browsing = () => !get().table && !get().trial;
+const SCAN = "To order, please scan your table's QR code.";
+const ASK_TEAM = "I can't call the team from here. Please ask them at the restaurant.";
 
 /** Says whether it really went in. */
 function putInOrder(dish: MenuItem, quantity: number): boolean {
@@ -107,6 +114,7 @@ function currentOrder(): SaraRequest['cart'] {
 
 /** The guest said yes in words. She only says "added" for what really went into the order. */
 async function addSpoken(wanted: { dishId: string; qty: number }[]) {
+  if (browsing()) return speak(SCAN);
   const dishes = dishesOf(useRestaurantStore.getState().menuItems, get().restaurantId);
   const done: string[] = [];
   for (const { dishId, qty } of wanted) {
@@ -141,6 +149,7 @@ async function ask(moment: SaraMoment, message?: string, served?: string[]): Pro
     ...memory,
     shown: [...s.messages].reverse().find((m) => m.cards.length)?.cards.map((c) => c.dishId) ?? [],
     unavailable: dishesOf(store.menuItems, s.restaurantId).filter((d) => d.is_available === false).map((d) => d.id),
+    prices: Object.fromEntries(dishesOf(store.menuItems, s.restaurantId).map((d) => [d.id, Number(d.price)])),
     profile: GUESTS[s.guest],
   });
   if (mine !== talk) return;
@@ -155,6 +164,10 @@ async function ask(moment: SaraMoment, message?: string, served?: string[]): Pro
   set({ busy: false, chips });
   if (reply.add?.length) { await addSpoken(reply.add); return reply; }
   if (!reply.text) { feel('idle'); return reply; }
+  if (reply.callWaiter && browsing()) {
+    speak(reply.unreachable ? "My apologies, I can't help just now. Please try again shortly." : ASK_TEAM);
+    return reply;
+  }
   speak(reply.text, reply.cards);
   if (reply.callWaiter) {
     set({ popup: true });
@@ -209,9 +222,9 @@ function greeting(): string {
 
 export const sara = {
   /** Tells her which table she is at. Moving between practice and a real table starts a fresh talk. */
-  sitAt(place: { slug: string; restaurantId: string; restaurantName: string }, table: SaraTable | null) {
+  sitAt(place: { slug: string; restaurantId: string; restaurantName: string }, table: SaraTable | null, trial: boolean) {
     if (get().slug !== place.slug || get().table?.token !== table?.token) { talk++; memory = blankMemory(); visit = {}; set({ ...blankTalk }); }
-    set({ ...place, table });
+    set({ ...place, table, trial });
     if (!table) return () => {};
     const check = () => { if (!document.hidden) void checkOrders(); };
     check();

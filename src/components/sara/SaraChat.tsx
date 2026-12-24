@@ -14,6 +14,7 @@ const HELLO_MS = 2500;
 const DishCard: React.FC<{ dish: MenuItem; reason: string; messageId: number }> = ({ dish, reason, messageId }) => {
   const added = useSara((s) => s.added.includes(`${messageId}:${dish.id}`));
   const soldOut = dish.is_available === false;
+  const canOrder = useSara((s) => !!s.table || s.trial);
   return (
     <li data-dish={dish.id} className="sara-card">
       <img src={dish.image_url} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} className={soldOut ? 'grayscale opacity-60' : ''} />
@@ -24,6 +25,8 @@ const DishCard: React.FC<{ dish: MenuItem; reason: string; messageId: number }> 
           <span className="text-[15px] font-semibold tabular-nums">₹{dish.price}</span>
           {soldOut ? (
             <span className="text-[14px] font-medium text-[#5F5B53] min-h-[44px] flex items-center">Sold out</span>
+          ) : !canOrder ? (
+            <button type="button" onClick={() => { sara.close(); window.dispatchEvent(new Event('open-qr-scanner')); }} className="min-h-[44px] px-4 rounded-full border border-[#C93C0E] text-[#B33A12] text-[14px] font-semibold">Scan to order</button>
           ) : (
             <button type="button" aria-disabled={added} aria-label={added ? `${dish.name} added` : `Add ${dish.name}`} onClick={() => void sara.add(messageId, dish)}
               className={`min-h-[44px] min-w-[84px] px-4 rounded-full text-white text-[14px] font-semibold transition-colors ${added ? 'bg-[#2D4A3E]' : 'bg-[#C93C0E] active:scale-95'}`}>
@@ -131,7 +134,7 @@ const Dialog: React.FC<{ onReview: () => void }> = ({ onReview }) => {
           </div>
           <button type="button" aria-label="Close chat" onClick={sara.close} className="w-11 h-11 -mr-2 grid place-items-center rounded-full"><X size={22} /></button>
         </header>
-        <div {...behind}><SaraTrialPanel />{s.table && <OrderBar onReview={onReview} />}</div>
+        <div {...behind}>{s.trial && <SaraTrialPanel />}{s.table && <OrderBar onReview={onReview} />}</div>
 
         <div ref={log} role="log" aria-live="polite" className="sara-log" {...behind}>
           {!s.greeted && (
@@ -152,6 +155,7 @@ const Dialog: React.FC<{ onReview: () => void }> = ({ onReview }) => {
             <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} autoComplete="off" enterKeyHint="send" aria-label="Message Sara" placeholder="Ask Sara anything" />
             <button type="submit" aria-label="Send" aria-disabled={s.busy || !draft.trim()} className="sara-send"><ArrowUp size={22} /></button>
           </form>
+          <p className="text-[12px] text-center text-[#6B665C] mt-2">Sara is a digital host. Please don't share personal details.</p>
         </footer>
 
         {s.popup && (
@@ -169,9 +173,9 @@ const Dialog: React.FC<{ onReview: () => void }> = ({ onReview }) => {
 };
 
 /** Sara on a restaurant's menu page: her button, her gentle nudge, and the chat. */
-export const SaraChat: React.FC<{ slug: string; restaurantId: string; restaurantName: string; raised: boolean; table: SaraTable | null; onReview: () => void }> = ({ slug, restaurantId, restaurantName, raised, table, onReview }) => {
+export const SaraChat: React.FC<{ slug: string; restaurantId: string; restaurantName: string; raised: boolean; table: SaraTable | null; trial: boolean; onReview: () => void }> = ({ slug, restaurantId, restaurantName, raised, table, trial, onReview }) => {
   const token = table?.token, label = table?.label;
-  useEffect(() => sara.sitAt({ slug, restaurantId, restaurantName }, token && label ? { token, label } : null), [slug, restaurantId, restaurantName, token, label]);
+  useEffect(() => sara.sitAt({ slug, restaurantId, restaurantName }, token && label ? { token, label } : null, trial), [slug, restaurantId, restaurantName, token, label, trial]);
   useEffect(wakeSara, []);
   const open = useSara((s) => s.open);
   const nudge = useSara((s) => s.nudge);
