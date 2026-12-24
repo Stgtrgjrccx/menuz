@@ -56,7 +56,7 @@ for (const [n, [title, profile, lines]] of [...TALKS.entries()].slice(from - 1, 
     let mine = 0;
     const { json } = await handleChat(
       { slug: 'le-plaisir', message, moment, cart, history, ...memory, shown, profile },
-      { callModel: async (...a) => { mine++; calls++; try { return await callModel(...a); } catch (e) { console.log(`   ! ${e.message}`); throw e; } }, limitMs: 10000 },
+      { callModel: async (...a) => { mine++; calls++; try { return await callModel(...a); } catch (e) { console.log(`   ! ${e.message}`); throw e; } }, limitMs: 7000 },
     );
     if (mine > 1) retries++;
     if (json.source === 'fallback' && json.text && mine) fallbacks++;
