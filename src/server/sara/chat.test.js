@@ -298,3 +298,21 @@ test('cards carry the restaurant\'s own line, not the model\'s', async () => {
   const { json } = await run(body(), model(reply({ cards: [{ dishId: BREAD, reason: 'A guest favorite' }] })));
   assert.equal(json.cards[0].reason, 'Three cheeses, garlic butter');
 });
+
+test('she uses the price on the menu today, not the one she was set up with', async () => {
+  const prices = { [PASTA]: 475, [BREAD]: 280 };
+  const { json } = await run(body({ message: 'how much is the pasta', prices }), model(reply({ text: 'The Three Cheese White Pasta is ₹475.' })));
+  assert.equal(json.text, 'The Three Cheese White Pasta is ₹475.');
+  const old = await run(body({ message: 'how much is the pasta', prices }), model(reply({ text: 'The Three Cheese White Pasta is ₹440.' })));
+  assert.equal(old.json.source, 'waiter');
+});
+test('a dish the restaurant has taken off its menu is never offered', async () => {
+  let system = '';
+  await run(body({ prices: { [PASTA]: 440 } }), async (m) => { system = m[0].content; return reply(); });
+  assert.doesNotMatch(system.split('MENU (')[1].split('THIS GUEST')[0], /Tiramisu/);
+});
+test('odd prices from a phone are ignored', async () => {
+  let system = '';
+  await run(body({ prices: { [PASTA]: 'free', [BREAD]: -5 } }), async (m) => { system = m[0].content; return reply(); });
+  assert.match(system, /Three Cheese White Pasta \| ₹440/);
+});

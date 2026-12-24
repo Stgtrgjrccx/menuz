@@ -47,8 +47,11 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
   const { blueprint } = place;
   const names = place.menu.map((d) => d.name);
   const unavailable = ids(body.unavailable);
-  const menu = place.menu.filter((d) => !unavailable.includes(d.id));
-  const byId = new Map(place.menu.map((d) => [d.id, d]));
+  // The restaurant may have changed a price or removed a dish since Sara was set up. The app sends today's menu.
+  const today = body.prices && typeof body.prices === 'object' && Object.keys(body.prices).length ? body.prices : null;
+  const priced = place.menu.map((d) => (today && Number.isFinite(today[d.id]) && today[d.id] > 0 ? { ...d, price: today[d.id] } : d));
+  const menu = priced.filter((d) => !unavailable.includes(d.id) && (!today || Object.hasOwn(today, d.id)));
+  const byId = new Map(priced.map((d) => [d.id, d]));
   const cart = list(body.cart, 50).filter((c) => byId.has(c?.id)).map((c) => ({ id: c.id, qty: Number(c.qty) || 1, sent: c.sent === true }));
   const history = list(body.history, 200).filter((h) => typeof h?.text === 'string');
   const raw = body.profile && typeof body.profile === 'object' ? body.profile : {};
@@ -88,7 +91,7 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
   }
   if (IDENTITY.test(message))
     return answer({ text: before(/digital host\b.*menu/i) || before(/digital host/i)
-      ? "I'm Sara, the restaurant's digital host, not a person. Shall I call someone?"
+      ? "I'm Sara, the restaurant's digital host, not a person. How may I help?"
       : "I'm Sara, the restaurant's digital host. How may I help?" }, 'fixed');
   if (HAGGLE.test(message))
     return answer({ text: before(/menu prices/i)

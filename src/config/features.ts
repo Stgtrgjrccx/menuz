@@ -30,19 +30,25 @@ export const hasTableOrder = (slug?: string): boolean => {
   return list === 'all' || (!!slug && list.includes(slug));
 };
 
-/**
- * Sara's new chat is on trial at one restaurant, for the owner only: open its menu with ?browse=1&sara=trial (sara=off ends it).
- * The phone remembers it, so scanning a table's QR code afterwards brings her to that table.
- */
-export const SARA_TRIAL_SLUG = 'le-plaisir';
-export const isSaraTrial = (slug?: string): boolean => {
-  if (slug !== SARA_TRIAL_SLUG || typeof window === 'undefined') return false;
+/** Restaurants where Sara herself (the new chat) hosts. Each needs her own set-up in src/server/sara first. */
+export const SARA_HOSTS = ['le-plaisir'];
+
+/** What this phone was told by a link: sara=trial shows the owner's test buttons, sara=off brings back the old chat. */
+const saraChoice = (): string | null => {
+  if (typeof window === 'undefined') return null;
   try {
     // Pages live after a # in the address, so the link may carry it on either side.
     const asked = /[?&]sara=(\w+)/.exec(window.location.search + window.location.hash)?.[1];
     if (asked) localStorage.setItem('menuz_sara', asked);
-    return localStorage.getItem('menuz_sara') === 'trial';
+    return localStorage.getItem('menuz_sara');
   } catch {
-    return false;
+    return null;
   }
 };
+/** Menuz HQ's Saरा AI switch turns her off for a restaurant. */
+export const hasSaraHost = (slug?: string): boolean => {
+  if (!slug || !SARA_HOSTS.includes(slug)) return false;
+  const choice = saraChoice();
+  return choice === 'trial' || (choice !== 'off' && hasSaraAi(slug));
+};
+export const isSaraTrial = (slug?: string): boolean => hasSaraHost(slug) && saraChoice() === 'trial';

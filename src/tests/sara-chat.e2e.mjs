@@ -52,14 +52,14 @@ const browser = await chromium.launch();
 let failed = 0;
 const errors = [];
 let phones = 0;
-async function open(query = '?browse=1&sara=trial', viewport = { width: 390, height: 844 }) {
+async function open(query = '?browse=1&sara=trial', viewport = { width: 390, height: 844 }, slug = 'le-plaisir') {
   const ctx = await browser.newContext({ viewport, serviceWorkers: 'block', reducedMotion: 'reduce', extraHTTPHeaders: { 'cf-connecting-ip': `10.0.0.${++phones}` } }); // each test is its own visitor
   await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await ctx.route(/\/api\/(state|events)/, (r) => r.abort()); // no live sync overwriting what a test sets up
   const page = await ctx.newPage();
   page.setDefaultTimeout(9000);
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(SITE + query, { waitUntil: 'domcontentloaded' });
+  await page.goto(SITE.replace('le-plaisir', slug) + query, { waitUntil: 'domcontentloaded' });
   return page;
 }
 /** A phone at a real table: stands in for the database and remembers what it was asked. */
@@ -128,12 +128,31 @@ const shot = (page, name) => shots && page.screenshot({ path: path.join(shots, `
 for (let i = 0; i < 40; i++) { try { await fetch('http://localhost:4000/health'); break; } catch { await new Promise((r) => setTimeout(r, 250)); } }
 
 await Promise.all([
-  test('real diners get the old chat, not Sara', async () => {
-    const page = await open('?browse=1');
-    assert.equal(await page.getByRole('button', { name: 'Open Sara' }).count(), 0);
-    await page.getByRole('button', { name: /Ask Saरा AI/ }).click();
-    await page.getByText(/dining concierge/).waitFor();
-    assert.equal(await sara(page).count(), 0);
+  test('other restaurants, and a phone with sara=off, keep the old chat', async () => {
+    const other = await open('?browse=1', undefined, 'paasha-jw-marriott');
+    const off = await open('?browse=1&sara=off');
+    for (const page of [other, off]) {
+      await page.getByRole('button', { name: /Ask Saरा AI/ }).click();
+      await page.getByText(/dining concierge/).waitFor();
+      assert.equal(await sara(page).count() + await page.getByRole('button', { name: 'Open Sara' }).count(), 0);
+    }
+    await other.context().close();
+    return off;
+  }),
+  test('every diner, no table: she helps choose, but nothing can be ordered and nobody is called', async () => {
+    const page = await chat('?browse=1');
+    assert.equal(await sara(page).getByText(/Trial/).count(), 0);
+    await say(page, 'What is popular?');
+    await sara(page).locator('[data-dish]').first().waitFor();
+    assert.equal(await sara(page).getByRole('button', { name: /^Add / }).count(), 0);
+    await shot(page, '10-everyone');
+    await say(page, 'ok add that white pasta, two please');
+    await sara(page).getByText("To order, please scan your table's QR code.").waitFor();
+    await say(page, 'is this nut free?');
+    await sara(page).getByText("I can't call the team from here. Please ask them at the restaurant.").waitFor();
+    assert.equal(await page.getByRole('alertdialog').count(), 0);
+    await sara(page).getByRole('button', { name: 'Scan to order' }).first().click();
+    await sara(page).waitFor({ state: 'detached' });
     return page;
   }),
   test('greets without pushing a dish; three chips sit right above the input', async () => {
@@ -202,6 +221,15 @@ await Promise.all([
     assert.deepEqual(did('place_order').map((b) => [b.p_token, b.p_items]), [['secret', [{ id: id('x9'), qty: 1 }]]]);
     return page;
   }),
+  test('every diner at a table: Sara takes a real order, with no trial buttons', async () => {
+    const { page, did } = await atTable('');
+    await orderPasta(page);
+    for (let i = 0; i < 20 && !did('place_order').length; i++) await page.waitForTimeout(100);
+    assert.equal(did('place_order').length, 1);
+    await openChat(page);
+    assert.equal(await sara(page).getByText(/Trial/).count(), 0);
+    return page;
+  }),
   test('real table: adding a dish sends nothing by itself', async () => {
     const { page, did } = await atTable('?browse=1&sara=trial');
     await openChat(page);
@@ -255,9 +283,8 @@ await Promise.all([
     assert.equal(await page.getByRole('status', { name: 'Message from Sara' }).count(), 0);
     return page;
   }),
-  test('ordinary diner at a table: no Sara, and the waiter button only says so when it worked', async () => {
+  test('ordinary diner at a table: the waiter button only says so when it worked', async () => {
     const { page, db, did } = await atTable('', { call_waiter: 'down' });
-    assert.equal(await page.getByRole('button', { name: 'Open Sara' }).count(), 0);
     const button = page.getByRole('button', { name: 'Call the waiter' });
     await button.click();
     await page.getByRole('alert').getByText(/wave to a team member/).waitFor();
@@ -283,7 +310,7 @@ await Promise.all([
     return page;
   }),
   test('the old chat makes no diet or allergy claims', async () => {
-    const page = await open('?browse=1');
+    const page = await open('?browse=1&sara=off');
     await page.getByRole('button', { name: /Ask Saरा AI/ }).click();
     const box = page.getByPlaceholder(/Ask about/);
     for (const q of ['is it eggless?', 'any nuts?']) { await box.fill(q); await box.press('Enter'); }

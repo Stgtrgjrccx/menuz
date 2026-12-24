@@ -1,6 +1,15 @@
-# Trying Sara
+# Sara
 
-Sara's trial chat is at Le Plaisir only. Diners cannot see it: it opens only with this link: `https://menuz.co.in/#/r/le-plaisir/menu?browse=1&sara=trial`. Use menuz.co.in, because the table QR codes use it and the phone remembers the trial for that address only. Opening the same link with `?browse=1&sara=off` hides it again.
+Sara is live for every diner at Le Plaisir since 24 December 2026.
+
+- At a scanned table she takes real orders and calls the waiter.
+- Without a scanned table she only helps choose. Nothing can be ordered and nobody is called.
+
+**To switch her off:** in Menuz HQ, turn off Saरा AI for Le Plaisir. She disappears within about a minute, and so does the old chat.
+
+**Test buttons:** this link adds "Trial options" on your phone, with practice orders when no table is scanned: `https://menuz.co.in/#/r/le-plaisir/menu?browse=1&sara=trial`. Use menuz.co.in, because the table QR codes use it and the phone remembers the choice for that address only. The same link with `sara=off` brings back the old chat on that phone.
+
+If the restaurant adds a new dish, Sara doesn't know it until she is set up for it. New prices and removed dishes she follows by herself.
 
 Tap Sara on the menu page, or "Ask Saरा AI". **Trial options**, at the top of the chat, lets you play different guests and moments of the meal.
 
@@ -33,8 +42,6 @@ Then:
 4. Ask "is this nut free?" and tap **Call the waiter**. The call should show in the restaurant app.
 5. Mark the order as served and keep the menu open. About 15 minutes later she suggests one dessert.
 6. Clear up afterwards, so test orders don't count in the restaurant's numbers. The restaurant app can decline an order only before it is approved, so for the rest run this in Supabase's SQL Editor: `update public.orders set status = 'cancelled' where restaurant_id = 'le-plaisir' and table_label = 'Sara test';`
-
-To switch her off on a phone, open the link with `sara=off`.
 
 ## What to judge
 
