@@ -1,8 +1,8 @@
 /** Decides what Sara may suggest next. No language model here: the restaurant's own ranking decides. */
 const WHY = {
-  drink: 'Something nice to sip alongside.',
-  side: 'Easy to share across the table.',
-  dessert: 'A lovely way to finish the meal.',
+  drink: 'Refreshing alongside',
+  side: 'Easily shared',
+  dessert: 'A fine finish',
 };
 
 export function nextOffer({ menu, blueprint, cart = [], declined = [], declineCount = 0, moment = 'chat', profile = {} }) {

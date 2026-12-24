@@ -83,3 +83,16 @@ for (const text of ['The herb-roasted chicken is on its way.', "I'll get that st
   test(`rejected, nothing has gone to the kitchen: ${text}`, () => assert.equal(check({ ...good, cards: [], text }).ok, false));
 for (const text of ['Your pasta is with the kitchen.', 'The kitchen has your order.', 'Your order is in the kitchen now.', 'Your order has gone to the kitchen.'])
   test(`rejected, she cannot see the kitchen: ${text}`, () => assert.equal(check({ ...good, cards: [], text }).ok, false));
+
+// Short and to the point: a guest should never have to read a paragraph.
+test('a long reply is cut back to its first sentences', () => {
+  const r = check({ ...good, cards: [], text: "Certainly. The soup is rich and slow cooked. It has been a favourite of our guests for a very long time and we would be delighted to bring you a bowl of it this evening." });
+  assert.equal(r.reply.text, 'Certainly. The soup is rich and slow cooked.');
+});
+test('one endless sentence is sent back', () => assert.equal(check({ ...good, cards: [], text: 'The soup is ' + 'very '.repeat(25) + 'good.' }).ok, false));
+test('a card reason becomes the restaurant\'s own short line', () => {
+  const menu = [{ id: 'a', name: 'Onion Soup', price: 300, veg: true, line: 'Slow cooked and rich' }];
+  const ask = (reason) => checkReply(JSON.stringify({ text: 'May I suggest this?', cards: [{ dishId: 'a', reason }] }), { menu }).reply.cards[0].reason;
+  assert.equal(ask('A very lovely warming bowl of slow cooked onions that everyone here adores'), 'Slow cooked and rich');
+  assert.equal(ask('A guest favorite'), 'Slow cooked and rich');
+});

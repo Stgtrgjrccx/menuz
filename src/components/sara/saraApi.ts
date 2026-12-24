@@ -38,7 +38,7 @@ export const wakeSara = () => { if (base) fetch(`${base}/health`, { mode: 'no-co
 
 /** What she says if our own server cannot be reached. She never shows an error. */
 const UNREACHABLE: SaraReply = {
-  text: "I'm having a little trouble just now, and I'd rather not keep you waiting. Shall I call someone over?",
+  text: "My apologies, I can't help just now. Shall I call someone?",
   cards: [], callWaiter: true, declinedLast: false, chips: [], add: [], offerId: null, source: 'waiter', unreachable: true,
 };
 

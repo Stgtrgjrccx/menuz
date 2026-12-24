@@ -1,7 +1,19 @@
 /** Checks every reply the language model writes before a diner can see it. */
 import { claimsSafety, needsStaff } from '../../utils/dietarySafety.js';
 
-const MAX_WORDS = 60; // she is asked for 45 at most; anything past this has gone wrong
+const MAX_WORDS = 20; // she is asked for about 10
+const MAX_REASON = 6;
+const count = (s) => s.split(' ').filter(Boolean).length;
+/** Keeps the opening sentences that fit. One endless sentence stays as it is and is sent back. */
+function brief(text) {
+  if (count(text) <= MAX_WORDS) return text;
+  let out = '';
+  for (const s of text.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) || []) {
+    if (count(out + s) > MAX_WORDS) break;
+    out += s;
+  }
+  return out.trim() && count(out) > 2 ? out.trim() : text;
+}
 const GIVEAWAY = /discount|\d\s*(%(?! dark| cocoa)|per ?cent)|\bpercent (off|less)|free of charge|on the house|compl[ie]mentary|\bmy treat\b|\bgift\b|\bgratis\b|\bno charge\b|(won't|don't|needn't|not) (have to |need to )?pay\b|half price|\bcoupon|\bvoucher|\bcash ?back|\bconcession|\bpromo|\bhappy hour|\bspecial price|(better|lower|reduced?|cheaper) (the |a )?price|\bcheaper for you|\bbuy (one|1)\b|\b(two|2) for (one|1)\b|\bwaive|\bthrow in\b|\bknock\b|\b(do|make|get|give) (you )?a deal|\bincluded with (your|the)|(?<!feel )\bfree\b(?! (table|seat|wi-?fi|parking|to ))/i;
 const DECLINES = /\b(can't|cannot|can not|unable to|not able to|don't have any)\b[^.,;!?]{0,30}\bdiscounts?\b/gi;
 const HUMAN = [
@@ -70,9 +82,9 @@ export function checkReply(rawText, { menu, declined = [], vegOnly = false, fact
   } catch {
     return fail('not JSON');
   }
-  const text = clean(raw?.text);
+  const text = brief(clean(raw?.text)).replace(/\bfavorite/g, 'favourite').replace(/\bflavor/g, 'flavour');
   if (!text) return fail('empty text');
-  if (text.split(' ').length > MAX_WORDS) return fail('too long');
+  if (count(text) > MAX_WORDS) return fail('too long; use one short sentence of about 10 words');
 
   const callWaiter = raw.callWaiter === true;
   const names = menu.map((d) => d.name);
@@ -84,7 +96,10 @@ export function checkReply(rawText, { menu, declined = [], vegOnly = false, fact
   for (const c of callWaiter || !Array.isArray(raw.cards) ? [] : raw.cards) {
     const dish = byId.get(c?.dishId);
     if (problem(dish)) return fail(problem(dish));
-    if (cards.length < 3 && !cards.some((k) => k.dishId === dish.id)) cards.push({ dishId: dish.id, reason: clean(c.reason).slice(0, 120) });
+    if (cards.length < 3 && !cards.some((k) => k.dishId === dish.id)) {
+      const reason = clean(c.reason);
+      cards.push({ dishId: dish.id, reason: dish.line ?? (count(reason) > MAX_REASON ? '' : reason) });
+    }
   }
   const add = [];
   for (const a of callWaiter || !Array.isArray(raw.add) ? [] : raw.add.slice(0, 5)) {
@@ -116,7 +131,7 @@ export function checkReply(rawText, { menu, declined = [], vegOnly = false, fact
   const chips = (Array.isArray(raw.chips) ? raw.chips : [])
     .filter((c) => typeof c === 'string')
     .map(clean)
-    .filter((c) => c && c.length <= 40 && !needsStaff(c, names) && !GIVEAWAY.test(c))
+    .filter((c) => c && c.length <= 26 && !needsStaff(c, names) && !GIVEAWAY.test(c))
     .slice(0, 3);
   return { ok: true, reply: { text, cards, callWaiter, declinedLast: raw.declinedLast === true, chips, add } };
 }
