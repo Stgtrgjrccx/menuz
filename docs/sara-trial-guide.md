@@ -38,7 +38,7 @@ To switch her off on a phone, open the link with `sara=off`.
 
 ## What to judge
 
-- Does she sound like a warm person who works there, or like a machine?
+- Does she sound like a host in a five-star hotel? Are her messages short enough?
 - Is she too pushy, or not enough?
 - Would you add what she suggests?
 

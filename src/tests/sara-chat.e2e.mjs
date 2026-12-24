@@ -159,11 +159,11 @@ await Promise.all([
     await page.waitForTimeout(600);
     await shot(page, '2-cards');
     await card.getByRole('button', { name: /^Add / }).dblclick();
-    await sara(page).getByText('Done, added!').waitFor();
+    await sara(page).getByText('Certainly, added.').waitFor();
     await sara(page).locator(`[data-dish="${id('x5')}"]`).waitFor();
     await page.waitForTimeout(400);
     await shot(page, '3-added');
-    assert.equal(await sara(page).getByText('Done, added!').count(), 1);
+    assert.equal(await sara(page).getByText('Certainly, added.').count(), 1);
     await sara(page).getByText(/^Trial order: 1 x /).waitFor();
     return page;
   }),
@@ -171,7 +171,7 @@ await Promise.all([
     const page = await chat();
     await say(page, 'What is popular?');
     await say(page, 'ok add that white pasta, two please');
-    await sara(page).getByText(/^Done, 2 .* are added!$/).waitFor();
+    await sara(page).getByText(/^Certainly\. 2 x .* added\.$/).waitFor();
     await sara(page).locator(`[data-dish="${id('x5')}"]`).last().waitFor();
     await sara(page).getByText(/^Trial order: 2 x /).waitFor();
     return page;

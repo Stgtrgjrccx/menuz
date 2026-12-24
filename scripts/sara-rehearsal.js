@@ -41,8 +41,8 @@ for (const [n, [title, profile, lines]] of [...TALKS.entries()].slice(from - 1, 
   console.log(`\n── ${n + 1}. ${title}`);
   const cart = [];
   const history = [{ role: 'sara', text: profile.name
-    ? `Lovely to see you again, ${profile.name}. Last time at ${profile.lastRestaurant} you had the ${profile.lastDish}. We have something with that same comfort here. Would you like to see it?`
-    : 'Good evening, and welcome to Le Plaisir. Are you in the mood for something light today, or something rich and comforting?' }];
+    ? `Welcome back, ${profile.name}. You had the ${profile.lastDish} at ${profile.lastRestaurant}. May I suggest something similar?`
+    : 'Good evening, and welcome to Le Plaisir. Something light today, or something rich?' }];
   let memory = {}, shown = [];
   for (const line of lines) {
     let message, moment = 'chat';
@@ -60,7 +60,7 @@ for (const [n, [title, profile, lines]] of [...TALKS.entries()].slice(from - 1, 
     if (json.cards.length) shown = json.cards.map((c) => c.dishId);
     for (const { dishId, qty } of json.add) { cart.push({ id: dishId, qty }); console.log(`          ADDED ${qty} x ${dishId}`); }
     const words = json.text.split(/\s+/).length;
-    if (words > 45) long++;
+    if (words > 15) long++;
     const opening = json.text.toLowerCase().split(/\s+/).slice(0, 4).join(' ');
     if (json.source === 'model') openings.set(opening, (openings.get(opening) || 0) + 1);
     console.log(`   Sara:  ${json.text}  (${json.source}, ${words} words${mine > 1 ? ', second try' : ''}${json.callWaiter ? ', WAITER' : ''})`);
@@ -72,5 +72,5 @@ for (const [n, [title, profile, lines]] of [...TALKS.entries()].slice(from - 1, 
   }
 }
 const repeated = [...openings].filter(([, c]) => c > 1).map(([o, c]) => `"${o}" x${c}`);
-console.log(`\n${calls} model calls, ${retries} needed a second try, ${fallbacks} fell back, ${long} over 45 words. Repeated openings: ${repeated.join(', ') || 'none'}`);
+console.log(`\n${calls} model calls, ${retries} needed a second try, ${fallbacks} fell back, ${long} over 15 words. Repeated openings: ${repeated.join(', ') || 'none'}`);
 process.exit(0);

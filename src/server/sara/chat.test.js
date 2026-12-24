@@ -56,7 +56,7 @@ test('a model that never answers: her own pairing, in time', async () => {
 test('model down, popular question: guest favourites', async () => {
   const { json } = await run(body(), async () => { throw new Error('429'); });
   assert.equal(json.source, 'fallback');
-  assert.equal(json.cards.length, 3);
+  assert.equal(json.cards.length, 2);
 });
 test('model down and nothing to suggest: the waiter', async () => {
   const { json } = await run(body({ message: 'do you have parking' }), async () => { throw new Error('down'); });
@@ -276,3 +276,25 @@ test('asked about an order that was never sent, she says so', async () => {
 });
 for (const message of ['what goes with my order', 'can I see the desserts while waiting', 'how long have you been open?', 'add it to my order', 'I am ready to order', 'where is the soup on the menu'])
   test(`not a question about progress: ${message}`, async () => assert.equal((await run(body({ message, cart: SENT }), model(reply()))).json.source, 'model'));
+
+const broken = async () => { throw new Error('down'); };
+const wordsIn = (t) => t.split(/\s+/).filter(Boolean).length;
+for (const message of ['hi', 'thanks', "what's popular?", 'something light', 'rich and comforting', 'something mild', "I'm vegetarian, any mains?", 'what goes with my order', 'no thanks', 'is this nut free?', 'call the waiter', 'any discount?', 'are you a robot?', 'where is my food?', 'asdf qwer', 'yes please'])
+  test(`our own words are brief: ${message}`, async () => {
+    for (const cart of [[], [{ id: PASTA, qty: 1 }], SENT]) {
+      const { json } = await run(body({ message, cart, lastOfferId: BREAD, sinceOffer: 0 }), broken);
+      assert.ok(wordsIn(json.text) <= 15, `${wordsIn(json.text)} words: ${json.text}`);
+      for (const c of json.cards) assert.ok(wordsIn(c.reason) <= 6 && c.reason, `reason: ${c.reason}`);
+    }
+  });
+
+test('a second "no", with nothing on offer, is simply respected', async () => {
+  const m = model(reply({ text: 'Of course.' }));
+  const { json } = await run(body({ message: 'no', cart: [{ id: PASTA, qty: 1 }], declined: [BREAD], offered: [BREAD], declineCount: 1 }), m);
+  assert.equal(json.offerId, null);
+  assert.match(m.calls[0][0].content, /Do not suggest any dish unless asked/);
+});
+test('cards carry the restaurant\'s own line, not the model\'s', async () => {
+  const { json } = await run(body(), model(reply({ cards: [{ dishId: BREAD, reason: 'A guest favorite' }] })));
+  assert.equal(json.cards[0].reason, 'Three cheeses, garlic butter');
+});

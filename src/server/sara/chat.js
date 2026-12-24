@@ -6,7 +6,7 @@ import { nextOffer } from './offers.js';
 import { buildMessages } from './prompt.js';
 import { asksFor, checkReply, mentions } from './guard.js';
 
-const load = (blueprint) => ({ blueprint, menu: JSON.parse(readFileSync(new URL(`./menus/${blueprint.slug}.json`, import.meta.url), 'utf8')) });
+const load = (blueprint) => ({ blueprint, menu: JSON.parse(readFileSync(new URL(`./menus/${blueprint.slug}.json`, import.meta.url), 'utf8')).map((d) => ({ ...d, line: blueprint.lines[d.id] })) });
 const RESTAURANTS = new Map([lePlaisir].map((b) => [b.slug, load(b)]));
 const MOMENTS = ['chat', 'added', 'served', 'checkout'];
 
@@ -20,8 +20,8 @@ const SAID_VEG = /\b(?:i|we)(?: am|'?m| are|'?re)\b[^.?!]{0,12}\bveg|\b(?:i|we)\
 const NOT_VEG = /\b(?:not|n'?t)\b[^.?!]{0,6}\bveg(etarian)?\b|(?:am|'m|are|'re) (?:a )?non[\s-]?veg/i;
 const ASKS_VEG = /\bveg(etarian)?\b/i;
 const PROGRESS = /\border status\b|\b(did|has|have|is|was)\b[^.?!]{0,20}\b(my|our|the) (order|food)\b[^.?!]{0,20}\b(go through|gone|sent|received|ready|coming|done|placed|on its way)\b|\bkitchen\b[^.?!]{0,16}\b(got|get|have|has|received?|see|seen)\b[^.?!]{0,12}\border\b|\bwhere(?:'s| is| are)\b[^.?!]{0,6}\b(my|our) \w+|\bwhere(?:'s| is) the (food|order)\b|\bhow (long|much longer)\b[^.?!]{0,30}\b(take|order|food|wait|ready|come)\b|\b(been|still|are) waiting\b|\bwhen (will|is)\b[^.?!]{0,24}\b(come|coming|ready|arrive|here|served)\b/i;
-const CALL = "I'd like someone from our team to help you with that properly. Shall I call them over?";
-const REMINDER = 'Please do check with our staff before you order, as you asked about something only they can confirm.';
+const CALL = "Our team can help you with that. Shall I call someone?";
+const REMINDER = 'Please check with our staff before ordering.';
 
 const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
 const ids = (v) => list(v, 100).filter((x) => typeof x === 'string');
@@ -79,21 +79,21 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
 
   // Some answers are always ours, never the model's.
   if (message && needsStaff(message, names))
-    return waiter("I'd like our staff to answer that one, so you can be completely sure. Shall I call someone over?");
-  if (message && WANTS_PERSON.test(message)) return waiter('Of course. Shall I call someone over to you?');
+    return waiter("Our staff should confirm that for you. Shall I call someone?");
+  if (message && WANTS_PERSON.test(message)) return waiter('Certainly. Shall I call someone over?');
   const before = (r) => history.some((h) => h.role === 'sara' && r.test(h.text));
   if (PROGRESS.test(message)) {
-    if (cart.length && !cart.some((c) => c.sent)) return answer({ text: "It hasn't been sent yet. It's only on your phone for now, so check it over and send it whenever you're ready." }, 'fixed');
-    return waiter("I can't see the kitchen from here, so I'd rather not guess. Shall I call someone to check on that for you?");
+    if (cart.length && !cart.some((c) => c.sent)) return answer({ text: "It hasn't been sent yet. Please send it when you're ready." }, 'fixed');
+    return waiter("I can't see the kitchen from here. Shall I ask someone to check?");
   }
   if (IDENTITY.test(message))
     return answer({ text: before(/digital host\b.*menu/i) || before(/digital host/i)
-      ? "I'm Sara, the restaurant's digital host, not a person. I do know this menu well, though, and I can call someone from the team whenever you like."
-      : "I'm Sara, the restaurant's digital host. I know the menu well, and I'm happy to help you choose." }, 'fixed');
+      ? "I'm Sara, the restaurant's digital host, not a person. Shall I call someone?"
+      : "I'm Sara, the restaurant's digital host. How may I help?" }, 'fixed');
   if (HAGGLE.test(message))
     return answer({ text: before(/menu prices/i)
-      ? "I wish I could, but the menu prices are what I have. Tell me what you're in the mood for and I'll find something worth it."
-      : "The menu prices are what I have, I'm afraid. I'd love to help you find something you'll really enjoy, though." }, 'fixed');
+      ? "Our menu prices are fixed, I'm afraid. What would you enjoy today?"
+      : "I'm afraid our menu prices are fixed. May I suggest something?" }, 'fixed');
 
   const profile = { name: word(raw.name).split(' ')[0].slice(0, 30), veg: memory.veg, lastDish: word(raw.lastDish), lastRestaurant: word(raw.lastRestaurant) };
   const vegOnly = memory.veg || (ASKS_VEG.test(message) && !/non[\s-]?veg/i.test(message));
@@ -101,7 +101,7 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
   const open = memory.lastOfferId && memory.sinceOffer <= 2 ? memory.lastOfferId : null;
   if (open && memory.sinceOffer === 0 && message && PLAIN_YES.test(message) && menu.some((d) => d.id === open)) {
     memory.lastOfferId = null;
-    return answer({ text: `Done, the ${byId.get(open).name} is added!`, add: [{ dishId: open, qty: 1 }] }, 'fixed');
+    return answer({ text: `Certainly. ${byId.get(open).name} added.`, add: [{ dishId: open, qty: 1 }] }, 'fixed');
   }
 
   // What has been turned down so far, including just now.
@@ -117,7 +117,7 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
 
   // She never pushes in two replies running, unless the guest just said no and there is one more to try.
   // After an allergy or diet question she does not push at all.
-  const quiet = memory.careful || (moment === 'chat' && memory.lastOfferId && memory.sinceOffer === 0 && !refused);
+  const quiet = memory.careful || (!refused && message && REFUSAL.test(message) && !ACCEPTS.test(message)) || (moment === 'chat' && memory.lastOfferId && memory.sinceOffer === 0 && !refused);
   const offer = quiet ? null : nextOffer({ menu, blueprint, cart, declined: [...memory.declined, ...memory.offered], declineCount: memory.declineCount, moment, profile });
 
   const say = (reply, source) => {
@@ -131,36 +131,36 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
     return answer({
       chips: reply.chips ?? [],
       text: memory.careful && (cards.length || add.length) ? `${text} ${REMINDER}` : text,
-      cards: cards.map((c) => ({ ...c, reason: fillName(c.reason, profile.name) })),
+      cards: cards.map((c) => ({ ...c, reason: c.dishId === offer?.id ? offer.why : fillName(c.reason, profile.name) })),
       add,
       declinedLast,
     }, source, shown ? offer.id : null);
   };
 
   if (!offer && moment !== 'chat')
-    return say({ text: moment === 'served' ? "I hope everything is just right. I'm here if you need anything." : '' }, 'fallback');
+    return say({ text: moment === 'served' ? "I trust everything is to your liking." : '' }, 'fallback');
 
   /** The model is down or over its limit: everyday messages still get a sensible answer. */
   const fallback = () => {
     const show = (text, wanted) => {
-      const cards = wanted.filter((id) => menu.some((d) => d.id === id && (!vegOnly || d.veg)) && !memory.declined.includes(id)).slice(0, 3).map((id) => ({ dishId: id, reason: byId.get(id).about.slice(0, 120) }));
+      const cards = wanted.filter((id) => menu.some((d) => d.id === id && (!vegOnly || d.veg)) && !memory.declined.includes(id)).slice(0, 2).map((id) => ({ dishId: id, reason: byId.get(id).line }));
       return cards.length ? say({ text, cards }, 'fallback') : waiter(CALL);
     };
     if (offer && (moment !== 'chat' || refused || /\b(goes?|pairs?) with|with my order|\bdrinks?\b|\bsides?\b/i.test(message))) {
       const { name } = byId.get(offer.id);
       const cards = [{ dishId: offer.id, reason: offer.why }];
-      if (moment === 'served') return say({ text: `I hope you're enjoying everything. When you're ready for something sweet, the ${name} is lovely.`, cards }, 'fallback');
-      return say({ text: `${refused ? "That's no trouble. If you'd like something different, the" : 'The'} ${name} would go nicely with your order.`, cards }, 'fallback');
+      if (moment === 'served') return say({ text: `May I suggest the ${name} to finish?`, cards }, 'fallback');
+      return say({ text: refused ? `Of course. Perhaps the ${name} instead?` : `May I suggest the ${name} alongside?`, cards }, 'fallback');
     }
-    if (refused || (REFUSAL.test(message) && !ACCEPTS.test(message))) return say({ text: "Of course. I'm here if you'd like anything else." }, 'fallback');
-    if (/^\s*(hi+|hello|hey+|namaste|good (morning|afternoon|evening))\b[\s\w.!]{0,12}$/i.test(message)) return say({ text: 'Hello, and welcome. Are you in the mood for something light, or something rich and comforting?' }, 'fallback');
-    if (/^\s*(thanks|thank you|thx|ty|dhanyavaad|shukriya)\b/i.test(message)) return say({ text: "You're very welcome. I'm here if you'd like anything else." }, 'fallback');
-    if (/\b(light|lighter)\b/i.test(message)) return show('These are on the lighter side, and lovely to begin with.', blueprint.light);
-    if (/\b(rich|comfort\w*)\b|^\s*yes,? show me/i.test(message)) return show('These are the rich, comforting ones.', blueprint.rich);
+    if (refused || (REFUSAL.test(message) && !ACCEPTS.test(message))) return say({ text: "Of course. I'm here if you need me." }, 'fallback');
+    if (/^\s*(hi+|hello|hey+|namaste|good (morning|afternoon|evening))\b[\s\w.!]{0,12}$/i.test(message)) return say({ text: 'Welcome. Something light today, or something rich?' }, 'fallback');
+    if (/^\s*(thanks|thank you|thx|ty|dhanyavaad|shukriya)\b/i.test(message)) return say({ text: 'My pleasure.' }, 'fallback');
+    if (/\b(light|lighter)\b/i.test(message)) return show('Two lighter choices.', blueprint.light);
+    if (/\b(rich|comfort\w*)\b|^\s*yes,? show me/i.test(message)) return show('Two of our richer dishes.', blueprint.rich);
     const mains = menu.filter((d) => d.kind === 'main');
-    if (/\b(not|no|non|less|mild)\b.{0,6}(spic\w*|spice|teekha)|\bmild\b/i.test(message)) return show('These are gentle, with no heat at all.', mains.filter((d) => d.spice === 0).map((d) => d.id));
-    if (ASKS_VEG.test(message) && vegOnly) return show('These are our vegetarian mains.', mains.filter((d) => d.veg).map((d) => d.id));
-    if (/popular|best|recommend|suggest|favou?rite|what is good|what's good/i.test(message)) return show('These are the ones our guests come back for.', blueprint.popular);
+    if (/\b(not|no|non|less|mild)\b.{0,6}(spic\w*|spice|teekha)|\bmild\b/i.test(message)) return show('These are mild.', mains.filter((d) => d.spice === 0).map((d) => d.id));
+    if (ASKS_VEG.test(message) && vegOnly) return show('Our vegetarian mains.', mains.filter((d) => d.veg).map((d) => d.id));
+    if (/popular|best|recommend|suggest|favou?rite|what is good|what's good/i.test(message)) return show("Our guests' favourites.", blueprint.popular);
     return waiter(CALL);
   };
 

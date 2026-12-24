@@ -87,7 +87,7 @@ function putInOrder(dish: MenuItem, quantity: number): boolean {
   }));
   return true;
 }
-const NOT_ADDED = "I'm sorry, I couldn't add that just now. You can add it from the menu, or I can call someone over.";
+const NOT_ADDED = "My apologies, I couldn't add that. Please add it from the menu.";
 
 let visit: Record<string, MyOrder> = {}; // what the server last said about this phone's orders
 const HOURS_6 = 6 * 3600_000;
@@ -113,10 +113,10 @@ async function addSpoken(wanted: { dishId: string; qty: number }[]) {
     const dish = dishes.find((d) => d.id === dishId && d.is_available !== false);
     if (!dish) continue;
     if (!putInOrder(dish, qty)) return speak(NOT_ADDED);
-    done.push(qty > 1 ? `${qty} ${dish.name}` : `the ${dish.name}`);
+    done.push(qty > 1 ? `${qty} x ${dish.name}` : dish.name);
   }
-  if (!done.length) return speak("I'm sorry, that one has just sold out. Shall we find you something else?");
-  put('sara', `Done, ${done.join(' and ')} ${done.length > 1 || /^\d/.test(done[0]) ? 'are' : 'is'} added!${memory.careful ? ' Please do check with our staff before you order, as you asked about something only they can confirm.' : ''}`);
+  if (!done.length) return speak("My apologies, that has just sold out.");
+  put('sara', `Certainly. ${done.join(' and ')} added.${memory.careful ? ' Please check with our staff before ordering.' : ''}`);
   feel('delighted', 1600);
   await ask('added');
 }
@@ -203,8 +203,8 @@ function greeting(): string {
   const time = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const who = GUESTS[guest];
   return who.name
-    ? `Lovely to see you again, ${who.name}. Last time at ${who.lastRestaurant} you had the ${who.lastDish}. We have something with that same comfort here. Would you like to see it?`
-    : `${time}, and welcome to ${restaurantName}. Are you in the mood for something light today, or something rich and comforting?`;
+    ? `Welcome back, ${who.name}. You had the ${who.lastDish} at ${who.lastRestaurant}. May I suggest something similar?`
+    : `${time}, and welcome to ${restaurantName}. Something light today, or something rich?`;
 }
 
 export const sara = {
@@ -246,7 +246,7 @@ export const sara = {
     set((s) => ({ added: [...s.added, key] }));
     if (memory.lastOfferId === dish.id) memory.lastOfferId = null; // a yes, not something left hanging
     if (get().busy) settled = dish.id;
-    put('sara', 'Done, added!');
+    put('sara', 'Certainly, added.');
     feel('delighted', 1600);
     if (!get().busy) await ask('added');
   },
@@ -263,8 +263,8 @@ export const sara = {
     set({ popup: false });
     const told = !table || await callWaiterOnServer(slug, table.token, true); // without a table it is pretend, like the order
     if (mine !== talk) return;
-    speak(told ? "Someone will be with you shortly. I'm still here if you need me."
-      : "I'm sorry, I couldn't reach the team just now. Please wave to someone nearby and they'll help you straight away.");
+    speak(told ? "Someone will be with you shortly."
+      : "My apologies, I couldn't reach the team. Please wave to someone nearby.");
   },
   dismissNudge() { set({ nudge: null }); },
   restart(guest: TrialGuest) {
