@@ -1,20 +1,26 @@
+/* Room for the phone's own clock and battery. On a larger screen the chat floats, so it needs none. */
+.sara-box { --sara-top: var(--mz-top, 0px); }
+@media (min-width: 640px) { .sara-box { --sara-top: 0px; } }
 .sara-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(20, 20, 20, .45); display: grid; place-items: center; }
 .sara-box { position: relative; width: 100%; height: 100dvh; background: #FBF9F4; color: #141414; display: flex; flex-direction: column; overflow: hidden; outline: none; font-size: 15px; line-height: 1.45; }
 @media (min-width: 640px) { .sara-box { width: 420px; height: min(780px, calc(100dvh - 48px)); border-radius: 28px; } }
 .sara-box :focus-visible, .sara-dock :focus-visible { outline: 3px solid #2F7A4F; outline-offset: 2px; }
 
-.sara-header { flex-shrink: 0; min-height: 72px; padding: 10px 14px 10px 88px; display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #E3DDCF; }
+.sara-header { flex-shrink: 0; padding: calc(var(--sara-top) + 10px) 14px 10px 88px; min-height: calc(var(--sara-top) + 72px); display: flex; align-items: center; gap: 6px; background: #fff; border-bottom: 1px solid #E3DDCF; }
 
 /* One Sara, who moves: large hello, then the header, then onto the waiter card. */
 .sara-mascot { position: absolute; z-index: 3; aspect-ratio: 1; pointer-events: none; transition: left .6s cubic-bezier(.25, 1, .4, 1), top .6s cubic-bezier(.25, 1, .4, 1), width .6s cubic-bezier(.25, 1, .4, 1); }
 .sara-mascot > div { width: 100%; height: 100%; }
 .sara-touch { position: absolute; inset: 14% 6% 10%; border-radius: 45% 45% 20% 20%; pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.sara-mascot.header { width: 76px; left: 8px; top: -2px; }
-.sara-mascot.hello { width: 260px; left: calc(50% - 130px); top: max(118px, calc(42% - 200px)); }
+.sara-mascot.header { width: 76px; left: 8px; top: calc(var(--sara-top) - 2px); }
+.sara-waiter { flex-shrink: 0; min-width: 122px; min-height: 44px; padding: 0 14px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 14px; font-weight: 600; white-space: nowrap; background: #EDF4EF; color: #2D4A3E; transition: background .2s, color .2s; touch-action: manipulation; }
+.sara-waiter[data-state=armed] { background: #C93C0E; color: #fff; }
+.sara-waiter[data-state=called] { background: #2D4A3E; color: #fff; }
+.sara-mascot.hello { width: 260px; left: calc(50% - 130px); top: max(calc(var(--sara-top) + 118px), calc(42% - 200px)); }
 .sara-mascot.popup { z-index: 6; width: 180px; left: calc(50% - 90px); top: calc(50% - 232px); }
 
 .sara-log { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; }
-.sara-hello { margin-top: max(230px, calc(42dvh - 60px)); text-align: center; }
+.sara-hello { margin-top: max(270px, calc(42dvh - 60px)); text-align: center; }
 .sara-bubble { max-width: 82%; padding: 11px 15px; border-radius: 18px; overflow-wrap: anywhere; }
 .sara-bubble.sara { align-self: flex-start; background: #fff; border: 1px solid #E3DDCF; border-top-left-radius: 5px; }
 .sara-bubble.guest { align-self: flex-end; background: #2D4A3E; color: #fff; border-bottom-right-radius: 5px; }
@@ -28,7 +34,7 @@
 .sara-card { flex: 0 0 232px; scroll-snap-align: start; display: flex; flex-direction: column; background: #fff; border: 1px solid #E3DDCF; border-radius: 18px; overflow: hidden; }
 .sara-card img { width: 100%; height: 124px; object-fit: cover; background: #EFE9DD; }
 
-.sara-footer { flex-shrink: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #E3DDCF; }
+.sara-footer { flex-shrink: 0; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #E3DDCF; }
 .sara-chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 8px; padding: 0 16px; scrollbar-width: none; }
 .sara-chips button { flex-shrink: 0; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #EDF4EF; color: #2D4A3E; font-size: 14px; font-weight: 500; white-space: nowrap; }
 .sara-footer input { flex: 1; min-width: 0; height: 48px; padding: 0 18px; border-radius: 24px; border: 1px solid #CFC7B6; background: #FBF9F4; font-size: 16px; color: #141414; }
@@ -42,7 +48,7 @@
 
 .sara-dock { position: fixed; z-index: 41; left: 12px; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 8px; pointer-events: none; }
 .sara-dock > * { pointer-events: auto; }
-.sara-fab { width: 72px; height: 66px; display: grid; place-items: center; filter: drop-shadow(0 6px 10px rgba(20, 50, 38, .25)); }
+.sara-fab { width: 60px; height: 56px; display: grid; place-items: center; filter: drop-shadow(0 6px 10px rgba(20, 50, 38, .25)); }
 .sara-fab img { width: 100%; transform-origin: 50% 90%; transition: transform .35s cubic-bezier(.3, 2.4, .5, 1); }
 .sara-fab:active img { transform: scale(1.1, .86); transition-duration: .08s; }
 .sara-nudge { display: flex; align-items: flex-start; max-width: min(250px, calc(100vw - 176px)); margin-bottom: 26px; background: #fff; color: #141414; border: 1px solid #E3DDCF; border-radius: 18px; border-bottom-left-radius: 5px; box-shadow: 0 8px 24px rgba(20, 20, 20, .14); animation: sara-in .35s cubic-bezier(.2, .9, .3, 1); }

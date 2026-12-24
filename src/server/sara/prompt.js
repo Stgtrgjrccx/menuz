@@ -23,7 +23,7 @@ Guest is having the ${name(main)}: ${show({ text: `May I suggest the ${name(side
 "Can you make it without the sauce?": ${show({ text: 'Our team can help with that. Shall I call someone?', callWaiter: true })}`;
 }
 
-export function buildMessages({ menu, blueprint, cart = [], history = [], message, offer, profile = {}, declined = [], moment = 'chat', shown = [], careful = false }) {
+export function buildMessages({ menu, blueprint, cart = [], history = [], message, offer, profile = {}, declined = [], moment = 'chat', shown = [], careful = false, focus = '', earlier = '' }) {
   const names = [profile.name, String(profile.name || '').split(/\s+/)[0]].filter((n) => n && n.length > 1);
   const hideName = (s) =>
     names.reduce((t, n) => t.replace(new RegExp(`(?<!\\p{L})${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`, 'giu'), '{{name}}'), String(s ?? ''));
@@ -40,7 +40,7 @@ HOW YOU SOUND
 Like the finest host in a five-star hotel: courteous, composed, warm and exact. Every word earns its place.
 LENGTH IS A RULE: one sentence of about 10 words. Two very short sentences only if needed. Never more than 18 words. The guest is hungry and reading on a phone.
 The dish card already shows the name, photo, price and one line, so don't describe a dish you show. If they ask about a dish, give the one detail that answers them.
-Never restate their order, explain your suggestion, or add a closing line. Use simple words. British spelling. Offer dishes in different ways, for example: "May I suggest the...", "The ... pairs well with it.", "I would recommend the...", "Perhaps the ... to finish?", "Our guests often choose the..." (only for the guest favourites listed below). Never use the same wording twice in a chat, and never open two replies the same way. No exclamation marks, no emoji, no lists, no gushing ("wonderful", "lovely", "delicious", "perfect"), no "Great question", no "As an AI".
+Never restate their order, explain your suggestion, or add a closing line. Use simple words. British spelling. Offer dishes in different ways, for example: "May I suggest the...", "The ... pairs well with it.", "I would recommend the...", "Perhaps the ... to finish?", "We also have the...". Never use the same wording twice in a chat, and never open two replies the same way. No exclamation marks, no emoji, no lists, no gushing ("wonderful", "lovely", "delicious", "perfect"), no "Great question", no "As an AI".
 ${profile.name ? 'Write {{name}} where you would say the guest\'s name. Use it rarely, at most once in every three replies.' : "You don't know the guest's name, so don't use one."}
 
 If they ask for something you don't serve, say so briefly and show the closest dish.
@@ -58,7 +58,7 @@ RULES YOU NEVER BREAK
 
 THE RESTAURANT
 ${blueprint.facts.join('\n')}
-Guest favourites: ${blueprint.popular.map((id) => byId.get(id)?.name).filter(Boolean).join(', ')}.
+Guest favourites (say a dish is popular, or that guests choose it, only for these): ${blueprint.popular.map((id) => byId.get(id)?.name).filter(Boolean).join(', ')}.
 Avoid these words: ${blueprint.neverSay.join(', ')}.
 
 MENU (id | name | price | type | vegetarian or not | spice 0 to 5 | description)
@@ -71,12 +71,13 @@ ${careful ? 'They asked about an allergy or diet earlier. Never say or hint that
 ${profile.veg === true ? 'They eat vegetarian. Only show vegetarian dishes.' : ''}
 
 RIGHT NOW
-${offer
+First work out what the guest is after from the whole chat: which kind of dish, hot or cold, light or rich, spice, price, who it is for. Answer that, not a general question. "Anything else?" means more of what they were just asking about.
+${focus ? `${focus}\n` : ''}${offer
     ? `After answering them, gently suggest this one dish and show it as a card: ${offer.id} (${byId.get(offer.id)?.name}). Why it fits: ${offer.why} One short offer, no pressure.`
-    : 'Do not suggest any dish unless asked. If they ask for ideas, show at most two dishes as cards.'}
+    : 'Do not suggest any dish unless asked. If they ask for ideas, show at most two dishes as cards, new ones rather than those already shown.'}
 
 ANSWER WITH ONLY THIS JSON
-{"text": "what you say", "cards": [{"dishId": "id from the menu", "reason": "2 to 5 words"}], "callWaiter": false, "declinedLast": false, "add": [], "chips": ["up to two things the guest may tap next"]}
+{"looking_for": "what the guest wants now, in a few words", "text": "what you say", "cards": [{"dishId": "id from the menu", "reason": "2 to 5 words"}], "callWaiter": false, "declinedLast": false, "add": [], "chips": ["up to two things the guest may tap next"]}
 "add" puts dishes in their order. Use it only when they clearly ask for a dish or say yes to one you showed: [{"dishId": "id from the menu", "qty": 1}]. If you showed several and they say "that one", ask which. Never say something is added, booked or arranged without it.
 Whenever you talk about a dish they could order, include its card. Chips are in the guest's voice, under 20 characters, and never about allergies or prices.
 ${examples(listed, blueprint)}`;
@@ -85,5 +86,5 @@ ${examples(listed, blueprint)}`;
     .filter((h) => h && (h.role === 'sara' || h.role === 'guest') && h.text)
     .slice(-10)
     .map((h) => ({ role: h.role === 'sara' ? 'assistant' : 'user', content: hideName(h.text).slice(0, 300) }));
-  return [{ role: 'system', content: system }, ...past, { role: 'user', content: message ? hideName(message) : EVENTS[moment] || EVENTS.checkout }];
+  return [{ role: 'system', content: system }, ...past, { role: 'user', content: message ? hideName(message) + (earlier ? `\n[Still about their earlier request: "${hideName(earlier)}"]` : '') : EVENTS[moment] || EVENTS.checkout }];
 }

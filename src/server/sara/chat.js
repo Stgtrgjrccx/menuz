@@ -4,6 +4,7 @@ import { needsStaff } from '../../utils/dietarySafety.js';
 import lePlaisir from './blueprints/le-plaisir.js';
 import { nextOffer } from './offers.js';
 import { buildMessages } from './prompt.js';
+import { brief, choices, thatIsAll, understand } from './wants.js';
 import { asksFor, checkReply, mentions } from './guard.js';
 
 const load = (blueprint) => ({ blueprint, menu: JSON.parse(readFileSync(new URL(`./menus/${blueprint.slug}.json`, import.meta.url), 'utf8')).map((d) => ({ ...d, line: blueprint.lines[d.id] })) });
@@ -69,9 +70,20 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
   };
   if (NOT_VEG.test(message)) memory.veg = false;
 
+  // What the guest is looking for, and every dish she has shown this visit.
+  const lastShown = ids(body.shown).filter((id) => byId.has(id));
+  memory.seen = [...new Set([...ids(body.seen).filter((id) => byId.has(id)), ...lastShown])];
+  const earlier = body.wants && typeof body.wants === 'object' && typeof body.wants.text === 'string'
+    ? { kind: ['drink', 'dessert', 'starter', 'side', 'main'].includes(body.wants.kind) ? body.wants.kind : null, text: body.wants.text.slice(0, 120) } : null;
+  const pushed = lastShown.includes(memory.lastOfferId); // her own pairing is not something they asked for
+  const { wants, focus: asked } = moment === 'chat' ? understand(message, { wants: earlier, last: pushed ? [] : lastShown.map((id) => byId.get(id)) }) : { wants: null, focus: null };
+  memory.wants = wants && { ...wants, text: wants.text.slice(0, 120) };
+
   const answer = (reply, source, offerId = null) => {
     if (offerId) Object.assign(memory, { offered: [...memory.offered, offerId], lastOfferId: offerId, sinceOffer: 0 });
     else if (moment === 'chat') memory.sinceOffer += 1;
+    memory.seen = [...new Set([...memory.seen, ...(reply.cards ?? []).map((c) => c.dishId)])];
+    if (reply.add?.length) memory.wants = null; // settled
     return { status: 200, json: { cards: [], callWaiter: false, declinedLast: false, chips: [], add: [], ...reply, offerId, source, memory } };
   };
   const waiter = (text, declinedLast = false) => answer({ text, callWaiter: true, declinedLast }, 'waiter');
@@ -121,7 +133,10 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
   // She never pushes in two replies running, unless the guest just said no and there is one more to try.
   // After an allergy or diet question she does not push at all.
   const quiet = memory.careful || (!refused && message && REFUSAL.test(message) && !ACCEPTS.test(message)) || (moment === 'chat' && memory.lastOfferId && memory.sinceOffer === 0 && !refused);
-  const offer = quiet ? null : nextOffer({ menu, blueprint, cart, declined: [...memory.declined, ...memory.offered], declineCount: memory.declineCount, moment, profile });
+  const found = asked && choices(asked, { menu, blueprint, seen: memory.seen, declined: memory.declined, cart, vegOnly });
+  const focus = found?.all.length ? asked : null; // a kind this menu doesn't have: she answers freely
+  // While they are choosing, her own suggestion waits.
+  const offer = quiet || focus ? null : nextOffer({ menu, blueprint, cart, declined: [...memory.declined, ...memory.offered], declineCount: memory.declineCount, moment, profile });
 
   const say = (reply, source) => {
     const add = moment === 'chat' ? reply.add ?? [] : [];
@@ -140,11 +155,16 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
     }, source, shown ? offer.id : null);
   };
 
+  if (focus && !found.left.length)
+    return say(thatIsAll(focus, found.all, { blueprint, already: before(/^(Those are|That is) (our|all)/) }), 'fixed');
+  const pickFor = () => found.left.slice(0, 2).map((d) => ({ dishId: d.id, reason: d.line }));
+
   if (!offer && moment !== 'chat')
     return say({ text: moment === 'served' ? "I trust everything is to your liking." : '' }, 'fallback');
 
   /** The model is down or over its limit: everyday messages still get a sensible answer. */
   const fallback = () => {
+    if (focus && !/^\s*(is|are|does|do you know|how|why|when|where|who)\b/i.test(message)) return say({ text: 'May I suggest one of these?', cards: pickFor() }, 'fallback');
     const show = (text, wanted) => {
       const cards = wanted.filter((id) => menu.some((d) => d.id === id && (!vegOnly || d.veg)) && !memory.declined.includes(id)).slice(0, 2).map((id) => ({ dishId: id, reason: byId.get(id).line }));
       return cards.length ? say({ text, cards }, 'fallback') : waiter(CALL);
@@ -167,6 +187,15 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
     return waiter(CALL);
   };
 
+  /** Says why a reply wanders off from what they asked for. */
+  const strays = ({ text, cards, add }) => {
+    if (add.length) return '';
+    const allowed = new Set(found.left.map((d) => d.id));
+    const off = cards.some((c) => !allowed.has(c.dishId))
+      || menu.some((d) => !found.all.includes(d) && !cart.some((c) => c.id === d.id) && mentions(text, d));
+    return off ? `keep to what they asked for; show only ${found.left.map((d) => `${d.id} (${d.name})`).join(', ')}` : '';
+  };
+
   const abort = new AbortController();
   let timer;
   const timeout = new Promise((_, reject) => {
@@ -175,13 +204,15 @@ export async function handleChat(body, { callModel, limitMs = 10000 }) {
   timeout.catch(() => {});
   try {
     const shown = ids(body.shown).map((id) => byId.get(id)?.name).filter(Boolean);
-    let messages = buildMessages({ menu, blueprint, cart, history, message, offer, profile, declined: memory.declined, moment, shown, careful: memory.careful });
+    let messages = buildMessages({ menu, blueprint, cart, history, message, offer, profile, declined: memory.declined, moment, shown, careful: memory.careful, focus: focus && brief(focus, { left: found.left, menu, seen: memory.seen }), earlier: focus?.more ? earlier?.text : '' });
     for (let attempt = 0; attempt < 2; attempt++) {
       const text = await Promise.race([callModel(messages, { signal: abort.signal }), timeout]);
       const checked = checkReply(text, { menu, declined: memory.declined, vegOnly, facts: blueprint.facts.join(' '), message, shown: ids(body.shown) });
-      if (checked.ok) return checked.reply.callWaiter ? waiter(CALL, refused) : say(checked.reply, 'model');
-      messages = [...messages, { role: 'user', content: `[Your last answer could not be shown: ${checked.why}. Answer the guest again, within your rules.]` }];
+      const stray = checked.ok && focus && strays(checked.reply);
+      if (checked.ok && !stray) return checked.reply.callWaiter ? waiter(CALL, refused) : say(checked.reply, 'model');
+      messages = [...messages, { role: 'user', content: `[Your last answer could not be shown: ${stray || checked.why}. Answer the guest again, within your rules.]` }];
     }
+    if (focus) return say({ text: 'May I suggest one of these?', cards: pickFor() }, 'fallback');
     return waiter(CALL, refused);
   } catch {
     return fallback();

@@ -28,6 +28,10 @@ const TALKS = [
   ['Not on the menu', {}, ['do you have biryani']],
   ['Coffee only', {}, ['I only want a coffee', 'cold please']],
   ['About to order', {}, [{ add: id('x13') }, { moment: 'checkout' }]],
+  ['More drinks', {}, ['Something to drink?', 'Anything else?', 'Something cold']],
+  ['More drinks at a table', {}, [{ add: id('x9') }, 'any drinks?', 'what else', 'ok and a dessert?', 'anything else?']],
+  ['Light, then more', {}, ['Something light', 'anything else?', 'now something to drink']],
+  ['Exact wish', {}, ['something warm and filling but not chicken', 'anything else like that?']],
   ['Changes their mind', {}, [{ add: id('x10') }, 'no thanks', 'actually show me the sourdough bread again']],
 ];
 

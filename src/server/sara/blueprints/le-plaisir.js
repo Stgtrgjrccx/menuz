@@ -45,6 +45,10 @@ export default {
     [id('x17')]: 'Chilled coffee with ice cream',
   },
   drinks: [id('x17'), id('x16')],
+  // What she asks when a guest has seen every one of these and still can't decide.
+  choose: {
+    drink: { ids: [id('x16'), id('x17')], ask: 'Would you prefer hot or cold?', chips: ['Something hot', 'Something cold'] },
+  },
   sides: [id('x5'), id('x6')],
   desserts: [id('4'), id('2'), id('x14'), id('x15')],
   neverSay: ['cheap', 'upsell', 'combo deal'],
